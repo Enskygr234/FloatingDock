@@ -28,7 +28,7 @@ namespace FloatingDock
             ("duvar", "", "Duvar Kâğıtları", "Beş Winter duvar kâğıdı, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
-            ("telefon", "", "Telefon Bağlantısı", "Telefon Bağlantısı uygulaması ve telefon bildirimleri"),
+            ("telefon", "", "Telefon", "FloatingDock telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
             ("kilit", "\uE72E", "Güvenlik Kilidi", "PIN ile kilitle, dokunulunca alarm çalsın"),
             ("bilesen", "", "Masaüstü Widget'ları", "Hava durumu, müzik ve Bugün kartları"),
         };
@@ -236,7 +236,7 @@ namespace FloatingDock
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = "Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."; break;
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
-                case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki adada görünür."; break;
+                case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki kapsülde görünür."; break;
                 case "kilit": BuildLock(); preview.Mode = "dock"; previewCaption.Text = "Kilit düğmesi dock'ta, Wi-Fi simgesinin yanında durur."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
@@ -1039,8 +1039,31 @@ namespace FloatingDock
         // ================= 6. Telefon =================
         void BuildPhone()
         {
+            Group("FloatingDock telefon uygulaması", "Android telefonla aynı Wi-Fi üzerinden: bildirimler, dosya ve pano, müzik ve ses kumandası, pil");
+            if (PhoneSync.Paired)
+            {
+                Row(PhoneSync.PhoneName.Length > 0 ? PhoneSync.PhoneName : "Eşleşmiş telefon", PhoneSync.Connected ? "Bağlı" + (PhoneSync.Battery >= 0 ? " · Pil %" + PhoneSync.Battery : "") : "Şu an bağlı değil",
+                    Flyout.SecondaryButton("Eşleşmeyi kaldır", () => { PhoneSync.Unpair(); Select("telefon"); }));
+                pane.Children.Add(Buttons(Flyout.SecondaryButton("Yeni telefon eşleştir", () => { PhoneSync.NewPairing(); Select("telefon"); })));
+            }
+            else
+            {
+                PhoneSync.NewPairing();
+                var qr = PhoneSync.PairQr();
+                var sp = new StackPanel { Orientation = Orientation.Horizontal };
+                if (qr != null) sp.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(8), Child = new Image { Source = qr, Width = 170, Height = 170 } });
+                var how = T("1. Telefona FloatingDock uygulamasını kur.\n2. Bilgisayar ekranında Eşleştir'e dokun.\n3. Bu kodu okut.\n\nWindows bağlantıya izin isterse “İzin ver” de.", Theme.Body, Theme.TextSecondary);
+                how.TextWrapping = TextWrapping.Wrap; how.Margin = new Thickness(16, 0, 0, 0); how.MaxWidth = 230; how.VerticalAlignment = VerticalAlignment.Center;
+                sp.Children.Add(how);
+                Block(null, null, sp);
+            }
+            Row("Pano eşitleme", "Bir tarafta kopyalanan yazı diğerine de geçsin", Tog("Pano eşitleme", S.PhoneClipboard, v => S.PhoneClipboard = v));
+            Row("Dock'ta telefon düğmesi", "Pil yüzdesi ve telefon paneli", Tog("Dock'ta telefon düğmesi", S.DockPhone, v => S.DockPhone = v));
+            pane.Children.Add(Buttons(Flyout.PrimaryButton("APK'yı indir", () => Shell("https://github.com/Enskygr234/FloatingDock/releases/tag/android-son")),
+                Flyout.SecondaryButton("İndirilenler klasörü", PhoneSync.OpenFolder)));
+
             bool inst = PhoneLink.Installed;
-            Group("Telefon Bağlantısı");
+            Group("Windows Telefon Bağlantısı");
             var st = new StackPanel { Orientation = Orientation.Horizontal };
             st.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = Theme.Brush(inst ? Theme.Success : Theme.Danger), VerticalAlignment = VerticalAlignment.Center });
             var stt = T(inst ? "Telefon Bağlantısı uygulaması yüklü" : "Telefon Bağlantısı uygulaması bulunamadı", Theme.Body, Theme.TextPrimary, Theme.Bold); stt.Margin = new Thickness(10, 0, 0, 0);
@@ -1051,11 +1074,8 @@ namespace FloatingDock
                 Flyout.PrimaryButton(inst ? "Telefon Bağlantısı'nı aç" : "Microsoft Store'da aç", PhoneLink.Open),
                 Flyout.SecondaryButton("Mobil cihazlar ayarları", PhoneLink.OpenSettings)));
             Group("Bildirimler");
-            Row("Telefon bildirimlerini adada göster", "Kapalıyken telefon bildirimleri adada çıkmaz, yalnız takvim panelindeki geçmişe yazılır", Tog("Telefon bildirimlerini adada göster", S.PhoneIsland, v => S.PhoneIsland = v));
+            Row("Telefon bildirimlerini göster", "Üst kapsülde çıkar. Kapalıyken yalnız takvim panelindeki geçmişe yazılır", Tog("Telefon bildirimlerini adada göster", S.PhoneIsland, v => S.PhoneIsland = v));
             Row("Windows bildirim ayarları", "Telefon Bağlantısı'nın Windows bildirimlerini aç / kapat", Flyout.SecondaryButton("Aç", PhoneLink.OpenNotificationSettings));
-            Group("Android için FloatingDock");
-            Note("Telefonda da aynı dock, ada ve Başlat menüsü: Android için FloatingDock ana ekran uygulaması.");
-            pane.Children.Add(Buttons(Flyout.SecondaryButton("APK sayfasını aç", () => Shell("https://github.com/Enskygr234/FloatingDock/releases/tag/android-son"))));
         }
 
         // ================= 7. Masaustu bilesenleri =================

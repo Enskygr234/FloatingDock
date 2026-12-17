@@ -72,7 +72,7 @@ jobs:
           Start-Sleep -Seconds 3; Shot "masaustu-geri-alindi"
 
           # 3) Kisisellestirme Merkezi: her kategori
-          $cats = "dock", "ust", "kilit", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
+          $cats = "dock", "ust", "kilit", "telefon", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
           foreach ($c in $cats) { Panel @("--panel", "kisisel", "9", $c, "--demo") "merkez-$c" }
 
           # 4) Baslat menusu: tam ekran ve panel modu
@@ -146,6 +146,25 @@ jobs:
           Tus @(0x31, 0x32, 0x33, 0x34, 0x0D); Start-Sleep -Seconds 3
           "yanlis PIN ile acildi: $yanlis, dogru PIN ile acildi: $(Test-Path $kd), surec kapandi: $($p.HasExited)" | Tee-Object -FilePath "$shots\kilit-sonuc.txt"
           if (-not $p.HasExited) { $p.Kill() }
+
+          # 5c) telefon baglantisi: sahte telefon (tools/sahte_telefon.py) ayni protokolle baglanir ve her ozelligi dener
+          $tk = [Convert]::ToBase64String([byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+          $env:FD_TEST_KEY = $tk; $env:FD_TEST_ID = "0a1b2c3d"
+          Start-Process $exe -ArgumentList "--phone-setup", $tk, "0a1b2c3d" -Wait
+          python -m pip install -q cryptography
+          $tf = Join-Path $shots "telefon.txt"
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
+          $tp = Start-Process python -ArgumentList "tools/sahte_telefon.py", "`"$set`"", "`"$tf`"" -PassThru -NoNewWindow
+          for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_bildirim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Shot "telefon-bildirim"
+          for ($i = 0; $i -lt 160 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Shot "telefon-dock"
+          if (-not $tp.WaitForExit(90000)) { $tp.Kill() }
+          if (Test-Path $tf) { Get-Content $tf }
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          Panel @("--panel", "telefon", "8", "--demo") "telefon-panel" 6
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }

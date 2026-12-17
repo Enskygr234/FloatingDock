@@ -23,6 +23,8 @@ namespace FloatingDock
             if (args.Length >= 3 && args[0] == "--wallpaper-test") { WallpaperTest.Run(args[1], args[2], args.Length > 3 ? args[3] : "winter-night"); return; }
             // Gelistirici testi: FloatingDock.exe --panel wifi|takvim [saniye]  -> paneli dock olmadan ac
             // Gelistirici testi: FloatingDock.exe --panel kisisel [saniye] [kategori] -> Kisisellestirme Merkezi
+            // Gelistirici testi: --phone-setup <anahtar> <kimlik> -> sahte telefonla eslesmis say
+            if (args.Length >= 3 && args[0] == "--phone-setup") { PhoneSync.SetupForTest(args[1], args[2]); return; }
             // Gelistirici testi: --lock-test <dosya> -> gecici PIN 1234 ile kilitle, acilinca dosyaya yaz (ayarlar diske yazilmaz)
             if (args.Length >= 2 && args[0] == "--lock-test")
             {
@@ -60,7 +62,7 @@ namespace FloatingDock
                 if ((args[1] == "takvim" || args[1] == "hava") && Weather.Enabled) Weather.Start();
                 if (args[1] == "tepsi") Tray.Start();
                 Flyout f = args[1] == "takvim" ? new CalendarFlyout() : args[1] == "baslat" ? new StartMenu() : args[1] == "ayarlar" ? new SettingsFlyout()
-                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : new ControlCenter();
+                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : new ControlCenter();
                 if (f is PlayerFlyout) a.Startup += async (s1, e1) => { try { await Hub.Media.StartAsync(); } catch { } };
                 if (f is ControlCenter cc && args.Length > 3) cc.TestExpand = args[3];
                 int secs = args.Length > 2 && int.TryParse(args[2], out var s0) ? s0 : 8;
@@ -121,6 +123,7 @@ namespace FloatingDock
             try { Banners.Apply(); } catch (Exception ex) { Log(ex); }
             if (Weather.Enabled) Weather.Start();
             Sensors.Start();
+            try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); }
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);

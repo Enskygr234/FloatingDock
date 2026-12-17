@@ -105,6 +105,13 @@ namespace FloatingDock
             // dock'taki Spotify ikonunda tekerlek: yalniz o uygulamanin sesi
             Hub.AppVolumeShown += (app, v) => Dispatcher.BeginInvoke(new Action(() =>
                 ShowOsd(v <= 0.001f ? "" : "", v, app + " %" + (int)Math.Round(v * 100))));
+            Hub.PhoneNote += n => Dispatcher.BeginInvoke(new Action(() => Enqueue(n)));
+            Hub.ToastShown += n => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                queue.Enqueue(n);
+                if (note == null) NextNote();
+                ApplyState();
+            }));
             IslandTimer.Changed += () => { UpdateTimer(); ApplyState(); };
             IslandTimer.Finished += () =>
             {

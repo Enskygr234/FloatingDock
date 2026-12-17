@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_label">Computer</string>
+    <string name="send_to_pc">Send to computer</string>
+    <string name="clip_tile">Send clipboard to PC</string>
+</resources>

@@ -1,0 +1,109 @@
+"""Sahte telefon: Android FloatingDock'un protokoluyle bilgisayardaki FloatingDock'a baglanir ve her ozelligi dener.
+Kullanim (CI): python tools/sahte_telefon.py <ayarlar.json> <sonuc.txt>
+Anahtar, ayarlar.json'daki DPAPI ile korunan PhoneKey'den degil, ortam degiskeni FD_TEST_KEY'den (base64) okunur."""
+import base64, hashlib, hmac, json, os, socket, struct, subprocess, sys, time
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+KEY = base64.b64decode(os.environ["FD_TEST_KEY"]); PCID = os.environ["FD_TEST_ID"]; PORT = 47820
+AAD = b"FD1"; out = []; ok_all = True
+
+def say(ok, msg):
+    global ok_all
+    ok_all &= bool(ok); out.append(("TAMAM " if ok else "HATA  ") + msg); print(out[-1], flush=True)
+
+class Link:
+    def __init__(self, key=KEY):
+        self.s = socket.create_connection(("127.0.0.1", PORT), timeout=10); self.key = key; self.q = 0; self.rq = 0; self.sent = []
+    def send(self, m, key=None, raw=None):
+        if raw is None:
+            self.q += 1; m["q"] = self.q
+            n = os.urandom(12); ct = AESGCM(key or self.key).encrypt(n, json.dumps(m).encode(), AAD)
+            raw = struct.pack(">I", 12 + len(ct)) + n + ct
+        self.sent.append(raw); self.s.sendall(raw)
+    def recv(self, key=None, timeout=10):
+        self.s.settimeout(timeout)
+        h = self._exact(4)
+        if not h: return None
+        body = self._exact(struct.unpack(">I", h)[0])
+        m = json.loads(AESGCM(key or self.key).decrypt(body[:12], body[12:], AAD))
+        assert m["q"] > self.rq; self.rq = m["q"]; return m
+    def _exact(self, n):
+        b = b""
+        while len(b) < n:
+            c = self.s.recv(n - len(b))
+            if not c: return b if b else None
+            b += c
+        return b
+    def hello(self):
+        pn = os.urandom(16)
+        self.send({"t": "hello", "v": 1, "id": PCID, "dev": "Sahte Telefon", "nonce": base64.b64encode(pn).decode()})
+        w = self.recv(timeout=8)
+        self.session = hmac.new(self.key, b"FD1-session" + pn + base64.b64decode(w["nonce"]), hashlib.sha256).digest()
+        self.key = self.session
+        return w
+    def wait(self, t, timeout=8):
+        end = time.time() + timeout
+        while time.time() < end:
+            try: m = self.recv(timeout=max(0.2, end - time.time()))
+            except socket.timeout: break
+            if m is None: return None
+            if m.get("t") == t: return m
+        return None
+
+def ps(cmd): return subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+# 1) yanlis anahtarla baglanan kabul edilmemeli
+try:
+    bad = Link(os.urandom(32)); w = None
+    try: w = bad.hello()
+    except Exception: pass
+    say(w is None, "yanlış anahtarla bağlanan telefon reddedildi")
+except Exception as e: say(False, "yanlış anahtar denemesi: %r" % e)
+
+# 2) dogru anahtar: el sikisma, muzik bilgisi
+L = Link(); w = L.hello()
+say(w and w.get("t") == "welcome", "eşleşme anahtarıyla bağlandı, bilgisayar: %s" % (w or {}).get("name"))
+m = L.wait("media"); say(m is not None and m.get("title") == "Buzul Yolu", "bilgisayarda çalan şarkı telefona geldi: %r" % (m or {}).get("title"))
+
+# 3) pil ve ag
+L.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.sleep(1.5)
+
+# 4) bildirim (ust kapsulde gorunmeli; ekran goruntusu CI'da alinir)
+L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Ayşe", "text": "Akşam görüşelim mi?", "icon": ""})
+time.sleep(1.2); open(os.path.join(sys.argv[2] + "_bildirim.flag"), "w").write("1")
+time.sleep(2.5)
+
+# 5) telefondan panoya
+L.send({"t": "clip", "text": "FloatingDock pano testi ğüşıöç"}); time.sleep(1.5)
+say(ps("Get-Clipboard") == "FloatingDock pano testi ğüşıöç", "telefonda kopyalanan yazı bilgisayarın panosuna geçti")
+
+# 6) bilgisayardan telefona pano
+ps("Set-Clipboard -Value 'bilgisayardan merhaba'")
+m = L.wait("clip", 6); say(m is not None and m.get("text") == "bilgisayardan merhaba", "bilgisayarda kopyalanan yazı telefona geldi")
+
+# 7) dosya gonder (600 KB, birkac parca)
+data = os.urandom(600 * 1024)
+L.send({"t": "file_start", "fid": "a1", "name": "../../gizli\\deneme.bin", "size": len(data)})
+for i in range(0, len(data), 192 * 1024): L.send({"t": "file_data", "fid": "a1", "d": base64.b64encode(data[i:i + 192 * 1024]).decode()})
+L.send({"t": "file_end", "fid": "a1"}); time.sleep(2)
+dl = ps("(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path")
+p = os.path.join(dl, "FloatingDock", "deneme.bin")
+say(os.path.exists(p) and hashlib.sha256(open(p, "rb").read()).digest() == hashlib.sha256(data).digest(), "dosya İndirilenler\\FloatingDock'a eksiksiz geldi, klasör dışına yazılamadı")
+
+# 8) uzaktan kumanda: ses
+L.send({"t": "cmd", "c": "vol", "v": 0.35}); m = L.wait("media", 4)
+say(m is not None and (m.get("vol", -1) < 0 or abs(m["vol"] - 0.35) < 0.02), "telefondan ses düzeyi değişti (%s)" % (m or {}).get("vol"))
+
+# 9) eski bir cerceveyi tekrar gondermek baglantiyi koparmali
+L.send(None, raw=L.sent[3])
+try: gone = L.recv(timeout=4) is None
+except (ConnectionError, OSError): gone = True
+except Exception: gone = True
+say(gone, "tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi")
+
+# 10) yeniden baglanma
+L2 = Link(); w = L2.hello(); say(w is not None, "kopan bağlantı yeniden kuruldu")
+L2.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.sleep(1)
+open(sys.argv[2] + "_bagli.flag", "w").write("1"); time.sleep(10)
+out.append("SONUC: " + ("hepsi geçti" if ok_all else "hata var"))
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out))

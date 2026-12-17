@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_label">Bilgisayar</string>
+    <string name="send_to_pc">Bilgisayara gönder</string>
+    <string name="clip_tile">Panoyu bilgisayara gönder</string>
+</resources>

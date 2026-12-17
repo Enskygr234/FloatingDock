@@ -14,7 +14,7 @@ namespace FloatingDock
 
         /// <summary>Bildirim Telefon Baglantisi'ndan mi geldi (telefondaki uygulamalarin bildirimleri bu kimlikle gelir).</summary>
         public static bool IsPhoneApp(string appId) =>
-            !string.IsNullOrEmpty(appId) && (appId.IndexOf("YourPhone", StringComparison.OrdinalIgnoreCase) >= 0 || appId.IndexOf("PhoneLink", StringComparison.OrdinalIgnoreCase) >= 0);
+            !string.IsNullOrEmpty(appId) && (appId.StartsWith("fdphone:", StringComparison.Ordinal) || appId.IndexOf("YourPhone", StringComparison.OrdinalIgnoreCase) >= 0 || appId.IndexOf("PhoneLink", StringComparison.OrdinalIgnoreCase) >= 0);
 
         public static void Open() => Shell(Installed ? "shell:AppsFolder\\" + Package + "!App" : "ms-windows-store://pdp/?ProductId=9NMPJ99VJBWV", true);
         public static void OpenSettings() => Shell("ms-settings:mobile-devices", false);

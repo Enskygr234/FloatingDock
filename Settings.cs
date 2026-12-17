@@ -41,6 +41,14 @@ namespace FloatingDock
         public bool TopShrink { get; set; } = true;
         /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>
         public int TopHot { get; set; } = 85;
+        /// <summary>Telefon uygulamasiyla baglanti: eslesme anahtari (Windows DPAPI ile korunur), bilgisayar kimligi, port, telefonun adi.</summary>
+        public string PhoneKey { get; set; } = "";
+        public string PhonePcId { get; set; } = "";
+        public int PhonePort { get; set; }
+        public string PhoneName { get; set; } = "";
+        /// <summary>Kopyalanan yazi iki yonde gecsin; dock'ta telefon dugmesi (pil yuzdesiyle).</summary>
+        public bool PhoneClipboard { get; set; } = true;
+        public bool DockPhone { get; set; } = true;
         /// <summary>Guvenlik kilidi: PIN'in tuzlu ozeti (PIN'in kendisi yazilmaz), alarm gecikmesi (sn), dock'taki kilit dugmesi.</summary>
         public string LockHash { get; set; } = "";
         public string LockSalt { get; set; } = "";

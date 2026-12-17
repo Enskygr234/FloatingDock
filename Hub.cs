@@ -25,6 +25,13 @@ namespace FloatingDock
         /// <summary>--demo: ekran goruntusu icin ornek sarki.</summary>
         public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = "Buzul Yolu", Artist = "Kuzey Işığı", Playing = true }; MediaChanged?.Invoke(CurrentMedia); }
 
+        /// <summary>Telefondan (FloatingDock uygulamasi) gelen bildirim: ust kapsul gosterir ve gecmise yazar.</summary>
+        public static event Action<NotificationInfo> PhoneNote;
+        public static void ShowPhoneNote(NotificationInfo n) => PhoneNote?.Invoke(n);
+        /// <summary>Kisa bilgi (gecmise yazilmaz): "Telefondan kopyalandi" gibi.</summary>
+        public static event Action<NotificationInfo> ToastShown;
+        public static void Toast(string title, string body, Action click = null) => ToastShown?.Invoke(new NotificationInfo { AppName = "FloatingDock", Title = title, Body = body ?? "", Glyph = "\uE8EA", OnClick = click });
+
         /// <summary>Dock baglar: "Simdi caliyor" oynatici panelini ac (ada / hizli ayarlar / dock ikonu cagirir).</summary>
         public static Action OpenPlayer;
         /// <summary>Uygulama sesi degisti (dock ikonunda tekerlek): ada kisa gosterge gosterir. (uygulama adi, 0..1)</summary>

@@ -58,9 +58,8 @@ namespace FloatingDock
             // ---- dock ----
             root.Children.Add(Group("Dock"));
             root.Children.Add(Row("Boyut", null, Segmented(new[] { "Küçük", "Orta", "Büyük" }, Array.IndexOf(new[] { "small", "medium", "large" }, s.DockSize),
-                i => { s.DockSize = new[] { "small", "medium", "large" }[i]; ApplyAndRestart(); })));
-            root.Children.Add(Row("Kutu rengi", "Pastel: ikonun kendi renginden", Segmented(new[] { "Pastel", "Beyaz" }, s.DockTiles == "white" ? 1 : 0,
-                i => { s.DockTiles = i == 1 ? "white" : "pastel"; ApplyAndRestart(); })));
+                i => { s.DockSize = new[] { "small", "medium", "large" }[i]; s.Save(); })));
+            root.Children.Add(Row("CPU sıcaklığı ve kullanım", "Ekranın üstündeki küçük kapsül", Live(new Toggle("Üst kapsül") { IsOn = s.TopCapsule }, v => s.TopCapsule = v)));
             root.Children.Add(Row("İkonları büyüt", "Fare üzerindeyken ikonlar büyür", Live(new Toggle("İkonları büyüt") { IsOn = s.Magnify }, v => s.Magnify = v)));
             root.Children.Add(Row("Masaüstü bileşenleri", "Sağda hava, müzik ve bugün kartları", Live(new Toggle("Masaüstü bileşenleri") { IsOn = s.DesktopWidgets }, v => s.DesktopWidgets = v)));
             root.Children.Add(Row("Okunmamış rozetleri", "Mesaj uygulamalarının ikonunda kırmızı sayı", Live(new Toggle("Okunmamış rozetleri") { IsOn = s.Badges }, v => { s.Badges = v; if (!v) FloatingDock.Badges.Clear(); })));
@@ -71,16 +70,6 @@ namespace FloatingDock
                 root.Children.Add(Row("Tüm ekranlarda göster", "Her monitörün altında ayrı bir dock", Live(new Toggle("Tüm ekranlarda göster") { IsOn = s.DockOnAllScreens }, v => s.DockOnAllScreens = v)));
                 root.Children.Add(Row("Yalnız o ekrandaki pencereler", "Her dock kendi ekranında açık uygulamaları gösterir", Live(new Toggle("Yalnız o ekrandaki pencereler") { IsOn = s.DockAppsPerScreen }, v => s.DockAppsPerScreen = v)));
             }
-
-            // ---- ust kisim ----
-            root.Children.Add(Group("Üst kısım"));
-            root.Children.Add(Row("Biçim", null, Segmented(new[] { "İki ada", "Tam çubuk" }, s.TopBarStyle == "bar" ? 1 : 0,
-                i => { s.TopBarStyle = i == 1 ? "bar" : "islands"; ApplyAndRestart(); })));
-            root.Children.Add(Row("Uygulama adı", "Öndeki uygulama ve pencere sayısı", Live(new Toggle("Uygulama adı") { IsOn = s.TopBarAppName }, v => s.TopBarAppName = v)));
-            root.Children.Add(Row("Sanal masaüstleri", "1, 2, 3 ve yeni masaüstü düğmesi", Live(new Toggle("Sanal masaüstleri") { IsOn = s.TopBarDesktops }, v => s.TopBarDesktops = v)));
-            root.Children.Add(Row("Hava durumu", "Saatin yanında sıcaklık", Live(new Toggle("Hava durumu") { IsOn = s.TopBarWeather }, v => s.TopBarWeather = v)));
-            root.Children.Add(Row("Tarih", "Saatin yanında gün ve ay", Live(new Toggle("Tarih") { IsOn = s.TopBarDate }, v => s.TopBarDate = v)));
-            root.Children.Add(Row("Saniye", "Saati saniyeli göster", Live(new Toggle("Saniye") { IsOn = s.TopBarSeconds }, v => s.TopBarSeconds = v)));
 
             // ---- bildirimler ----
             root.Children.Add(Group("Bildirimler"));

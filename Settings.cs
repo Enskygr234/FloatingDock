@@ -18,16 +18,29 @@ namespace FloatingDock
         /// <summary>"frost" (buz mavisi) | "windows" (Windows vurgu rengi)</summary>
         public string Accent { get; set; } = "auto";
         /// <summary>Renk paleti: "mint" (Nane & deniz) | "lavender" (Lavanta) | "sand" (Sicak kum).</summary>
-        public string Palette { get; set; } = "mint";
-        /// <summary>Dock uygulama kutulari: "pastel" (ikonun renginden) | "white".</summary>
-        public string DockTiles { get; set; } = "pastel";
-        /// <summary>Ust kisim: "islands" (iki kucuk ada) | "bar" (tek tam cubuk).</summary>
-        public string TopBarStyle { get; set; } = "islands";
-        public bool TopBarAppName { get; set; } = true;
-        public bool TopBarDesktops { get; set; } = true;
-        public bool TopBarWeather { get; set; } = true;
-        public bool TopBarDate { get; set; } = true;
-        public bool TopBarSeconds { get; set; }
+        public string Palette { get; set; } = "graphite";
+        /// <summary>Dock uygulama kutulari: "none" (kutusuz) | "pastel" (ikonun renginden) | "white".</summary>
+        public string DockTiles { get; set; } = "none";
+        /// <summary>Tasarim surumu: eski ayar dosyalari yeni gorunume bir kez tasinir (Load).</summary>
+        public int DesignVersion { get; set; }
+        /// <summary>Dock kapsulu: kose (px), opaklik (yuzde), icindeki bolumler, gizliyken kalan cizgi.</summary>
+        public int DockRadius { get; set; } = 18;
+        public int DockOpacity { get; set; } = 100;
+        public bool DockMedia { get; set; } = true;
+        public bool DockStatus { get; set; } = true;
+        public bool DockClock { get; set; } = true;
+        public bool DockLine { get; set; } = true;
+        /// <summary>Ust kapsul: CPU sicakligi ve diger bilgiler; buyutulmus pencerede cizgiye iner.</summary>
+        public bool TopCapsule { get; set; } = true;
+        public bool TopTemp { get; set; } = true;
+        public bool TopCpu { get; set; } = true;
+        public bool TopRam { get; set; } = true;
+        public bool TopGpu { get; set; }
+        public bool TopWeather { get; set; }
+        public bool TopClock { get; set; }
+        public bool TopShrink { get; set; } = true;
+        /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>
+        public int TopHot { get; set; } = 85;
         /// <summary>"small" | "medium" | "large"</summary>
         public string DockSize { get; set; } = "medium";
         public bool Magnify { get; set; } = true;
@@ -151,13 +164,20 @@ namespace FloatingDock
 
         static Settings Load()
         {
+            Settings s = null;
             try
             {
-                if (File.Exists(FilePath))
-                    return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+                if (File.Exists(FilePath)) s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath));
             }
             catch (Exception ex) { Program.Log(ex); }
-            return new Settings();
+            s ??= new Settings();
+            if (s.DesignVersion < 2030)
+            {
+                // eski renkli kil gorunumunden sade grafit gorunume bir kez gec; sonraki secimler korunur
+                s.DesignVersion = 2030;
+                s.Palette = "graphite"; s.Accent = "auto"; s.DockTiles = "none";
+            }
+            return s;
         }
 
         public void Save()

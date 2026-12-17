@@ -22,6 +22,9 @@ namespace FloatingDock
 
         static Hub() => Media.Changed += m => { CurrentMedia = m; MediaChanged?.Invoke(m); };
 
+        /// <summary>--demo: ekran goruntusu icin ornek sarki.</summary>
+        public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = "Buzul Yolu", Artist = "Kuzey Işığı", Playing = true }; MediaChanged?.Invoke(CurrentMedia); }
+
         /// <summary>Dock baglar: "Simdi caliyor" oynatici panelini ac (ada / hizli ayarlar / dock ikonu cagirir).</summary>
         public static Action OpenPlayer;
         /// <summary>Uygulama sesi degisti (dock ikonunda tekerlek): ada kisa gosterge gosterir. (uygulama adi, 0..1)</summary>

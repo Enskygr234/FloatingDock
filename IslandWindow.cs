@@ -31,7 +31,7 @@ namespace FloatingDock
         IntPtr hwnd;
 
         Border pill;
-        FrameworkElement compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView;
+        FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView;
         readonly Dictionary<string, FrameworkElement> views = new Dictionary<string, FrameworkElement>();
         // ses / parlaklik gostergesi
         TextBlock osdGlyph, osdText;
@@ -77,13 +77,13 @@ namespace FloatingDock
 
             Content = BuildUi();
             Place();
-            Top = TopBar.BarTop + (TopBar.BarHeight - 40) / 2 - 8; // ust cubugun ortasina oturur
+            Top = 0;
 
             SourceInitialized += (s, e) => { hwnd = new WindowInteropHelper(this).Handle; Glass.NoActivate(hwnd); };
             Loaded += async (s, e) =>
             {
                 media.Changed += m => Dispatcher.BeginInvoke(new Action(() => OnMedia(m)));
-                try { await media.StartAsync(); } catch { }
+                if (!Program.Demo) try { await media.StartAsync(); } catch { }
                 StartNotificationPolling();
             };
             // eski tip tepsi balonlari (Shell_NotifyIcon NIF_INFO): artik Windows degil biz gosteriyoruz
@@ -113,6 +113,9 @@ namespace FloatingDock
                 ShowLocal(new NotificationInfo { Title = "Süre doldu", Body = label, AppName = "Zamanlayıcı", Glyph = "" }, 10);
             };
 
+            Sensors.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
+            Settings.Current.Changed += () => Dispatcher.BeginInvoke(new Action(() => { UpdateStatus(); Place(true); ApplyState(); }));
+            Weather.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
             var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             t.Tick += (s, e) => Tick();
             t.Start();
@@ -124,15 +127,15 @@ namespace FloatingDock
         {
             pill = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(245, 6, 6, 10)),
-                BorderBrush = Theme.OnDark(30),
+                Background = new SolidColorBrush(Color.FromArgb(252, 0x15, 0x18, 0x1C)),
+                BorderBrush = Theme.OnDark(26),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(20),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 8, 0, 0),
                 Width = 0, Height = 0, Opacity = 0,
-                Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black }
+                Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.32, Color = Colors.Black }
             };
             pill.RenderTransform = pillShift;
             pill.PreviewMouseLeftButtonDown += (s, e) => { Native.GetCursorPos(out pressAt); pressed = true; };
@@ -143,6 +146,9 @@ namespace FloatingDock
             var center = new MenuItem { Header = "Adayı ortaya al" };
             center.Click += (s, e) => { Settings.Current.IslandX = 0.5; Settings.Current.SaveQuiet(); Place(); };
             menu.Items.Add(center);
+            var opts = new MenuItem { Header = "Üst kapsül ayarları…" };
+            opts.Click += (s, e) => PersonalizationCenter.Open("ust");
+            menu.Items.Add(opts);
             pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { hovering = true; ApplyState(); };
             pill.MouseLeave += (s, e) => { hovering = false; ApplyState(); };
@@ -155,11 +161,118 @@ namespace FloatingDock
             batteryView = BuildBattery();
             timerView = BuildTimer();
             timerXView = BuildTimerExpanded();
+            statusView = BuildStatus(); statusXView = BuildStatusExpanded();
+            views["status"] = statusView; views["statusx"] = statusXView;
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
             views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             pill.Child = host;
             return new Grid { Children = { pill } };
+        }
+
+        // ---------------- Durum kapsulu: CPU sicakligi, CPU, RAM ----------------
+        StackPanel statusRow;
+        string statusText = "";
+        bool edge; // cizgideyken fare ust kenara degdi
+        static readonly Color Hot = Color.FromRgb(0xFF, 0x8A, 0x6B);
+
+        sealed class Meter { public TextBlock Value; public Border Fill; public FrameworkElement Root; }
+        Meter mTemp, mCpu, mRam, mGpu;
+        TextBlock sourceText;
+
+        static bool IsHot => Sensors.CpuTemp >= Settings.Current.TopHot;
+        static string Deg(double? v) => v == null ? "—" : Math.Round(v.Value) + "°";
+
+        FrameworkElement BuildStatus() => statusRow = new StackPanel
+        { Orientation = Orientation.Horizontal, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+
+        /// <summary>Acik bolumler: (etiket, deger, uyari). Sicaklik okunamiyorsa o bolum hic cizilmez.</summary>
+        static List<(string label, string value, bool hot)> StatusParts()
+        {
+            var s = Settings.Current;
+            var l = new List<(string, string, bool)>();
+            if (s.TopTemp && Sensors.CpuTemp != null) l.Add(("CPU", Deg(Sensors.CpuTemp), IsHot));
+            if (s.TopCpu) l.Add((s.TopTemp && Sensors.CpuTemp != null ? "" : "CPU", "%" + Sensors.Cpu, false));
+            if (s.TopRam) l.Add(("RAM", "%" + Sensors.Ram, false));
+            if (s.TopGpu && Sensors.GpuTemp != null) l.Add(("GPU", Deg(Sensors.GpuTemp), Sensors.GpuTemp >= s.TopHot));
+            if (s.TopWeather && Weather.Current != null) l.Add(("Hava", Weather.Temp(Weather.Current.Temp), false));
+            if (s.TopClock) l.Add(("", DateTime.Now.ToString("HH:mm"), false));
+            return l;
+        }
+
+        void UpdateStatus()
+        {
+            var parts = StatusParts();
+            var sig = string.Join("|", parts);
+            if (sig != statusText)
+            {
+                statusText = sig;
+                statusRow.Children.Clear();
+                foreach (var (label, value, hot) in parts)
+                {
+                    var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(statusRow.Children.Count == 0 ? 0 : label == "" ? 9 : 16, 0, 0, 0) };
+                    if (label != "") { var lb = Text(12, Dim); lb.Text = label; lb.Margin = new Thickness(0, 0, 6, 0); sp.Children.Add(lb); }
+                    var v = Text(13, hot ? new SolidColorBrush(Hot) : Brushes.White);
+                    v.Text = value; v.FontWeight = Theme.Bold;
+                    System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
+                    sp.Children.Add(v);
+                    statusRow.Children.Add(sp);
+                }
+            }
+            void Set(Meter m, double? v, string text, double max, bool hot)
+            {
+                m.Root.Visibility = v == null && m != mTemp ? Visibility.Collapsed : Visibility.Visible;
+                m.Value.Text = text;
+                m.Fill.Width = v == null ? 0 : 296 * Math.Clamp(v.Value / max, 0, 1);
+                m.Fill.Background = new SolidColorBrush(hot ? Hot : DefaultAccent);
+            }
+            Set(mTemp, Sensors.CpuTemp, Sensors.CpuTemp == null ? "Okunamıyor" : Deg(Sensors.CpuTemp) + "C", 100, IsHot);
+            Set(mCpu, Sensors.Cpu, "%" + Sensors.Cpu, 100, false);
+            Set(mRam, Sensors.Ram, Sensors.RamUsedGb.ToString("0.0") + " / " + Math.Round(Sensors.RamTotalGb) + " GB", 100, false);
+            Set(mGpu, Sensors.GpuTemp, Deg(Sensors.GpuTemp) + "C", 100, Sensors.GpuTemp >= Settings.Current.TopHot);
+            sourceText.Text = Sensors.CpuTemp == null ? "Sıcaklık için LibreHardwareMonitor'ı açık tut" : "Kaynak: " + Sensors.Source;
+            ApplyState();
+        }
+
+        FrameworkElement BuildStatusExpanded()
+        {
+            var sp = new StackPanel { Width = 340, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+            var box = new StackPanel { Margin = new Thickness(22, 14, 22, 8) };
+            Meter Add(string name)
+            {
+                var head = new Grid();
+                var n = Text(13, Dim); n.Text = name; head.Children.Add(n);
+                var v = Text(13, Brushes.White); v.FontWeight = Theme.Bold; v.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(v);
+                System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
+                var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+                var root = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+                root.Children.Add(head);
+                root.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Theme.OnDark(34), Margin = new Thickness(0, 6, 0, 0), Child = fill });
+                box.Children.Add(root);
+                return new Meter { Value = v, Fill = fill, Root = root };
+            }
+            mTemp = Add("CPU sıcaklığı"); mCpu = Add("CPU kullanımı"); mRam = Add("Bellek"); mGpu = Add("GPU sıcaklığı");
+            var foot = new Grid();
+            sourceText = Text(11.5, Dim); sourceText.MaxWidth = 210; sourceText.HorizontalAlignment = HorizontalAlignment.Left;
+            foot.Children.Add(sourceText);
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -8, 0) };
+            var tm = IconButton("\uE9D9", 15, () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch { } }, out _);
+            tm.ToolTip = "Görev Yöneticisi"; btns.Children.Add(tm);
+            var st = IconButton("\uE713", 15, () => PersonalizationCenter.Open("ust"), out _);
+            st.ToolTip = "Kapsül ayarları"; btns.Children.Add(st);
+            foot.Children.Add(btns);
+            box.Children.Add(foot);
+            sp.Children.Add(box);
+            return sp;
+        }
+
+        /// <summary>Cizgideyken fareyi ust kenara goturunce kapsul geri gelir.</summary>
+        void CheckEdge()
+        {
+            Native.GetCursorPos(out var c);
+            double k = VisualTreeHelper.GetDpi(this).DpiScaleX, dx = Math.Abs(c.x / k - (Left + WinW / 2 + pillShift.X));
+            if (state == "line") edge = c.y >= 0 && c.y <= 9 * k && dx < 80;
+            else if (edge) edge = c.y >= 0 && c.y <= 52 * k && dx < pillW / 2 + 24;
         }
 
         // ---------------- Yatay konum: adayi tutup saga sola surukle ----------------
@@ -519,23 +632,48 @@ namespace FloatingDock
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
             else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : "timer";
-            else if (cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
-            else s = "none";
-            if (s == state) return;
+            else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
+            else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";
+            else if (hovering && !dragging) s = "statusx";
+            else if (Settings.Current.TopShrink && !hovering && !edge && !dragging && DockWindow.AnyMaximized(Screens.Primary)) s = "line";
+            else s = "status";
+            bool same = s == state;
+            if (same && s != "status") return;
             state = s;
             if (s == "timer" || s == "timerx") UpdateTimer();
 
             double w = 0, h = 0, r = 20;
-            if (s == "compact") { w = 330; h = 40; r = 20; }
-            else if (s == "expanded") { w = 430; h = 140; r = 32; }
-            else if (s == "notif") { w = 430; h = 86; r = 30; }
+            if (s == "status")
+            {
+                statusRow.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                w = Math.Ceiling(statusRow.DesiredSize.Width) + 34; h = 34; r = 17;
+                if (same)
+                {
+                    // yalniz sayilar degisti: genisligi yumusakca uydur, icerigi yakip sondurme
+                    if (Math.Abs(w - pillW) < 1) return;
+                    pillW = w; Place(true);
+                    pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, Theme.D(Theme.Normal)) { EasingFunction = Theme.EaseOut });
+                    return;
+                }
+            }
+            else if (s == "statusx")
+            {
+                statusXView.Visibility = Visibility.Visible;
+                statusXView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                w = 340; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
+            }
+            else if (s == "line") { w = 120; h = 5; r = 2.5; }
+            else if (s == "compact") { w = 330; h = 40; r = 20; }
+            else if (s == "expanded") { w = 430; h = 140; r = 20; }
+            else if (s == "notif") { w = 430; h = 86; r = 18; }
             else if (s == "osd" || s == "battery") { w = 300; h = 44; r = 22; }
             else if (s == "timer") { w = 250; h = 40; r = 20; }
-            else if (s == "timerx") { w = 380; h = 112; r = 30; }
+            else if (s == "timerx") { w = 380; h = 112; r = 18; }
 
             if (w > 0) { pillW = w; Place(true); }
-            var dur = TimeSpan.FromMilliseconds(w > 0 ? 460 : 260);
-            IEasingFunction ease = w > 0 ? new BackEase { Amplitude = 0.28, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
+            var dur = TimeSpan.FromMilliseconds(w > 0 ? 300 : 220);
+            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? 3 : 8, 0, 0), dur));
+            IEasingFunction ease = w > 0 ? new BackEase { Amplitude = s == "line" || s == "status" || s == "statusx" ? 0 : 0.12, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
@@ -573,6 +711,8 @@ namespace FloatingDock
             tickNo++;
             if (Settings.Current.IslandOsd) CheckOsd();
             if (tickNo % 4 == 0) CheckBattery();
+            CheckEdge();
+            if (Settings.Current.TopClock && tickNo % 8 == 0) UpdateStatus();
             ApplyState();
         }
 

@@ -71,7 +71,7 @@ jobs:
           Start-Sleep -Seconds 3; Shot "masaustu-geri-alindi"
 
           # 3) Kisisellestirme Merkezi: her kategori
-          $cats = "dock", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
+          $cats = "dock", "ust", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
           foreach ($c in $cats) { Panel @("--panel", "kisisel", "9", $c, "--demo") "merkez-$c" }
 
           # 4) Baslat menusu: tam ekran ve panel modu
@@ -103,13 +103,13 @@ jobs:
             foreach ($dx in 0, 4, 8) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($b.Width / 2) + $dx), ($b.Height - 45); Start-Sleep -Milliseconds 400 }
             Shot "dock-$t-buyume"
             if ($t -eq "light") {
-              # ada: demo zamanlayicisini tutup sola surukle
+              # ust kapsulu tutup sola surukle
               if (-not ("M" -as [type])) { Add-Type 'using System.Runtime.InteropServices; public static class M { [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, System.IntPtr e); }' }
               $cx = [int]($b.Width / 2)
-              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $cx, 30; Start-Sleep -Milliseconds 900
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $cx, 24; Start-Sleep -Milliseconds 900
               Shot "ada-once"
               [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 100
-              for ($x = 0; $x -le 240; $x += 12) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($cx - $x), 30; Start-Sleep -Milliseconds 25 }
+              for ($x = 0; $x -le 240; $x += 12) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($cx - $x), 24; Start-Sleep -Milliseconds 25 }
               Start-Sleep -Milliseconds 500; Shot "ada-suruklerken"
               [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
               [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; Start-Sleep -Milliseconds 900
@@ -117,6 +117,12 @@ jobs:
               # buyutulmus pencere: ust seritte duvar kagidi gorunmemeli, ada gorunur kalmali
               $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4
               Shot "serit-buyutulmus"
+              # cizgilerin ustune gelince geri acilmali
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $cx, ($b.Height - 4); Start-Sleep -Seconds 2
+              Shot "cizgi-alt"
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($b.Width * (Get-Content $set -Raw | ConvertFrom-Json).IslandX)), 3; Start-Sleep -Milliseconds 1200
+              Shot "cizgi-ust"
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
               Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2
               Shot "serit-masaustu"
               "IslandX: " + (Get-Content $set -Raw | ConvertFrom-Json).IslandX | Tee-Object -FilePath "$shots\ada.txt"

@@ -106,10 +106,11 @@ namespace FloatingDock
             // v1.3: Windows balonlari, hava durumu (tepsi sunucusunu dock, gorev cubugunu gizledikten sonra baslatir)
             try { Banners.Apply(); } catch (Exception ex) { Log(ex); }
             if (Weather.Enabled) Weather.Start();
+            Sensors.Start();
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);
-            dock.Loaded += (s, e) => { island.Show(); if (Demo) IslandTimer.StartCountdown(TimeSpan.FromMinutes(5)); };
+            dock.Loaded += (s, e) => { island.Show(); if (Demo) Hub.SetDemoMedia(); };
             dock.Closed += (s, e) => island.Close();
             app.DispatcherUnhandledException += (s, e) =>
             {

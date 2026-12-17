@@ -91,58 +91,47 @@ namespace FloatingDock
             RenderOptions.SetBitmapScalingMode(wall, BitmapScalingMode.HighQuality);
             canvas.Children.Add(wall);
 
-            // ---- ust cubuk: sol ve sag ada ----
-            Color barFill = A(card, 246), ink2 = A(ink, (byte)(dark ? 205 : 210)), ink3 = A(ink, (byte)(dark ? 165 : 182));
-            var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6) };
-            var startDot = new Grid { Width = 30, Height = 30 };
-            startDot.Children.Add(new Border { CornerRadius = new CornerRadius(15), Background = B(accent) });
-            startDot.Children.Add(s.StartLogo == "classic" ? (UIElement)G("", 13, onAccent) : WinterLogo.Create(17, B(onAccent)));
-            left.Children.Add(startDot);
-            var app = T("Dosya Gezgini", 14, ink, Theme.Heavy); app.Margin = new Thickness(10, 0, 0, 0); left.Children.Add(app);
-            var sub = T("· 2", 13, ink3, Theme.Bold); sub.Margin = new Thickness(6, 0, 8, 0); left.Children.Add(sub);
-            canvas.Children.Add(new Border
-            {
-                CornerRadius = new CornerRadius(21), Background = B(barFill), Child = left, Effect = Shadow(dark, 16, 4),
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 12, 0, 0)
-            });
-            var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 6, 14, 6) };
-            var sky = new Border { CornerRadius = new CornerRadius(15), Background = B(pastels[1]), Padding = new Thickness(10, 0, 10, 0), Height = 30 };
-            sky.Child = T("12°", 13, dark ? Colors.White : Color.FromRgb(0x0B, 0x4A, 0x6F), Theme.Heavy);
-            right.Children.Add(sky);
-            var wf = G("", 14, ink); wf.Margin = new Thickness(14, 0, 0, 0); right.Children.Add(wf);
-            var vl = G("", 14, ink); vl.Margin = new Thickness(10, 0, 0, 0); right.Children.Add(vl);
-            var clock = T("21:47", 14, ink, Theme.Heavy); clock.Margin = new Thickness(14, 0, 0, 0); right.Children.Add(clock);
-            var date = T("24 Kas", 13, ink3, Theme.Bold); date.Margin = new Thickness(6, 0, 0, 0); right.Children.Add(date);
-            canvas.Children.Add(new Border
-            {
-                CornerRadius = new CornerRadius(21), Background = B(barFill), Child = right, Effect = Shadow(dark, 16, 4),
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 14, 0)
-            });
-
-            // ---- ada ----
-            var isl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 8, 18, 8) };
+            // ---- ust kapsul ----
+            Color ink2 = A(ink, (byte)(dark ? 205 : 210)), ink3 = A(ink, (byte)(dark ? 165 : 182));
+            Color top = Color.FromRgb(0x15, 0x18, 0x1C), topDim = Color.FromRgb(0xB4, 0xBC, 0xC6), hot = Color.FromRgb(0xFF, 0x8A, 0x6B);
+            var isl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(20, 9, 20, 9) };
             if (Mode == "phone")
             {
-                var ph = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(10), Background = B(Color.FromRgb(0x1E, 0x6F, 0xD9)), Child = G("", 15, Colors.White) };
-                isl.Children.Add(ph);
+                isl.Children.Add(new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(8), Background = B(Color.FromRgb(0x1E, 0x6F, 0xD9)), Child = G("\uE8EA", 16, Colors.White) });
                 var tx = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
-                tx.Children.Add(T(s.PhoneIsland ? "Telefon Bağlantısı · Ayşe" : "Telefon bildirimleri adada gizli", 13, Colors.White, Theme.Heavy));
-                tx.Children.Add(T(s.PhoneIsland ? "Akşam görüşelim mi?" : "Takvim panelindeki geçmişte birikir", 12, Color.FromRgb(0xC9, 0xCC, 0xD6), Theme.Bold));
+                tx.Children.Add(T(s.PhoneIsland ? "Telefon Bağlantısı · Ayşe" : "Telefon bildirimleri gizli", 14, Colors.White, Theme.Heavy));
+                tx.Children.Add(T(s.PhoneIsland ? "Akşam görüşelim mi?" : "Takvim panelindeki geçmişte birikir", 13, topDim, Theme.Regular));
                 isl.Children.Add(tx);
             }
-            else
+            else if (s.TopCapsule)
             {
-                for (int i = 0; i < 4; i++) isl.Children.Add(new Border { Width = 4, Height = 8 + (i * 7 % 13), Margin = new Thickness(2, 0, 2, 0), CornerRadius = new CornerRadius(2), Background = B(accent), VerticalAlignment = VerticalAlignment.Center });
-                var song = T("Dream Bigger", 13, Colors.White, Theme.Heavy); song.Margin = new Thickness(10, 0, 0, 0);
-                isl.Children.Add(song);
+                void Part(string label, string value, bool warn = false)
+                {
+                    double gap = isl.Children.Count == 0 ? 0 : label == "" ? 11 : 20;
+                    if (label != "") { var l = T(label, 15, topDim, Theme.Regular); l.Margin = new Thickness(gap, 0, 7, 0); isl.Children.Add(l); gap = 0; }
+                    var v = T(value, 16, warn ? hot : Colors.White, Theme.Bold); v.Margin = new Thickness(gap, 0, 0, 0); isl.Children.Add(v);
+                }
+                double temp = Sensors.CpuTemp ?? 54;
+                if (s.TopTemp) Part("CPU", Math.Round(temp) + "°", temp >= s.TopHot);
+                if (s.TopCpu) Part(s.TopTemp ? "" : "CPU", "%" + Sensors.Cpu);
+                if (s.TopRam) Part("RAM", "%" + Sensors.Ram);
+                if (s.TopGpu) Part("GPU", Math.Round(Sensors.GpuTemp ?? 48) + "°");
+                if (s.TopWeather) Part("Hava", "12°");
+                if (s.TopClock) Part("", DateTime.Now.ToString("HH:mm"));
             }
-            var island = new Border
+            if (isl.Children.Count > 0)
             {
-                CornerRadius = new CornerRadius(22), Background = B(Color.FromRgb(0x12, 0x12, 0x16)), Child = isl, Effect = Shadow(true, 18, 4),
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 0, 0)
-            };
-            canvas.Children.Add(island);
-            if (Mode == "phone") Ring(island, accent);
+                var island = new Border
+                {
+                    CornerRadius = new CornerRadius(Mode == "phone" ? 16 : 21), Background = B(top), BorderBrush = B(Color.FromArgb(26, 255, 255, 255)), BorderThickness = new Thickness(1), Child = isl, Effect = Shadow(true, 16, 3),
+                    HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
+                };
+                island.Measure(new Size(W, H));
+                double iw = island.DesiredSize.Width;
+                island.Margin = new Thickness(Math.Clamp(W * s.IslandX - iw / 2, 10, Math.Max(10, W - iw - 10)), 12, 0, 0);
+                canvas.Children.Add(island);
+                if (Mode == "phone" || Mode == "ust") Ring(island, accent);
+            }
 
             // ---- masaustu bilesenleri ----
             if (s.DesktopWidgets && (s.WidgetWeather || s.WidgetMusic || s.WidgetToday))
@@ -189,56 +178,60 @@ namespace FloatingDock
             }
 
             // ---- dock ----
-            double item = s.DockSize == "small" ? 36 : s.DockSize == "large" ? 52 : 44, tile = item + 14;
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 10, 14, 8) };
-            Color raised = dark ? Color.FromRgb((byte)Math.Min(255, card.R + 15), (byte)Math.Min(255, card.G + 15), (byte)Math.Min(255, card.B + 15)) : Colors.White;
-            var glyphs = new[] { "", "", "", "", "", "" };
-            var tiles = new List<FrameworkElement>();
-            FrameworkElement Tile(Color fill, UIElement content, bool running)
-            {
-                var g = new Grid { Width = tile, Margin = new Thickness(3, 0, 3, 0) };
-                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(tile) });
-                g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
-                g.Children.Add(new Border { CornerRadius = new CornerRadius(tile * 0.3), Background = B(fill), Child = content, Effect = Shadow(dark, 10, 3) });
-                if (running)
-                {
-                    var dot = new Border { Width = 5, Height = 5, CornerRadius = new CornerRadius(3), Background = B(accent), VerticalAlignment = VerticalAlignment.Bottom };
-                    Grid.SetRow(dot, 1); g.Children.Add(dot);
-                }
-                tiles.Add(g);
-                return g;
-            }
-            var all = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Width = item * 0.5, Height = item * 0.5 };
-            for (int i = 0; i < 4; i++) all.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(1.5), Background = B(A(onAccent, i == 1 || i == 2 ? (byte)180 : (byte)255)) });
-            row.Children.Add(Tile(accent, all, false));
-            row.Children.Add(new Border { Width = 1, Height = tile * 0.6, Margin = new Thickness(6, 0, 6, 8), Background = B(A(ink, 40)), VerticalAlignment = VerticalAlignment.Center });
+            double tile = (s.DockSize == "small" ? 36 : s.DockSize == "large" ? 52 : 44) + 12;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 8, 8, 4) };
+            void Sep() => row.Children.Add(new Border { Width = 1, Height = tile * 0.52, Margin = new Thickness(8, 0, 8, 4), Background = B(A(ink, 44)), VerticalAlignment = VerticalAlignment.Center });
+            var glyphs = new[] { "\uE8B7", "\uE774", "\uE756", "\uE8D6", "\uE715", "\uE787" };
+            var hues = new[] { Color.FromRgb(0xE9, 0xB4, 0x4C), Color.FromRgb(0x4C, 0x9B, 0xE8), Color.FromRgb(0x9A, 0xA6, 0xB2), Color.FromRgb(0x3D, 0xAE, 0x73), Color.FromRgb(0x7C, 0x8C, 0xF0), Color.FromRgb(0xE0, 0x6A, 0x5E) };
+            double mag = s.Magnify ? Math.Clamp(s.MagnifyAmount, 0.05, 0.7) : 0;
+            row.Children.Add(new Grid { Width = tile, Height = tile + 4, Children = { WinterLogo.Create(tile * 0.46, B(ink)) } });
+            Sep();
             for (int i = 0; i < glyphs.Length; i++)
             {
-                var fill = s.DockTiles == "white" ? (dark ? raised : Colors.White) : pastels[i % pastels.Length];
-                var gc = s.DockTiles == "white" ? accent : (dark ? Colors.White : A(ink, 220));
-                row.Children.Add(Tile(fill, G(glyphs[i], item * 0.56, gc), i < 3));
-            }
-            row.Children.Add(new Border { Width = 1, Height = tile * 0.6, Margin = new Thickness(6, 0, 6, 8), Background = B(A(ink, 40)), VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(Tile(raised, G("", item * 0.45, ink), false));
-            if (s.Magnify)
-            {
-                // fare ucuncu uygulamanin uzerinde: komsulariyla birlikte buyur
-                double mag = Math.Clamp(s.MagnifyAmount, 0.05, 0.7);
-                // dock'taki gibi: buyuyen kutu komsularini yana iter, satir (ve hap) o kadar genisler
-                int c = 4;
-                for (int i = 0; i < tiles.Count; i++)
+                // fare ucuncu uygulamanin uzerindeymis gibi: buyuyen ikon komsularini iter
+                double d = i - 2, k = 1 + mag * Math.Exp(-(d * d) / 2.0), grow = tile * (k - 1) / 2;
+                var g = new Grid { Width = tile, Height = tile + 4, Margin = new Thickness(grow, 0, grow, 0) };
+                var box = new Border
                 {
-                    double d = Math.Abs(i - c), k = 1 + mag * Math.Exp(-(d * d) / 2.2);
-                    double grow = tile * (k - 1) / 2;
-                    tiles[i].Margin = new Thickness(3 + grow, 0, 3 + grow, 0);
-                    tiles[i].RenderTransformOrigin = new Point(0.5, 1);
-                    tiles[i].RenderTransform = new ScaleTransform(k, k);
+                    Width = tile, Height = tile, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(tile * 0.23), Child = G(glyphs[i], tile * 0.5, hues[i]),
+                    RenderTransformOrigin = new Point(0.5, 1), RenderTransform = new ScaleTransform(k, k)
+                };
+                if (s.DockTiles == "pastel") box.Background = B(pastels[i % pastels.Length]);
+                else if (s.DockTiles == "white") box.Background = B(dark ? Color.FromRgb(0x2A, 0x2F, 0x36) : Colors.White);
+                if (s.DockTiles != "none") g.Margin = new Thickness(grow + 3, 0, grow + 3, 0);
+                g.Children.Add(box);
+                if (i < 3) g.Children.Add(new Border { Width = i == 1 ? 20 : 4, Height = i == 1 ? 3 : 4, CornerRadius = new CornerRadius(2), Background = B(i == 1 ? accent : ink3), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center });
+                row.Children.Add(g);
+            }
+            if (s.DockMedia)
+            {
+                Sep();
+                row.Children.Add(new Border { Width = tile * 0.74, Height = tile * 0.74, CornerRadius = new CornerRadius(7), Background = B(Color.FromRgb(0x29, 0x44, 0x5E)), Child = G("\uE8D6", 17, Color.FromRgb(0xE9, 0xA0, 0x6B)), Margin = new Thickness(6, 0, 0, 4) });
+                var tx = new StackPanel { Margin = new Thickness(11, 0, 14, 4), VerticalAlignment = VerticalAlignment.Center };
+                tx.Children.Add(T("Buzul Yolu", 15, ink, Theme.Bold)); tx.Children.Add(T("Kuzey Işığı", 13.5, ink2, Theme.Regular));
+                row.Children.Add(tx);
+                var pp = G("\uE769", 18, ink); pp.Margin = new Thickness(0, 0, 10, 4); row.Children.Add(pp);
+            }
+            if (s.DockStatus || s.DockClock)
+            {
+                Sep();
+                if (s.DockStatus)
+                {
+                    foreach (var gl in new[] { "\uE701", "\uE995" }) { var q = G(gl, 18, ink); q.Margin = new Thickness(8, 0, 6, 4); row.Children.Add(q); }
+                }
+                if (s.DockClock)
+                {
+                    var tx = new StackPanel { Margin = new Thickness(10, 0, 8, 4), VerticalAlignment = VerticalAlignment.Center };
+                    var t1 = T(DateTime.Now.ToString("HH:mm"), 18, ink, Theme.Bold); t1.HorizontalAlignment = HorizontalAlignment.Right;
+                    var t2 = T(DateTime.Now.ToString("d MMM ddd", new System.Globalization.CultureInfo("tr-TR")), 13.5, ink2, Theme.Regular);
+                    tx.Children.Add(t1); tx.Children.Add(t2); row.Children.Add(tx);
                 }
             }
             var dock = new Border
             {
-                CornerRadius = new CornerRadius(tile * 0.3 + 12), Background = B(A(card, 246)), Child = row, Effect = Shadow(dark, 30, 10),
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, s.AutoHide && Mode == "dock" ? 14 : 18)
+                CornerRadius = new CornerRadius(Math.Min(s.DockRadius * 1.1, (tile + 16) / 2)), Background = B(A(card, (byte)(255 * Math.Clamp(s.DockOpacity, 40, 100) / 100))),
+                BorderBrush = B(A(ink, 26)), BorderThickness = new Thickness(1), Child = row, Effect = Shadow(dark, 26, 9),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18)
             };
             canvas.Children.Add(dock);
             if (Mode == "dock") Ring(dock, accent);

@@ -82,7 +82,7 @@ namespace FloatingDock
             var scr = dock.Screen;
             bool left = Settings.Current.WidgetSide == "left";
             Screens.Place(this, scr, sc => (left ? scr.Bounds.left + (24 - Theme.ShadowPad) * sc : scr.Bounds.right - (ActualWidth - Theme.ShadowPad + 24) * sc,
-                                            scr.Bounds.top + (TopBar.BarTop + TopBar.BarHeight + 24 - Theme.ShadowPad) * sc));
+                                            scr.Bounds.top + (64 - Theme.ShadowPad) * sc));
             SetWindowPos(hwnd, (IntPtr)1, 0, 0, 0, 0, 0x1 | 0x2 | 0x10); // HWND_BOTTOM
         }
 

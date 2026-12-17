@@ -22,7 +22,8 @@ namespace FloatingDock
     {
         public static readonly (string key, string glyph, string name, string desc)[] Categories =
         {
-            ("dock", "", "Dock Ayarları", "Boyut, kutular, büyütme, gizleme ve ekranlar"),
+            ("dock", "", "Dock Ayarları", "Kapsülün görünümü, bölümleri ve davranışı"),
+            ("ust", "\uE9CA", "Üst Kapsül", "CPU sıcaklığı, kullanım ve diğer bilgiler"),
             ("baslat", "", "Başlat Menüsü", "Görünüm, uygulamalar ve davranış"),
             ("duvar", "", "Duvar Kâğıtları", "Beş Winter duvar kâğıdı, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
@@ -229,13 +230,14 @@ namespace FloatingDock
             preview.Wallpaper = null;
             switch (current)
             {
+                case "ust": BuildTop(); preview.Mode = "ust"; previewCaption.Text = "CPU ve RAM değerleri bilgisayarından canlı okunur."; break;
                 case "baslat": BuildStart(); preview.Mode = "start"; previewCaption.Text = "Başlat menüsü seçtiğin boyut, konum, ton ve düzenle burada açılır."; break;
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = "Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."; break;
-                case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: üst çubuk, ada, dock, kartlar."; break;
+                case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
                 case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki adada görünür."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
-                default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Dock'un boyutu, kutu rengi ve büyütme efekti. Fare üçüncü uygulamanın üzerindeymiş gibi gösterilir."; break;
+                default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
             }
             preview.Rebuild();
             if (current == "animasyon") Dispatcher.BeginInvoke(new Action(preview.Play), DispatcherPriority.Loaded);
@@ -359,12 +361,19 @@ namespace FloatingDock
         void BuildDock()
         {
             Group("Görünüm");
-            Row("Boyut", "Uygulama kutularının büyüklüğü", Seg(new[] { "Küçük", "Orta", "Büyük" }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v, true));
-            Row("Kutu rengi", "Pastel: ikonun kendi renginden", Seg(new[] { "Pastel", "Beyaz" }, new[] { "pastel", "white" }, S.DockTiles == "white" ? "white" : "pastel", v => S.DockTiles = v, true));
+            Row("Boyut", null, Seg(new[] { "Küçük", "Orta", "Büyük" }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v));
+            Slider("Köşe yuvarlaklığı", null, 0, 36, S.DockRadius, x => Math.Round(x) + " px", x => S.DockRadius = (int)Math.Round(x));
+            Slider("Opaklık", "Düşük değerde arkadaki görüntü belli olur", 50, 100, S.DockOpacity, x => "%" + Math.Round(x), x => S.DockOpacity = (int)Math.Round(x));
+            Row("İkon arkası", "Sade: yalnız ikon", Seg(new[] { "Sade", "Renkli", "Düz" }, new[] { "none", "pastel", "white" }, S.DockTiles, v => S.DockTiles = v));
+            Group("Bölümler");
+            Row("Çalan müzik", "Kapak, şarkı adı ve duraklat düğmesi. Kapalıyken müzik üst kapsülde görünür", Tog("Çalan müzik", S.DockMedia, v => S.DockMedia = v));
+            Row("Wi-Fi ve ses", "Hızlı ayarları açar", Tog("Wi-Fi ve ses", S.DockStatus, v => S.DockStatus = v));
+            Row("Saat ve tarih", "Takvimi ve bildirimleri açar", Tog("Saat ve tarih", S.DockClock, v => S.DockClock = v));
             Group("Davranış");
             Row("İkonları büyüt", "Fare üzerindeyken ikonlar ve komşuları büyür", Tog("İkonları büyüt", S.Magnify, v => S.Magnify = v));
             Slider("Büyütme miktarı", null, 0.1, 0.6, S.MagnifyAmount, x => "%" + Math.Round(x * 100), x => S.MagnifyAmount = Math.Round(x, 2));
-            Row("Otomatik gizle", "Bir pencere dock'a değince aşağı kayar; fareyi en alta götürünce geri gelir", Tog("Otomatik gizle", S.AutoHide, v => S.AutoHide = v));
+            Row("Otomatik gizle", "Pencere dock'a değince aşağı iner; fareyi en alta götürünce geri gelir", Tog("Otomatik gizle", S.AutoHide, v => S.AutoHide = v));
+            Row("Gizliyken çizgi göster", "Dock'un yerini belli eden ince çizgi", Tog("Gizliyken çizgi göster", S.DockLine, v => S.DockLine = v));
             Row("Okunmamış rozetleri", "WhatsApp, Discord gibi uygulamaların ikonunda kırmızı sayı", Tog("Okunmamış rozetleri", S.Badges, v => { S.Badges = v; if (!v) FloatingDock.Badges.Clear(); }));
             Row("Sistem tepsisi düğmesi", "Arka planda çalışan uygulamaların ikonları (⌃)", Tog("Sistem tepsisi", S.TrayButton, v => S.TrayButton = v, true));
             if (Screens.All().Count > 1)
@@ -377,13 +386,30 @@ namespace FloatingDock
             Note("Dock'taki uygulamaları dock'un üzerinde sürükleyerek sırala; dosya ya da uygulamayı dock'a bırakarak sabitle; sağ tıkla kaldır.");
         }
 
+        // ================= Ust kapsul =================
+        void BuildTop()
+        {
+            Row("Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar", Tog("Üst kapsül", S.TopCapsule, v => S.TopCapsule = v));
+            Group("Neler görünsün");
+            Row("CPU sıcaklığı", Sensors.CpuTemp == null ? "Bu bilgisayar sıcaklığı bildirmiyor. LibreHardwareMonitor açıkken okunur" : "Kaynak: " + Sensors.Source, Tog("CPU sıcaklığı", S.TopTemp, v => S.TopTemp = v));
+            Row("CPU kullanımı", null, Tog("CPU kullanımı", S.TopCpu, v => S.TopCpu = v));
+            Row("Bellek (RAM)", null, Tog("Bellek", S.TopRam, v => S.TopRam = v));
+            Row("GPU sıcaklığı", Sensors.GpuTemp == null ? "Yalnız NVIDIA kartlarda okunur; bu bilgisayarda bulunamadı" : "NVIDIA", Tog("GPU sıcaklığı", S.TopGpu, v => S.TopGpu = v));
+            Row("Hava durumu", "Şehir dock ayarlarından seçilir", Tog("Hava durumu", S.TopWeather, v => S.TopWeather = v));
+            Row("Saat", null, Tog("Saat", S.TopClock, v => S.TopClock = v));
+            Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
+            Group("Davranış");
+            Row("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye ince bir çizgiye iner", Tog("Tam boy pencerede küçül", S.TopShrink, v => S.TopShrink = v));
+            Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
+        }
+
         // ================= 2. Baslat menusu =================
         List<StartApp> allApps;
 
         void BuildStart()
         {
             Group("Görünüm");
-            Row("Başlat düğmesi logosu", "Üst çubuktaki Başlat düğmesi", Seg(new[] { "Winter", "Klasik" }, new[] { "winter", "classic" }, S.StartLogo, v => S.StartLogo = v, true));
+            Row("Başlat düğmesi logosu", "Başlat menüsündeki logo", Seg(new[] { "Winter", "Klasik" }, new[] { "winter", "classic" }, S.StartLogo, v => S.StartLogo = v, true));
             Slider("Genişlik", "%100 genişlik ve yükseklik: tam ekran; daha küçükse ayrı bir panel", 50, 100, S.StartWidth, x => "%" + Math.Round(x), x => S.StartWidth = (int)Math.Round(x));
             Slider("Yükseklik", null, 60, 100, S.StartHeight, x => "%" + Math.Round(x), x => S.StartHeight = (int)Math.Round(x));
             Slider("Opaklık", "Düşük değerde arkadaki masaüstü daha çok görünür", 40, 100, S.StartOpacity, x => "%" + Math.Round(x), x => S.StartOpacity = (int)Math.Round(x));

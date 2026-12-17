@@ -68,6 +68,7 @@ namespace FloatingDock
         /// </summary>
         public static readonly (string key, string name, Color light, Color dark)[] Accents =
         {
+            ("ice",    "Buz",    Color.FromRgb(0x2A, 0x6A, 0x96), Color.FromRgb(0xA9, 0xD3, 0xF2)),
             ("teal",   "Teal",   Color.FromRgb(0x0E, 0x74, 0x90), Color.FromRgb(0x5E, 0xC8, 0xDA)),
             ("violet", "Mor",    Color.FromRgb(0x7C, 0x3A, 0xED), Color.FromRgb(0xA7, 0x8B, 0xFA)),
             ("coral",  "Mercan", Color.FromRgb(0xC2, 0x41, 0x0C), Color.FromRgb(0xFB, 0x92, 0x3C)),
@@ -83,10 +84,22 @@ namespace FloatingDock
             public (Color fill, Color ink)[] Pastels;
         }
 
-        public static readonly (string key, string name)[] Palettes = { ("mint", "Nane & deniz"), ("lavender", "Lavanta"), ("sand", "Sıcak kum") };
+        public static readonly (string key, string name)[] Palettes = { ("graphite", "Grafit"), ("mint", "Nane & deniz"), ("lavender", "Lavanta"), ("sand", "Sıcak kum") };
 
         static PaletteDef Palette(string key) => key switch
         {
+            "graphite" => new PaletteDef
+            {
+                Accent = "ice",
+                Ink = Color.FromRgb(0x1B, 0x20, 0x26), Bg = Color.FromRgb(0xEE, 0xF0, 0xF2), Card = Color.FromRgb(0xFA, 0xFB, 0xFC), Shadow = Color.FromRgb(0x10, 0x1A, 0x24),
+                DarkInk = Color.FromRgb(0xED, 0xF1, 0xF5), DarkBg = Color.FromRgb(0x0F, 0x11, 0x14), DarkCard = Color.FromRgb(0x15, 0x18, 0x1C),
+                Pastels = new[]
+                {
+                    (Color.FromRgb(0xE3, 0xE8, 0xED), Color.FromRgb(0x33, 0x40, 0x4C)), (Color.FromRgb(0xDD, 0xE8, 0xF1), Color.FromRgb(0x28, 0x4C, 0x68)),
+                    (Color.FromRgb(0xDF, 0xEA, 0xE5), Color.FromRgb(0x2C, 0x4F, 0x42)), (Color.FromRgb(0xEE, 0xE8, 0xDA), Color.FromRgb(0x5C, 0x4A, 0x24)),
+                    (Color.FromRgb(0xF0, 0xE2, 0xDC), Color.FromRgb(0x66, 0x3D, 0x2E)), (Color.FromRgb(0xEC, 0xE1, 0xE7), Color.FromRgb(0x5B, 0x37, 0x4A)),
+                }
+            },
             "lavender" => new PaletteDef
             {
                 Accent = "violet",
@@ -126,7 +139,7 @@ namespace FloatingDock
         };
 
         /// <summary>Etkin paletin pastelleri (acik kil tonlari).</summary>
-        static (Color fill, Color ink)[] PastelsLight = Palette("mint").Pastels;
+        static (Color fill, Color ink)[] PastelsLight = Palette("graphite").Pastels;
 
         /// <summary>Ayar anahtarindan vurgu (bilinmeyen / eski "frost" degeri: paletin kendi vurgusu).</summary>
         public static Color AccentColor(string key, string palette, bool dark)
@@ -138,17 +151,17 @@ namespace FloatingDock
         public enum Pastel { Lilac, Sky, Mint, Butter, Peach, Pink }
 
         // ---------- yazi ----------
-        /// <summary>Nunito: uygulamaya gomulu (Fonts klasoru, SIL OFL 1.1); yoksa Segoe UI.</summary>
-        public static readonly FontFamily Ui = new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Nunito, Segoe UI");
-        public static readonly FontFamily Display = Ui;
+        /// <summary>Windows 11'de Segoe UI Variable, Windows 10'da Segoe UI.</summary>
+        public static readonly FontFamily Ui = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        public static readonly FontFamily Display = new FontFamily("Segoe UI Variable Display, Segoe UI");
         public static readonly FontFamily Icons = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
         /// <summary>Tip olcegi: caption 12.5, body 14, bodyLarge 15, subtitle 16, title 24, hero 48.</summary>
         public const double Caption = 12.5, Body = 14, BodyLarge = 15, Subtitle = 16, Title = 24, Hero = 48;
-        /// <summary>Nunito kalinliklari: govde 600, vurgu 800, baslik 900.</summary>
-        public static readonly FontWeight Regular = FontWeight.FromOpenTypeWeight(600), Bold = FontWeight.FromOpenTypeWeight(800), Heavy = FontWeight.FromOpenTypeWeight(900);
+        /// <summary>Kalinliklar: govde 400, vurgu 600, baslik 700.</summary>
+        public static readonly FontWeight Regular = FontWeight.FromOpenTypeWeight(400), Bold = FontWeight.FromOpenTypeWeight(600), Heavy = FontWeight.FromOpenTypeWeight(700);
 
         // ---------- kose / bosluk ----------
-        public const double RadiusSm = 10, RadiusMd = 14, RadiusLg = 20, RadiusXl = 28, RadiusPanel = 30;
+        public const double RadiusSm = 8, RadiusMd = 10, RadiusLg = 12, RadiusXl = 16, RadiusPanel = 18;
         public const double Pad = 20, Gap = 10;
         /// <summary>Kil kartin golgesi icin pencere kenarinda birakilan seffaf pay.</summary>
         public const double ShadowPad = 26;
@@ -306,7 +319,7 @@ namespace FloatingDock
         public static System.Windows.Media.Effects.DropShadowEffect ClayShadow(double blur = 28, double depth = 10, double opacity = -1) => new System.Windows.Media.Effects.DropShadowEffect
         {
             Color = Shadow, BlurRadius = blur, ShadowDepth = depth, Direction = 270,
-            Opacity = opacity >= 0 ? opacity : (Dark ? 0.45 : 0.16), RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
+            Opacity = opacity >= 0 ? opacity : (Dark ? 0.36 : 0.14), RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance
         };
 
         /// <summary>
@@ -324,29 +337,12 @@ namespace FloatingDock
             return g;
         }
 
-        /// <summary>Kil isigi: ustte ince parlak kenar, altta hafif ic golge (dolgunun ustune serilir).</summary>
-        public static Border ClayLight(double radius) => new Border
-        {
-            CornerRadius = new CornerRadius(radius), IsHitTestVisible = false,
-            BorderThickness = new Thickness(0, 2, 0, 0),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(Dark ? (byte)26 : (byte)230, 255, 255, 255)),
-            Background = new LinearGradientBrush(new GradientStopCollection
-            {
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.62),
-                new GradientStop(Color.FromArgb(Dark ? (byte)40 : (byte)16, Shadow.R, Shadow.G, Shadow.B), 1)
-            }, 90)
-        };
+        /// <summary>Yuzeyin ince kenar cizgisi (mat yuzey: parlama ve ic golge yok).</summary>
+        public static Border ClayLight(double radius) => Rim(radius);
 
         // ---------- dock yuzeyi ----------
-        /// <summary>Dock hapi: yukaridan asagi cok hafif koyulasan dolgu.</summary>
-        public static Brush PillBrush()
-        {
-            var c = Color.FromRgb(DockFill.R, DockFill.G, DockFill.B);
-            return new LinearGradientBrush(Mix(c, Colors.White, Dark ? 0.07 : 0.6), Mix(c, Shadow, Dark ? 0.12 : 0.07), 90);
-        }
-
-        /// <summary>Dock kutusu: ustte aydinlik, altta bir ton koyu.</summary>
-        public static Brush TileBrush(Color c) => new LinearGradientBrush(Mix(c, Colors.White, Dark ? 0.12 : 0.4), Mix(c, Colors.Black, Dark ? 0.14 : 0.03), 90);
+        /// <summary>Dock kapsulunun duz, mat dolgusu (opaklik ayardan).</summary>
+        public static Brush PillBrush() => new SolidColorBrush(Color.FromArgb((byte)(255 * Math.Clamp(Settings.Current.DockOpacity, 40, 100) / 100), DockFill.R, DockFill.G, DockFill.B));
 
         /// <summary>Dock'taki pastel: acik temada hap uzerinde secilsin diye paletinkinden bir tik doygun.</summary>
         public static Color DockTile(Pastel p)
@@ -355,13 +351,11 @@ namespace FloatingDock
             return Dark ? fill : Mix(fill, ink, 0.1);
         }
 
-        /// <summary>Dolgunun ustune serilen 1 birimlik isik kenari: ustte parlak, altta hafif golgeli.</summary>
+        /// <summary>Mat yuzeyi zeminden ayiran 1 birimlik cizgi.</summary>
         public static Border Rim(double radius) => new Border
         {
             CornerRadius = new CornerRadius(radius), IsHitTestVisible = false, BorderThickness = new Thickness(1),
-            BorderBrush = new LinearGradientBrush(
-                Color.FromArgb(Dark ? (byte)56 : (byte)240, 255, 255, 255),
-                Color.FromArgb(Dark ? (byte)14 : (byte)30, Dark ? (byte)255 : Shadow.R, Dark ? (byte)255 : Shadow.G, Dark ? (byte)255 : Shadow.B), 90)
+            BorderBrush = Ink(Dark ? (byte)24 : (byte)22)
         };
 
         static string Hex(Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
@@ -380,14 +374,14 @@ namespace FloatingDock
   <Style TargetType='ContextMenu'>
     <Setter Property='OverridesDefaultStyle' Value='True'/>
     <Setter Property='HasDropShadow' Value='False'/>
-    <Setter Property='FontFamily' Value='pack://application:,,,/Fonts/#Nunito'/>
-    <Setter Property='FontWeight' Value='SemiBold'/>
+    <Setter Property='FontFamily' Value='Segoe UI Variable Text, Segoe UI'/>
+    <Setter Property='FontWeight' Value='Normal'/>
     <Setter Property='FontSize' Value='14'/>
     <Setter Property='Foreground' Value='{fg}'/>
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='ContextMenu'>
-          <Border Margin='0,0,10,12' Background='{raised}' BorderBrush='{stroke}' BorderThickness='1' CornerRadius='18' Padding='6' MinWidth='210'>
+          <Border Margin='0,0,10,12' Background='{raised}' BorderBrush='{stroke}' BorderThickness='1' CornerRadius='12' Padding='5' MinWidth='210'>
             <Border.Effect><DropShadowEffect BlurRadius='22' ShadowDepth='6' Direction='270' Opacity='{shOp}' Color='{shc}'/></Border.Effect>
             <StackPanel IsItemsHost='True' KeyboardNavigation.DirectionalNavigation='Cycle'/>
           </Border>
@@ -401,7 +395,7 @@ namespace FloatingDock
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='MenuItem'>
-          <Border x:Name='Bd' Background='Transparent' CornerRadius='12' Padding='10,8,14,8' MinHeight='36'>
+          <Border x:Name='Bd' Background='Transparent' CornerRadius='8' Padding='10,7,14,7' MinHeight='36'>
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width='26'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>
               <TextBlock x:Name='Check' Text='&#xE73E;' FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets' FontSize='12' Foreground='{acc}' VerticalAlignment='Center' Visibility='Collapsed'/>
@@ -430,9 +424,9 @@ namespace FloatingDock
     <Setter Property='Template'>
       <Setter.Value>
         <ControlTemplate TargetType='ToolTip'>
-          <Border Margin='0,0,8,10' Background='{raised}' BorderBrush='{stroke}' BorderThickness='1' CornerRadius='12' Padding='11,6,11,7'>
+          <Border Margin='0,0,8,10' Background='{raised}' BorderBrush='{stroke}' BorderThickness='1' CornerRadius='8' Padding='10,5,10,6'>
             <Border.Effect><DropShadowEffect BlurRadius='10' ShadowDepth='2' Direction='270' Opacity='0.3' Color='Black'/></Border.Effect>
-            <ContentPresenter TextElement.Foreground='{fg}' TextElement.FontSize='13' TextElement.FontWeight='SemiBold' TextElement.FontFamily='pack://application:,,,/Fonts/#Nunito'/>
+            <ContentPresenter TextElement.Foreground='{fg}' TextElement.FontSize='13' TextElement.FontWeight='Normal' TextElement.FontFamily='Segoe UI Variable Text, Segoe UI'/>
           </Border>
         </ControlTemplate>
       </Setter.Value>

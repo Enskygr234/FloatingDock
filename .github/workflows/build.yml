@@ -84,6 +84,12 @@ jobs:
           Panel @("--panel", "baslat", "10", "--demo") "baslat-panel" 8
           Panel @("--panel", "baslat", "10", "@oyunlar", "--demo") "baslat-oyunlar" 8
           Panel @("--panel", "baslat", "10", "@son", "--demo") "baslat-son" 8
+          # 4b) eski surum acikken yenisi acilinca yerine gecmeli
+          $old = Join-Path $env:TEMP "FloatingDock-eski.exe"; Copy-Item $exe $old
+          $o = Start-Process $old -PassThru; Start-Sleep -Seconds 8
+          $y = Start-Process $exe -PassThru; Start-Sleep -Seconds 8
+          "eski kapandi: $($o.HasExited), yeni calisiyor: $(-not $y.HasExited)" | Tee-Object -FilePath "$shots\surum.txt"
+          foreach ($q in $o, $y) { if (-not $q.HasExited) { $q.Kill(); $q.WaitForExit() } }
           # 5) dock'un kendisi: durgun ve fare bir ikonun uzerindeyken, acik ve koyu tema (en sonda: gorev cubugunu gizler)
           foreach ($t in "light", "dark") {
             $j = Get-Content $set -Raw | ConvertFrom-Json

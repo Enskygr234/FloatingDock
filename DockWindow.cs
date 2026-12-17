@@ -279,7 +279,12 @@ namespace FloatingDock
 
         /// <summary>Bu ekranda buyutulmus (ekrani kaplayan) bir pencere var mi?</summary>
         public static bool AnyMaximized(Screen s) =>
-            sharedWins != null && sharedWins.Any(w => w.screen == s.Device && Native.IsWindowVisible(w.h) && Native.IsZoomed(w.h));
+            sharedWins != null && sharedWins.Any(w => w.screen == s.Device && Native.IsWindowVisible(w.h) && !Native.IsIconic(w.h) && (Native.IsZoomed(w.h) || FillsWidth(w.h, s)));
+
+        /// <summary>Kendi cercevesini cizen uygulamalar "buyutulmus" bildirmeyebilir: ekrani boydan boya kaplayan pencere de sayilir.</summary>
+        static bool FillsWidth(IntPtr h, Screen s) =>
+            Native.GetWindowRect(h, out var r) && r.left <= s.Bounds.left + 2 && r.right >= s.Bounds.right - 2
+            && r.top <= s.Bounds.top + s.Height / 8 && r.bottom >= s.Bounds.bottom - s.Height / 8;
 
         /// <summary>Windows tusu Winter Baslat'i mi acsin (Kisisellestirme Merkezi'nden).</summary>
         public static void SetWinKeyGlobal(bool on) => DockManager.Main?.SetWinKey(on);

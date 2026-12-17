@@ -84,7 +84,8 @@ namespace FloatingDock
             if (!created)
             {
                 // ayar degisikligi sonrasi yeniden baslatma: eski surecin kapanmasini bekle
-                if (!restart) return;
+                // baska bir yerdeki (eski) surum aciksa onu kapatip yerine gec; ayni exe ikinci kez acildiysa cik
+                if (!restart && !CloseOtherVersions()) return;
                 try { if (!mutex.WaitOne(TimeSpan.FromSeconds(10))) return; }
                 catch (AbandonedMutexException) { }
             }
@@ -118,6 +119,28 @@ namespace FloatingDock
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { Log(e.ExceptionObject as Exception); dock.RestoreTaskbar(); };
             AppDomain.CurrentDomain.ProcessExit += (s, e) => dock.RestoreTaskbar();
             app.Run(dock);
+        }
+
+        /// <summary>Baska klasordeki / addaki FloatingDock sureclerini kapatir. Kapatilan varsa true.</summary>
+        static bool CloseOtherVersions()
+        {
+            bool closed = false;
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+            {
+                using (p)
+                {
+                    try
+                    {
+                        if (p.Id == Environment.ProcessId || !p.ProcessName.StartsWith("FloatingDock", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (string.Equals(p.MainModule?.FileName, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) continue;
+                        p.Kill();
+                        p.WaitForExit(5000);
+                        closed = true;
+                    }
+                    catch (Exception ex) { Log(ex); }
+                }
+            }
+            return closed;
         }
 
         internal static void Log(Exception ex)

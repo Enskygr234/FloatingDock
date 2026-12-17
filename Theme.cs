@@ -337,6 +337,33 @@ namespace FloatingDock
             }, 90)
         };
 
+        // ---------- dock yuzeyi ----------
+        /// <summary>Dock hapi: yukaridan asagi cok hafif koyulasan dolgu.</summary>
+        public static Brush PillBrush()
+        {
+            var c = Color.FromRgb(DockFill.R, DockFill.G, DockFill.B);
+            return new LinearGradientBrush(Mix(c, Colors.White, Dark ? 0.07 : 0.6), Mix(c, Shadow, Dark ? 0.12 : 0.07), 90);
+        }
+
+        /// <summary>Dock kutusu: ustte aydinlik, altta bir ton koyu.</summary>
+        public static Brush TileBrush(Color c) => new LinearGradientBrush(Mix(c, Colors.White, Dark ? 0.12 : 0.4), Mix(c, Colors.Black, Dark ? 0.14 : 0.03), 90);
+
+        /// <summary>Dock'taki pastel: acik temada hap uzerinde secilsin diye paletinkinden bir tik doygun.</summary>
+        public static Color DockTile(Pastel p)
+        {
+            var (fill, ink) = PastelColors(p);
+            return Dark ? fill : Mix(fill, ink, 0.1);
+        }
+
+        /// <summary>Dolgunun ustune serilen 1 birimlik isik kenari: ustte parlak, altta hafif golgeli.</summary>
+        public static Border Rim(double radius) => new Border
+        {
+            CornerRadius = new CornerRadius(radius), IsHitTestVisible = false, BorderThickness = new Thickness(1),
+            BorderBrush = new LinearGradientBrush(
+                Color.FromArgb(Dark ? (byte)56 : (byte)240, 255, 255, 255),
+                Color.FromArgb(Dark ? (byte)14 : (byte)30, Dark ? (byte)255 : Shadow.R, Dark ? (byte)255 : Shadow.G, Dark ? (byte)255 : Shadow.B), 90)
+        };
+
         static string Hex(Color c) => $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
         static string InkHex(byte a) => Hex(Color.FromArgb(a, InkBase.R, InkBase.G, InkBase.B));
 

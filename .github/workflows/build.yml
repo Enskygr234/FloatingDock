@@ -84,6 +84,20 @@ jobs:
           Panel @("--panel", "baslat", "10", "--demo") "baslat-panel" 8
           Panel @("--panel", "baslat", "10", "@oyunlar", "--demo") "baslat-oyunlar" 8
           Panel @("--panel", "baslat", "10", "@son", "--demo") "baslat-son" 8
+          # 5) dock'un kendisi: durgun ve fare bir ikonun uzerindeyken, acik ve koyu tema (en sonda: gorev cubugunu gizler)
+          foreach ($t in "light", "dark") {
+            $j = Get-Content $set -Raw | ConvertFrom-Json
+            $j | Add-Member -Force Theme $t
+            $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            (New-Object -ComObject Shell.Application).MinimizeAll()
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+            $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 9
+            Shot "dock-$t"
+            foreach ($dx in 0, 4, 8) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($b.Width / 2) + $dx), ($b.Height - 45); Start-Sleep -Milliseconds 400 }
+            Shot "dock-$t-buyume"
+            $p.Kill(); $p.WaitForExit()
+          }
           if (Test-Path "$env:LOCALAPPDATA\FloatingDock\error.log") { "---- error.log ----"; Get-Content "$env:LOCALAPPDATA\FloatingDock\error.log" | Tee-Object -FilePath "$shots\error.log" }
 
       - uses: actions/upload-artifact@v4

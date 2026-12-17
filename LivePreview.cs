@@ -199,7 +199,7 @@ namespace FloatingDock
                 var g = new Grid { Width = tile, Margin = new Thickness(3, 0, 3, 0) };
                 g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(tile) });
                 g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
-                g.Children.Add(new Border { CornerRadius = new CornerRadius(tile * 0.32), Background = B(fill), Child = content, Effect = Shadow(dark, 10, 3) });
+                g.Children.Add(new Border { CornerRadius = new CornerRadius(tile * 0.3), Background = B(fill), Child = content, Effect = Shadow(dark, 10, 3) });
                 if (running)
                 {
                     var dot = new Border { Width = 5, Height = 5, CornerRadius = new CornerRadius(3), Background = B(accent), VerticalAlignment = VerticalAlignment.Bottom };
@@ -209,14 +209,14 @@ namespace FloatingDock
                 return g;
             }
             var all = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Width = item * 0.5, Height = item * 0.5 };
-            for (int i = 0; i < 4; i++) all.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(1.5), Background = B(i % 2 == 0 ? accent : A(ink, 120)) });
-            row.Children.Add(Tile(raised, all, false));
+            for (int i = 0; i < 4; i++) all.Children.Add(new Border { CornerRadius = new CornerRadius(3), Margin = new Thickness(1.5), Background = B(A(onAccent, i == 1 || i == 2 ? (byte)180 : (byte)255)) });
+            row.Children.Add(Tile(accent, all, false));
             row.Children.Add(new Border { Width = 1, Height = tile * 0.6, Margin = new Thickness(6, 0, 6, 8), Background = B(A(ink, 40)), VerticalAlignment = VerticalAlignment.Center });
             for (int i = 0; i < glyphs.Length; i++)
             {
                 var fill = s.DockTiles == "white" ? (dark ? raised : Colors.White) : pastels[i % pastels.Length];
                 var gc = s.DockTiles == "white" ? accent : (dark ? Colors.White : A(ink, 220));
-                row.Children.Add(Tile(fill, G(glyphs[i], item * 0.48, gc), i < 3));
+                row.Children.Add(Tile(fill, G(glyphs[i], item * 0.56, gc), i < 3));
             }
             row.Children.Add(new Border { Width = 1, Height = tile * 0.6, Margin = new Thickness(6, 0, 6, 8), Background = B(A(ink, 40)), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(Tile(raised, G("", item * 0.45, ink), false));
@@ -224,17 +224,20 @@ namespace FloatingDock
             {
                 // fare ucuncu uygulamanin uzerinde: komsulariyla birlikte buyur
                 double mag = Math.Clamp(s.MagnifyAmount, 0.05, 0.7);
+                // dock'taki gibi: buyuyen kutu komsularini yana iter, satir (ve hap) o kadar genisler
                 int c = 4;
                 for (int i = 0; i < tiles.Count; i++)
                 {
                     double d = Math.Abs(i - c), k = 1 + mag * Math.Exp(-(d * d) / 2.2);
+                    double grow = tile * (k - 1) / 2;
+                    tiles[i].Margin = new Thickness(3 + grow, 0, 3 + grow, 0);
                     tiles[i].RenderTransformOrigin = new Point(0.5, 1);
                     tiles[i].RenderTransform = new ScaleTransform(k, k);
                 }
             }
             var dock = new Border
             {
-                CornerRadius = new CornerRadius(tile / 2 + 12), Background = B(A(card, 246)), Child = row, Effect = Shadow(dark, 30, 10),
+                CornerRadius = new CornerRadius(tile * 0.3 + 12), Background = B(A(card, 246)), Child = row, Effect = Shadow(dark, 30, 10),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, s.AutoHide && Mode == "dock" ? 14 : 18)
             };
             canvas.Children.Add(dock);

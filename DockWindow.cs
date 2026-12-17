@@ -38,12 +38,13 @@ namespace FloatingDock
         static readonly Color Accent = Theme.Accent;
         static double ItemSize => Settings.Current.ItemSize;
         const double DockMargin = 10;
-        // hapin cevresindeki seffaf pay: ustte buyuyen ikonlar, altta ve yanlarda golge icin
-        // hapin cevresindeki seffaf pay: ustte buyuyen ikonlar, yanlarda ve altta kil golgesi
-        const double PadTop = 24, PadSide = 28, PadBottom = 26;
+        // hapin cevresindeki seffaf pay: ustte buyuyen ve ziplayan ikonlar, altta golge, yanlarda golge + buyurken genisleyen hap
+        const double PadTop = 32, PadSide = 84, PadBottom = 26;
         /// <summary>Uygulama kutusunun kenari (ayar: kucuk / orta / buyuk).</summary>
         static double TileSize => ItemSize + 14;
-        static double PillRadius => TileSize / 2 + 12;
+        static double TileRadius => Math.Round(TileSize * 0.3);
+        /// <summary>Hap kosesi kutu kosesiyle es merkezli: kutu yaricapi + aradaki bosluk.</summary>
+        static double PillRadius => TileRadius + 12;
         const byte VK_LWIN = 0x5B;
         static readonly string StateDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock");
         static readonly string StateFile = System.IO.Path.Combine(StateDir, "taskbar-state.txt");
@@ -64,10 +65,20 @@ namespace FloatingDock
         readonly PreviewWindow preview;
         StackPanel row;
         // buyume (magnification) animasyonu icin ikonlar
-        readonly List<(FrameworkElement el, ScaleTransform mag)> fixedMag = new List<(FrameworkElement, ScaleTransform)>();
-        readonly List<(FrameworkElement el, ScaleTransform mag)> appMag = new List<(FrameworkElement, ScaleTransform)>();
+        // (mag null: ayirici, yalniz kayar)
+        readonly List<(FrameworkElement el, ScaleTransform mag, TranslateTransform shift)> fixedMag = new List<(FrameworkElement, ScaleTransform, TranslateTransform)>();
+        readonly List<(FrameworkElement el, ScaleTransform mag, TranslateTransform shift)> appMag = new List<(FrameworkElement, ScaleTransform, TranslateTransform)>();
+        /// <summary>Hapin zemini: ikonlar buyudukce iki yana genisler.</summary>
+        Grid pillBack;
+        double magX;
+        bool magOn;
+        /// <summary>Acilis ziplamasi icin uygulama kutularinin dikey kaydirmasi.</summary>
+        readonly Dictionary<string, TranslateTransform> lifts = new Dictionary<string, TranslateTransform>(StringComparer.OrdinalIgnoreCase);
         static double MagMax => Math.Clamp(Settings.Current.MagnifyAmount, 0.05, 0.7);
-        const double MagSpread = 58;
+        static double MagSpread => TileSize;
+        /// <summary>Buyume duzeyi 0..1: fare girince yumusakca acilir, cikinca kapanir.</summary>
+        static readonly DependencyProperty MagLevelProperty = DependencyProperty.Register("MagLevel", typeof(double), typeof(DockWindow),
+            new PropertyMetadata(0.0, (d, e) => ((DockWindow)d).ApplyMagnify()));
 
         /// <summary>Bu dock'un bulundugu ekran.</summary>
         public Screen Screen => screen;
@@ -176,7 +187,7 @@ namespace FloatingDock
         // ---------------- Arayuz ----------------
         UIElement BuildUi()
         {
-            row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 12, 14, 6), Background = Brushes.Transparent };
+            row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 12, 10, 5), Background = Brushes.Transparent };
             row.MouseMove += (s, e) => { if (!dragging) Magnify(e.GetPosition(row).X); };
             row.PreviewMouseMove += OnDragMove;
             row.PreviewMouseLeftButtonUp += OnDragEnd;
@@ -194,20 +205,23 @@ namespace FloatingDock
             };
             row.MouseLeave += (s, e) => { ResetMagnify(); preview.HoverOther(); };
             // kil kabukta Baslat, saat ve durum simgeleri ust cubukta; dock'ta yalniz uygulamalar
-            row.Children.Add(MakeItem(AllAppsIcon(), "Tüm uygulamalar", () => Toggle(start, null), 0, tile: Theme.Raised));
-            row.Children.Add(Sep());
+            row.Children.Add(MakeItem(AllAppsIcon(), "Tüm uygulamalar", () => Toggle(start, null), 0, tile: Theme.Accent));
+            row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
-            row.Children.Add(Sep());
-            row.Children.Add(MakeItem(Glyph("", 20), "FloatingDock ayarları", () => Toggle(settingsFly, null), 0, tile: Theme.Raised));
+            row.Children.Add(MakeSep());
+            row.Children.Add(MakeItem(Glyph("", 20), "FloatingDock ayarları", () => Toggle(settingsFly, null), 0, flat: true));
             timeText = new TextBlock(); dateText = new TextBlock();
             weatherHandler = () => { }; historyHandler = () => { };
 
-            // kil hap: yumusak dis golge + dolgu + ust parlama / alt ic golge
+            // hap: genis yumusak golge + dibe yakin ince golge, yukaridan asagi hafif gecisli dolgu, parlak ince kenar
             var pill = new Grid { Margin = new Thickness(PadSide, PadTop, PadSide, PadBottom) };
-            pill.Children.Add(new Border { CornerRadius = new CornerRadius(PillRadius), Background = Theme.Brush(Theme.DockFill), IsHitTestVisible = false, Effect = Theme.ClayShadow(30, 10) });
-            pill.Children.Add(new Border { CornerRadius = new CornerRadius(PillRadius), Background = Theme.Brush(Theme.DockFill) });
-            pill.Children.Add(Theme.ClayLight(PillRadius));
+            var radius = new CornerRadius(PillRadius);
+            pillBack = new Grid { IsHitTestVisible = false };
+            pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush(), Effect = Theme.ClayShadow(26, 9, Theme.Dark ? 0.5 : 0.22) });
+            pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush(), Effect = Theme.ClayShadow(5, 1, Theme.Dark ? 0.45 : 0.16) });
+            pillBack.Children.Add(Theme.Rim(PillRadius));
+            pill.Children.Add(pillBack);
             pill.Children.Add(row);
             return new Grid { Background = Brushes.Transparent, Children = { pill }, ContextMenu = BuildMenu() };
         }
@@ -315,48 +329,105 @@ namespace FloatingDock
         void Magnify(double mouseX)
         {
             if (!Theme.Motion || !Settings.Current.Magnify) return; // azaltilmis hareket / ayar kapali: ikonlar buyumez
-            foreach (var (el, mag) in fixedMag.Concat(appMag))
-            {
-                if (PresentationSource.FromVisual(el) == null) continue;
-                double cx = el.TranslatePoint(new Point(el.ActualWidth / 2, 0), row).X;
-                double d = mouseX - cx;
-                double s = 1 + MagMax * Math.Exp(-(d * d) / (2 * MagSpread * MagSpread));
-                mag.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-                mag.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                mag.ScaleX = s; mag.ScaleY = s;
-            }
+            magX = mouseX;
+            if (!magOn) { magOn = true; AnimateMag(1, 160); }
+            ApplyMagnify();
         }
 
         void ResetMagnify()
         {
-            foreach (var (_, mag) in fixedMag.Concat(appMag))
-            {
-                var a = new DoubleAnimation(1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-                mag.BeginAnimation(ScaleTransform.ScaleXProperty, a);
-                mag.BeginAnimation(ScaleTransform.ScaleYProperty, a);
-            }
+            if (!magOn) return;
+            magOn = false;
+            AnimateMag(0, 240);
         }
 
-        /// <summary>Dock ogesi: kil kutu (pastel dolgu) icinde ikon; altinda on plan cizgisi ya da calisiyor noktasi.</summary>
-        FrameworkElement MakeItem(UIElement content, string tip, Action click, int indicator, string appKey = null, bool hasWindows = false, Color? tile = null)
+        void AnimateMag(double to, double ms) =>
+            BeginAnimation(MagLevelProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+
+        /// <summary>
+        /// Fareye yakin ikonlar buyur, komsulari yana itilir (ust uste binmez), hap da o kadar genisler.
+        /// Farenin altindaki nokta sabit kalir: ikon imlecin altindan kacmaz.
+        /// </summary>
+        void ApplyMagnify()
         {
-            double ts = TileSize, r = Math.Round(ts * 0.36);
-            var grid = new Grid { Width = ts, Height = ts + 12, Margin = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, ToolTip = tip };
+            if (pillBack == null) return;
+            double level = (double)GetValue(MagLevelProperty);
+            var items = new List<(double x, double half, double grow, ScaleTransform mag, TranslateTransform shift)>();
+            double before = 0, total = 0; // farenin solundaki / toplam buyume
+            foreach (var (el, mag, shift) in fixedMag.Concat(appMag))
+            {
+                if (PresentationSource.FromVisual(el) == null) continue;
+                double half = el.ActualWidth / 2, cx = el.TranslatePoint(new Point(half, 0), row).X, grow = 0;
+                if (mag != null)
+                {
+                    double d = magX - cx, k = level * MagMax * Math.Exp(-(d * d) / (2 * MagSpread * MagSpread));
+                    mag.ScaleX = mag.ScaleY = 1 + k;
+                    grow = k * el.ActualWidth;
+                    before += grow * Math.Clamp((d + half) / Math.Max(1, 2 * half), 0, 1);
+                    total += grow;
+                }
+                items.Add((cx, half, grow, mag, shift));
+            }
+            double sum = 0;
+            foreach (var it in items.OrderBy(i => i.x))
+            {
+                it.shift.X = sum + it.grow / 2 - before;
+                sum += it.grow;
+            }
+            double max = PadSide - 28; // golgeye yer kalsin
+            pillBack.Margin = new Thickness(-Math.Min(before, max), 0, -Math.Min(total - before, max), 0);
+        }
+
+        /// <summary>Kapali bir uygulama acilirken ikonu iki kez ziplar (pencere gelince kutu yeniden kurulur).</summary>
+        void Bounce(string key)
+        {
+            if (!Theme.Motion || !lifts.TryGetValue(key, out var lift)) return;
+            var a = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+            void Key(double y, int ms, EasingMode mode) => a.KeyFrames.Add(new EasingDoubleKeyFrame(y, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms)), new QuadraticEase { EasingMode = mode }));
+            Key(0, 0, EasingMode.EaseOut);
+            Key(-16, 200, EasingMode.EaseOut); Key(0, 400, EasingMode.EaseIn);
+            Key(-8, 560, EasingMode.EaseOut); Key(0, 720, EasingMode.EaseIn);
+            lift.BeginAnimation(TranslateTransform.YProperty, a);
+        }
+
+        /// <summary>Ikonun tam ustunde, ortali ve gecikmesiz acilan ad etiketi.</summary>
+        static ToolTip Label(string text) => new ToolTip
+        {
+            Content = text, Placement = System.Windows.Controls.Primitives.PlacementMode.Custom,
+            CustomPopupPlacementCallback = (popup, target, offset) =>
+            {
+                // sablonda sagda 8, altta 10 birim golge payi var; boyutlar fiziksel piksel
+                double k = target.Width / TileSize, up = (Theme.Motion && Settings.Current.Magnify ? MagMax * TileSize : 0) + 2;
+                return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(
+                    new Point((target.Width - popup.Width) / 2 + 4 * k, -popup.Height - up * k), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
+            }
+        };
+
+        /// <summary>Dock ogesi: renkli kutu icinde ikon; altinda on plan cizgisi ya da pencere sayisi kadar (en cok 3) nokta. flat: golgesiz, sonuk kutu.</summary>
+        FrameworkElement MakeItem(UIElement content, string tip, Action click, int indicator, string appKey = null, bool hasWindows = false, Color? tile = null, bool flat = false, int windows = 1)
+        {
+            double ts = TileSize, r = TileRadius;
+            var grid = new Grid { Width = ts, Height = ts + 12, Margin = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, ToolTip = Label(tip) };
+            ToolTipService.SetInitialShowDelay(grid, 120);
+            ToolTipService.SetBetweenShowDelay(grid, 400);
             System.Windows.Automation.AutomationProperties.SetName(grid, tip);
             var st = new ScaleTransform(1, 1);   // basma efekti (kil: ezilir)
             var mag = new ScaleTransform(1, 1);  // buyume efekti
-            var lift = new TranslateTransform(0, indicator == 2 ? -3 : 0); // on plandaki uygulama hafifce yukselir
+            var lift = new TranslateTransform();  // acilirken ziplama
+            var shift = new TranslateTransform(); // komsusu buyurken yana kayma
+            if (appKey != null) lifts[appKey] = lift;
             var tg = new TransformGroup();
             tg.Children.Add(mag);
             tg.Children.Add(st);
             tg.Children.Add(lift);
+            tg.Children.Add(shift);
             var box = new Grid { Width = ts, Height = ts };
-            box.Children.Add(new Border
+            if (flat) box.Children.Add(new Border { CornerRadius = new CornerRadius(r), Background = Theme.Ink(Theme.SurfaceIdle) });
+            else
             {
-                CornerRadius = new CornerRadius(r), Background = Theme.Brush(tile ?? Theme.Raised),
-                Effect = Theme.ClayShadow(indicator == 2 ? 18 : 12, indicator == 2 ? 7 : 4, indicator == 2 ? (Theme.Dark ? 0.6 : 0.28) : -1)
-            });
-            box.Children.Add(Theme.ClayLight(r));
+                box.Children.Add(new Border { CornerRadius = new CornerRadius(r), Background = Theme.TileBrush(tile ?? Theme.Raised), Effect = Theme.ClayShadow(9, 3, Theme.Dark ? 0.4 : 0.2) });
+                box.Children.Add(Theme.Rim(r));
+            }
             var bg = new Border { CornerRadius = new CornerRadius(r) };   // uzerine gelme / basma katmani
             box.Children.Add(bg);
             box.Children.Add(new ContentPresenter { Content = content, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
@@ -364,11 +435,11 @@ namespace FloatingDock
             {
                 Content = box,
                 VerticalAlignment = VerticalAlignment.Top,
-                RenderTransformOrigin = new Point(0.5, 0.85),
+                RenderTransformOrigin = new Point(0.5, 1),
                 RenderTransform = tg
             };
             grid.Children.Add(holder);
-            (appKey != null ? appMag : fixedMag).Add((grid, mag));
+            (appKey != null ? appMag : fixedMag).Add((grid, mag, shift));
             if (appKey != null && hasWindows)
             {
                 grid.ToolTip = null; // basliklar onizlemede gorunur
@@ -377,27 +448,31 @@ namespace FloatingDock
             else grid.MouseEnter += (s, e) => preview.HoverOther();
             if (indicator > 0)
             {
-                grid.Children.Add(new Border
+                // on planda: vurgu renginde cizgi; arkada acik: pencere basina bir nokta
+                var marks = new StackPanel
                 {
-                    Height = indicator == 2 ? 5 : 6,
-                    Width = indicator == 2 ? 18 : 6,
-                    CornerRadius = new CornerRadius(3),
-                    Background = indicator == 2 ? Theme.Brush(Accent) : Theme.Ink(Theme.TextTertiary),
-                    VerticalAlignment = VerticalAlignment.Bottom,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(0, 0, 0, 1)
-                });
+                    Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 0, 0, 1), RenderTransform = shift
+                };
+                for (int i = 0; i < (indicator == 2 ? 1 : Math.Clamp(windows, 1, 3)); i++)
+                    marks.Children.Add(new Border
+                    {
+                        Height = 5, Width = indicator == 2 ? 20 : 5, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(1.5, 0, 1.5, 0),
+                        Background = indicator == 2 ? Theme.Brush(Accent) : Theme.Ink(Theme.TextDisabled)
+                    });
+                grid.Children.Add(marks);
             }
             Hook(grid, bg, st, click);
             return grid;
         }
 
-        /// <summary>"Tum uygulamalar": dort renkli kucuk kare.</summary>
+        /// <summary>"Tum uygulamalar": vurgu renkli kutuda dort yuvarlak kare.</summary>
         static UIElement AllAppsIcon()
         {
-            var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Width = 22, Height = 22 };
-            foreach (var p in new[] { Theme.Pastel.Lilac, Theme.Pastel.Pink, Theme.Pastel.Mint, Theme.Pastel.Butter })
-                g.Children.Add(new Border { CornerRadius = new CornerRadius(3.5), Margin = new Thickness(1.5), Background = Theme.Brush(Theme.Dark ? Theme.PastelColors(p).ink : Theme.PastelColors(p).ink) , Opacity = 0.85 });
+            double size = Math.Round(TileSize * 0.44);
+            var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Width = size, Height = size };
+            for (int i = 0; i < 4; i++)
+                g.Children.Add(new Border { CornerRadius = new CornerRadius(size * 0.16), Margin = new Thickness(1.5), Background = Theme.Brush(Theme.OnAccent), Opacity = i == 1 || i == 2 ? 0.7 : 1 });
             return g;
         }
 
@@ -465,15 +540,20 @@ namespace FloatingDock
             };
         }
 
-        static UIElement Sep() => new Border
+        /// <summary>Uclari eriyen ince ayirici; buyume sirasinda ikonlarla birlikte kayar.</summary>
+        UIElement MakeSep()
         {
-            Width = 3,
-            Height = 34,
-            CornerRadius = new CornerRadius(1.5),
-            Margin = new Thickness(8, 0, 8, 12),
-            Background = Theme.Ink(Theme.StrokeSubtle),
-            VerticalAlignment = VerticalAlignment.Center
-        };
+            var ink = Theme.InkBase;
+            Color edge = Color.FromArgb(0, ink.R, ink.G, ink.B), mid = Color.FromArgb(Theme.Dark ? (byte)70 : (byte)56, ink.R, ink.G, ink.B);
+            var shift = new TranslateTransform();
+            var b = new Border
+            {
+                Width = 1.5, Height = Math.Round(TileSize * 0.66), Margin = new Thickness(7, 0, 7, 12), VerticalAlignment = VerticalAlignment.Center, RenderTransform = shift,
+                Background = new LinearGradientBrush(new GradientStopCollection { new GradientStop(edge, 0), new GradientStop(mid, 0.3), new GradientStop(mid, 0.7), new GradientStop(edge, 1) }, 90)
+            };
+            fixedMag.Add((b, null, shift));
+            return b;
+        }
 
         void UpdateClock()
         {
@@ -499,7 +579,7 @@ namespace FloatingDock
                 MinWidth = dot ? 9 : 16, Height = dot ? 9 : 16, CornerRadius = new CornerRadius(8), Padding = new Thickness(dot ? 0 : 4, 0, dot ? 0 : 4, 0),
                 Background = new SolidColorBrush(Color.FromRgb(0xE8, 0x3B, 0x3B)), BorderBrush = Theme.Brush(Theme.DockFill), BorderThickness = new Thickness(1.5),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, dot ? -10 : -14, dot ? -12 : -18, 0), IsHitTestVisible = false
+                Margin = new Thickness(0, dot ? -9 : -12, dot ? -10 : -15, 0), IsHitTestVisible = false
             };
             if (!dot) b.Child = new TextBlock
             {
@@ -516,7 +596,7 @@ namespace FloatingDock
             var host = new Border
             {
                 Child = sp, Background = Theme.Brush(Theme.DockFill), CornerRadius = new CornerRadius(4), Padding = new Thickness(2), Height = 12,
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-14, 0, 0, -12), IsHitTestVisible = false
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-11, 0, 0, -10), IsHitTestVisible = false
             };
             var rnd = new Random();
             for (int i = 0; i < 3; i++)
@@ -816,10 +896,12 @@ namespace FloatingDock
 
             appsPanel.Children.Clear();
             appMag.Clear();
+            lifts.Clear();
             foreach (var e in entries)
             {
                 var src = GetIcon(e.IconPath);
-                var img = new Image { Source = src, Width = Settings.Current.IconSize + 4, Height = Settings.Current.IconSize + 4 };
+                double isz = Math.Round(TileSize * 0.62);
+                var img = new Image { Source = src, Width = isz, Height = isz };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 int ind = e.Windows.Count == 0 ? 0 : (e.Windows.Contains(fg) ? 2 : 1);
                 string key = e.Key;
@@ -829,8 +911,8 @@ namespace FloatingDock
                 if (e.Badge != null) icon.Children.Add(BadgeView(e.Badge));
                 if (e.Playing) icon.Children.Add(PlayingView());
                 if (!pastelCache.TryGetValue(e.IconPath, out var pastel)) pastelCache[e.IconPath] = pastel = Theme.PastelOf(src);
-                var fill = Settings.Current.DockTiles == "white" ? Theme.Raised : Theme.PastelColors(pastel).fill;
-                var item = MakeItem(icon, e.Badge != null ? e.Name + " (" + e.Badge + " okunmamış)" : e.Name, () => OnAppClick(key), ind, key, e.Windows.Count > 0, fill);
+                var fill = Settings.Current.DockTiles == "white" ? Theme.Raised : Theme.DockTile(pastel);
+                var item = MakeItem(icon, e.Badge != null ? e.Name + " (" + e.Badge + " okunmamış)" : e.Name, () => OnAppClick(key), ind, key, e.Windows.Count > 0, fill, windows: e.Windows.Count);
                 if (IsMediaApp(key, media))
                 {
                     // calan uygulamanin (Spotify) ikonunda fare tekerlegi: yalniz onun sesi
@@ -887,7 +969,7 @@ namespace FloatingDock
             if (e == null) return;
             // bu ekranda penceresi yok ama baska ekranda acik: yeni kopya baslatmak yerine oradakini one getir
             if (e.Windows.Count == 0 && e.Elsewhere.Count > 0) { Activate(e.Elsewhere[0]); lastSig = ""; return; }
-            if (e.Windows.Count == 0) { Launch(e.LaunchPath); return; }
+            if (e.Windows.Count == 0) { Bounce(key); Launch(e.LaunchPath); return; }
             var fg = Native.GetForegroundWindow();
             int idx = e.Windows.IndexOf(fg);
             if (idx >= 0)

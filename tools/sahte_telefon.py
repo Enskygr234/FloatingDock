@@ -4,6 +4,7 @@ Anahtar, ayarlar.json'daki DPAPI ile korunan PhoneKey'den degil, ortam degiskeni
 import base64, hashlib, hmac, json, os, socket, struct, subprocess, sys, time
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 KEY = base64.b64decode(os.environ["FD_TEST_KEY"]); PCID = os.environ["FD_TEST_ID"]; PORT = 47820
 AAD = b"FD1"; out = []; ok_all = True
 

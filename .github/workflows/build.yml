@@ -164,6 +164,8 @@ jobs:
           if (-not $tp.WaitForExit(90000)) { $tp.Kill() }
           if (Test-Path $tf) { Get-Content $tf }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          if (-not ("W" -as [type])) { Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }' }
+          $d = [W]::FindWindow("#32770", "System Properties"); if ($d -ne [IntPtr]::Zero) { [void][W]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
           Start-Sleep -Seconds 2
           $pp = Start-Process $exe -ArgumentList "--panel", "telefon", "12", "--demo" -PassThru; Start-Sleep -Seconds 4; Shot "telefon-panel-4sn"; Start-Sleep -Seconds 4; Shot "telefon-panel"
           "telefon paneli acik: $(-not $pp.HasExited) cikis: $(if ($pp.HasExited) { $pp.ExitCode })" | Tee-Object -FilePath "$shots\telefon-panel.txt"

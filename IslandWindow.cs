@@ -18,7 +18,7 @@ namespace FloatingDock
     /// <summary>Ekranin ust ortasinda: calan medya ve gelen bildirimler (Dynamic Island tarzi).</summary>
     class IslandWindow : Window
     {
-        const double WinW = 520, WinH = 190;
+        const double WinW = 680, WinH = 190;
         static readonly Color DefaultAccent = Theme.AccentOnDark;
         static readonly FontFamily UiFont = Theme.Ui;
         static readonly FontFamily IconFont = Theme.Icons;
@@ -76,7 +76,7 @@ namespace FloatingDock
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
 
             Content = BuildUi();
-            Left = Math.Round((SystemParameters.PrimaryScreenWidth - WinW) / 2);
+            Place();
             Top = TopBar.BarTop + (TopBar.BarHeight - 40) / 2 - 8; // ust cubugun ortasina oturur
 
             SourceInitialized += (s, e) => { hwnd = new WindowInteropHelper(this).Handle; Glass.NoActivate(hwnd); };
@@ -135,6 +135,16 @@ namespace FloatingDock
                 ClipToBounds = true,
                 Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black }
             };
+            pill.RenderTransform = pillShift;
+            pill.PreviewMouseLeftButtonDown += (s, e) => { Native.GetCursorPos(out pressAt); pressed = true; };
+            pill.PreviewMouseMove += OnDragMove;
+            pill.PreviewMouseLeftButtonUp += (s, e) => { pressed = false; if (dragging) { e.Handled = true; EndDrag(); } }; // surukleme tiklama sayilmasin
+            pill.LostMouseCapture += (s, e) => EndDrag();
+            var menu = new System.Windows.Controls.ContextMenu();
+            var center = new MenuItem { Header = "Adayı ortaya al" };
+            center.Click += (s, e) => { Settings.Current.IslandX = 0.5; Settings.Current.SaveQuiet(); Place(); };
+            menu.Items.Add(center);
+            pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { hovering = true; ApplyState(); };
             pill.MouseLeave += (s, e) => { hovering = false; ApplyState(); };
 
@@ -151,6 +161,59 @@ namespace FloatingDock
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             pill.Child = host;
             return new Grid { Children = { pill } };
+        }
+
+        // ---------------- Yatay konum: adayi tutup saga sola surukle ----------------
+        readonly TranslateTransform pillShift = new TranslateTransform();
+        Native.POINT pressAt;
+        bool pressed, dragging;
+        double grab, pillW = 330, placedFor;
+
+        /// <summary>Pencereyi kayitli konuma yerlestirir; hap genisleyince ekrandan tasmasin diye pencere icinde kaydirilir.</summary>
+        void Place(bool animate = false)
+        {
+            double sw = placedFor = SystemParameters.PrimaryScreenWidth;
+            double x = Math.Clamp(Settings.Current.IslandX, 0, 1) * sw;
+            x = Math.Clamp(x, 133, Math.Max(133, sw - 133)); // en dar hap (250) + 8 pay
+            Left = Math.Round(x - WinW / 2);
+            double half = pillW / 2 + 8, to = Math.Clamp(x, half, Math.Max(half, sw - half)) - x;
+            pillShift.BeginAnimation(TranslateTransform.XProperty, null);
+            if (animate && Theme.Motion)
+                pillShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(pillShift.X, to, TimeSpan.FromMilliseconds(260))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+            pillShift.X = to;
+        }
+
+        void OnDragMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) { pressed = false; return; }
+            if (!pressed) return;
+            Native.GetCursorPos(out var c);
+            double k = VisualTreeHelper.GetDpi(this).DpiScaleX, sw = SystemParameters.PrimaryScreenWidth;
+            if (!dragging)
+            {
+                if (Math.Abs(c.x - pressAt.x) < 6 * k) return;
+                dragging = true;
+                // acik ada suruklenirken kuculur; imlec kucuk hapin ustunde kalsin
+                grab = Math.Clamp(pressAt.x / k - (Left + WinW / 2 + pillShift.X), -110, 110);
+                pill.CaptureMouse();
+                ApplyState();
+            }
+            double x = Math.Clamp(c.x / k - grab, pillW / 2 + 8, Math.Max(pillW / 2 + 8, sw - pillW / 2 - 8));
+            if (Math.Abs(x - sw / 2) < 14) x = sw / 2; // ortaya yapis
+            Settings.Current.IslandX = x / sw;
+            Place();
+            e.Handled = true;
+        }
+
+        void EndDrag()
+        {
+            if (!dragging) return;
+            dragging = pressed = false;
+            if (pill.IsMouseCaptured) pill.ReleaseMouseCapture();
+            Settings.Current.SaveQuiet();
+            hovering = pill.IsMouseOver;
+            ApplyState();
         }
 
         FrameworkElement BuildCompact()
@@ -440,7 +503,7 @@ namespace FloatingDock
             var st = new ScaleTransform(1, 1);
             b.RenderTransformOrigin = new Point(0.5, 0.5); b.RenderTransform = st;
             b.MouseEnter += (s, e) => b.Background = Theme.OnDark(24);
-            b.MouseLeave += (s, e) => b.Background = Brushes.Transparent;
+            b.MouseLeave += (s, e) => { b.Background = Brushes.Transparent; st.ScaleX = st.ScaleY = 1; };
             b.MouseLeftButtonDown += (s, e) => { st.ScaleX = st.ScaleY = 0.88; };
             b.MouseLeftButtonUp += (s, e) => { st.ScaleX = st.ScaleY = 1; click(); };
             return b;
@@ -456,8 +519,8 @@ namespace FloatingDock
             else if (note != null) s = "notif";
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
-            else if (IslandTimer.Active) s = hovering ? "timerx" : "timer";
-            else if (cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering ? "expanded" : "compact";
+            else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : "timer";
+            else if (cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else s = "none";
             if (s == state) return;
             state = s;
@@ -471,6 +534,7 @@ namespace FloatingDock
             else if (s == "timer") { w = 250; h = 40; r = 20; }
             else if (s == "timerx") { w = 380; h = 112; r = 30; }
 
+            if (w > 0) { pillW = w; Place(true); }
             var dur = TimeSpan.FromMilliseconds(w > 0 ? 460 : 260);
             IEasingFunction ease = w > 0 ? new BackEase { Amplitude = 0.28, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
@@ -502,6 +566,7 @@ namespace FloatingDock
         void Tick()
         {
             fullscreen = IsForegroundFullscreen();
+            if (placedFor != SystemParameters.PrimaryScreenWidth) Place(); // cozunurluk degisti
             if (note != null && !hovering && DateTime.Now > noteUntil) { note = null; NextNote(); }
             UpdateProgress();
             IslandTimer.Tick();

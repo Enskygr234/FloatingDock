@@ -60,6 +60,8 @@ namespace FloatingDock
         public bool HideWindowsBanners { get; set; }
         /// <summary>Balonlari kapatirken degistirdigimiz uygulamalarin eski "ShowBanner" degerleri (null = deger yoktu). Geri almak icin.</summary>
         public Dictionary<string, int?> BannerBackup { get; set; } = new Dictionary<string, int?>();
+        /// <summary>Adanin yatay yeri: ortasinin ekran genisligine orani (0 sol .. 1 sag). Ada suruklenince yazilir.</summary>
+        public double IslandX { get; set; } = 0.5;
         /// <summary>Ses / parlaklik degisince adada gosterge.</summary>
         public bool IslandOsd { get; set; } = true;
         /// <summary>Sarja takilinca ve pil azalinca adada uyari (yalniz dizustu).</summary>

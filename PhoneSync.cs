@@ -314,7 +314,7 @@ namespace FloatingDock
                 case "lock": if (SecurityLock.HasPin) SecurityLock.Lock(); else LockWorkStation(); break;
                 case "lockwin": LockWorkStation(); break;
             }
-            SendMedia();
+            SendMedia(true);
         }
 
         [DllImport("user32.dll")] static extern bool LockWorkStation();
@@ -322,7 +322,10 @@ namespace FloatingDock
         // ---------------- muzik ve ses: telefondaki kumanda icin ----------------
         static string lastMedia = "";
 
-        static void SendMedia()
+        static void SendMedia() => SendMedia(false);
+
+        // force: komuttan sonra degisiklik olmasa da cevap gider (telefon bekliyor)
+        static void SendMedia(bool force)
         {
             if (!Connected) return;
             var m = Hub.CurrentMedia;
@@ -334,7 +337,7 @@ namespace FloatingDock
                 ["source"] = m != null ? IslandWindow.FriendlySource(m.SourceId) : "", ["vol"] = Math.Round(vol, 2), ["muted"] = mute, ["lockpin"] = SecurityLock.HasPin
             };
             var sig = o.ToJsonString();
-            if (sig == lastMedia) return;
+            if (sig == lastMedia && !force) return;
             lastMedia = sig;
             Send(o);
         }

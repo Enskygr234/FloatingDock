@@ -132,7 +132,6 @@ namespace FloatingDock
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 8, 0, 0),
                 Width = 0, Height = 0, Opacity = 0,
-                ClipToBounds = true,
                 Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black }
             };
             pill.RenderTransform = pillShift;
@@ -148,7 +147,7 @@ namespace FloatingDock
             pill.MouseEnter += (s, e) => { hovering = true; ApplyState(); };
             pill.MouseLeave += (s, e) => { hovering = false; ApplyState(); };
 
-            var host = new Grid();
+            var host = new Grid { ClipToBounds = true }; // hapin kendisi kirpilmaz: golgesi koselerde kesilmesin
             compactView = BuildCompact();
             expandedView = BuildExpanded();
             notifView = BuildNotif();

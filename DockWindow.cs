@@ -277,6 +277,10 @@ namespace FloatingDock
         public static int WindowCountOf(string exe) =>
             string.IsNullOrEmpty(exe) || sharedWins == null ? 0 : sharedWins.Count(w => string.Equals(w.exe, exe, StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>Bu ekranda buyutulmus (ekrani kaplayan) bir pencere var mi?</summary>
+        public static bool AnyMaximized(Screen s) =>
+            sharedWins != null && sharedWins.Any(w => w.screen == s.Device && Native.IsWindowVisible(w.h) && Native.IsZoomed(w.h));
+
         /// <summary>Windows tusu Winter Baslat'i mi acsin (Kisisellestirme Merkezi'nden).</summary>
         public static void SetWinKeyGlobal(bool on) => DockManager.Main?.SetWinKey(on);
 

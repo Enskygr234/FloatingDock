@@ -108,6 +108,11 @@ jobs:
               [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 300
               [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; Start-Sleep -Milliseconds 900
               Shot "ada-sonra"
+              # buyutulmus pencere: ust seritte duvar kagidi gorunmemeli, ada gorunur kalmali
+              $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4
+              Shot "serit-buyutulmus"
+              Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2
+              Shot "serit-masaustu"
               "IslandX: " + (Get-Content $set -Raw | ConvertFrom-Json).IslandX | Tee-Object -FilePath "$shots\ada.txt"
             }
             "dock calisiyor ($t): " + (-not $p.HasExited) | Tee-Object -FilePath "$shots\ada.txt" -Append

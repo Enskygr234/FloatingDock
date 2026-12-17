@@ -170,6 +170,8 @@ namespace FloatingDock
                 Content = new Grid { Children = { leftIsland, rightIsland } };
             }
 
+            // buyutulmus pencere varken ayrilan seridin zemini: arada duvar kagidi gorunmesin
+            ((Grid)Content).Children.Insert(0, strip);
             prefsHandler = () => Dispatcher.BeginInvoke(new Action(ApplyPrefs));
             Settings.Current.Changed += prefsHandler;
             ApplyPrefs();
@@ -224,6 +226,30 @@ namespace FloatingDock
             return b;
         }
 
+        // ---------------- serit zemini ----------------
+        readonly Border strip = new Border
+        {
+            Height = BarTop + BarHeight + 6, VerticalAlignment = VerticalAlignment.Top, Background = Theme.Brush(Theme.Background),
+            Opacity = 0, Visibility = Visibility.Collapsed, IsHitTestVisible = false
+        };
+        bool stripOn;
+
+        void SyncStrip()
+        {
+            bool on = DockWindow.AnyMaximized(dock.Screen);
+            if (on == stripOn) return;
+            stripOn = on;
+            strip.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            strip.Opacity = on ? 1 : 0;
+            if (on) RaiseIsland();
+        }
+
+        /// <summary>Ada ayri penceredir: opak serit onu ortmesin diye yeniden en uste alinir.</summary>
+        static void RaiseIsland()
+        {
+            foreach (var w in Application.Current.Windows.OfType<IslandWindow>()) { w.Topmost = false; w.Topmost = true; }
+        }
+
         // ---------------- canli bilgiler ----------------
         int lastSecond = -1;
 
@@ -248,6 +274,7 @@ namespace FloatingDock
                 RenderDesks();
             }
             RenderApp();
+            SyncStrip();
         }
 
         void ShowWeather()
@@ -413,7 +440,7 @@ namespace FloatingDock
             {
                 int code = (int)w;
                 if (code == 1) SetAppBar(dock.Screen);       // ABN_POSCHANGED
-                else if (code == 2) Topmost = l == IntPtr.Zero; // ABN_FULLSCREENAPP: tam ekran oyun/videoda ustte durma
+                else if (code == 2) { Topmost = l == IntPtr.Zero; if (Topmost) RaiseIsland(); } // ABN_FULLSCREENAPP: tam ekran oyun/videoda ustte durma
             }
             return IntPtr.Zero;
         }

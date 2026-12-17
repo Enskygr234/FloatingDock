@@ -111,6 +111,20 @@ Winter Başlat menüsünün solundaki şeritte **Ana sayfa, Uygulamalar, Oyunlar
 - Gelen **bildirimler** üst kapsülde açılır; istersen Windows'un kendi balonlarını gizler
 - Tam ekran oyun ve videoda dock ve kapsül kendini gizler
 
+## Telefonu bağlama (Android)
+
+FloatingDock'un Android uygulaması telefonu aynı Wi-Fi üzerinden bilgisayara bağlar:
+
+- Telefon **bildirimleri** üst kapsülde görünür
+- **Pano** iki yönlü eşitlenir: bir tarafta kopyalanan yazı diğerine geçer
+- **Dosya** gönderme: telefondan Paylaş → FloatingDock; bilgisayardan dock'taki telefon paneline sürükle-bırak. Gelenler bilgisayarda `İndirilenler\FloatingDock`, telefonda `Download/FloatingDock` klasörüne düşer
+- Telefondan **uzaktan kumanda**: çal/duraklat, ileri/geri, ses düzeyi, bilgisayarı kilitle
+- Dock'ta telefonun **pil yüzdesi**
+
+Eşleştirme: Kişiselleştirme Merkezi → **Telefon**'daki QR kodunu telefondaki uygulamanın **Bilgisayar** ekranından okut. Windows güvenlik duvarı izin isterse **İzin ver** de (yalnız özel ağlar yeterli).
+
+Bağlantı yalnız yerel ağda kurulur, internete veya bir sunucuya hiçbir şey gitmez. Her şey eşleştirmede QR ile paylaşılan anahtarla AES-256-GCM ile şifrelenir. Anahtar bilgisayarda Windows DPAPI ile korunarak saklanır.
+
 ## Kurulum
 
 1. **[FloatingDock.exe dosyasını indir](https://github.com/Enskygr234/FloatingDock/releases/latest/download/FloatingDock.exe)** (yaklaşık 80 MB, .NET kurmaya gerek yok) — ya da [sitemden](https://enskygr234.github.io/?q=FloatingDock)
@@ -134,6 +148,7 @@ Program beklenmedik şekilde kapanırsa ve görev çubuğu geri gelmezse: `Ctrl+
 - **Windows bildirim balonlarını gizle** açıksa her uygulamanın Windows ayarlarındaki "Bildirim başlıklarını göster" seçeneği kapatılır (bildirim merkezine yazılmaya devam eder). Eski değerler saklanır; ayar kapanınca ya da dock kapanınca hepsi eski hâline döner.
 - Sistem tepsisi için FloatingDock bir tepsi sunucusu çalıştırır ([ManagedShell](https://github.com/cairoshell/ManagedShell), Apache-2.0). Dock kapanınca ikonlar Windows görev çubuğuna geri döner.
 - **Güvenlik kilidi** PIN'i düz yazı olarak saklanmaz; `settings.json`'a yalnız tuzlu özeti (PBKDF2) yazılır. Kilitliyken basılan tuşlar kaydedilmez.
+- **Telefon bağlantısı** yalnız yerel ağdadır ve uçtan uca şifrelidir (AES-256-GCM, eşleştirme anahtarı DPAPI ile korunur); bildirim, pano ve dosyalar başka hiçbir yere gönderilmez.
 - Sıcaklık ve kullanım değerleri yalnız ekranda gösterilir, saklanmaz ve gönderilmez.
 - Çalan medya bilgisi Windows'un kendi medya arayüzünden alınır.
 - Bildirimler, Windows'un yerel bildirim veritabanından (`%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`) **sadece okunarak** alınır; hiçbir şey kaydedilmez veya değiştirilmez.

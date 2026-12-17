@@ -108,7 +108,7 @@ namespace FloatingDock
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);
-            dock.Loaded += (s, e) => island.Show();
+            dock.Loaded += (s, e) => { island.Show(); if (Demo) IslandTimer.StartCountdown(TimeSpan.FromMinutes(5)); };
             dock.Closed += (s, e) => island.Close();
             app.DispatcherUnhandledException += (s, e) =>
             {

@@ -356,7 +356,8 @@ namespace FloatingDock
         static void StartClipboard()
         {
             if (clipWindow != null) return;
-            var p = new HwndSourceParameters("FloatingDockClipboard") { ParentWindow = (IntPtr)(-3), Width = 0, Height = 0 }; // HWND_MESSAGE
+            // gorunmez, odak almayan mesaj penceresi (acik paneli kapatmasin)
+            var p = new HwndSourceParameters("FloatingDockClipboard") { ParentWindow = (IntPtr)(-3), Width = 0, Height = 0, WindowStyle = 0, ExtendedWindowStyle = 0x08000000 /* WS_EX_NOACTIVATE */ }; // HWND_MESSAGE
             clipWindow = new HwndSource(p);
             clipWindow.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {

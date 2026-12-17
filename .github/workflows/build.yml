@@ -164,13 +164,6 @@ jobs:
           if (-not $tp.WaitForExit(90000)) { $tp.Kill() }
           if (Test-Path $tf) { Get-Content $tf }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
-          if (-not ("W" -as [type])) { Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }' }
-          $d = [W]::FindWindow("#32770", "System Properties"); if ($d -ne [IntPtr]::Zero) { [void][W]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
-          Start-Sleep -Seconds 2
-          $pp = Start-Process $exe -ArgumentList "--panel", "telefon", "12", "--demo" -PassThru; Start-Sleep -Seconds 4; Shot "telefon-panel-4sn"; Start-Sleep -Seconds 4; Shot "telefon-panel"
-          "telefon paneli acik: $(-not $pp.HasExited) cikis: $(if ($pp.HasExited) { $pp.ExitCode })" | Tee-Object -FilePath "$shots\telefon-panel.txt"
-          if (!$pp.WaitForExit(20000)) { $pp.Kill() }
-          $el = "$env:LOCALAPPDATA\FloatingDock\error.log"; if (Test-Path $el) { "--- error.log (telefon) ---"; Get-Content $el -Tail 30 }
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
@@ -192,6 +185,7 @@ jobs:
           Panel @("--panel", "baslat", "9", "--demo") "tanitim-baslat" 7
           Panel @("--panel", "kisisel", "9", "dock", "--demo") "tanitim-ayarlar" 7
           Panel @("--panel", "wifi", "9", "--demo") "tanitim-wifi" 7
+          Panel @("--panel", "telefon", "9", "--demo") "telefon-panel" 7
           Panel @("--panel", "takvim", "9", "--demo") "tanitim-takvim" 7
           if (Test-Path "$env:LOCALAPPDATA\FloatingDock\error.log") { "---- error.log ----"; Get-Content "$env:LOCALAPPDATA\FloatingDock\error.log" | Tee-Object -FilePath "$shots\error.log" }
 

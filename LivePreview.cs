@@ -23,6 +23,28 @@ namespace FloatingDock
         /// <summary>Galeride secili (henuz uygulanmamis) duvar kagidi.</summary>
         public string Wallpaper;
         FrameworkElement startPanel, startShade;
+        Border dockEl, topEl;
+
+        /// <summary>Canli yakin plan: onizlemenin dock ya da ust kapsul parcasini buyutur. half: dock'un sol (0) / sag (1) yarisi.</summary>
+        public FrameworkElement CloseUp(int half)
+        {
+            var brush = new VisualBrush(canvas) { ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Uniform };
+            var b = new Border { Height = 72, CornerRadius = new CornerRadius(Theme.RadiusMd), Background = brush, Margin = new Thickness(0, 0, 0, 8) };
+            void Fit()
+            {
+                var el = Mode == "ust" ? topEl : dockEl;
+                if (el == null || el.ActualWidth <= 0 || b.ActualWidth <= 0) return;
+                var o = el.TranslatePoint(new Point(0, 0), canvas);
+                bool top = Mode == "ust";
+                double w = top ? el.ActualWidth + 60 : el.ActualWidth / 2 + 16, h = el.ActualHeight + 22;
+                double x = top ? o.X - 30 : half == 0 ? o.X - 12 : o.X + el.ActualWidth / 2 - 4;
+                brush.Viewbox = new Rect(x, top ? 0 : Math.Min(o.Y - 11, H - h), w, h);
+                b.Height = Math.Min(110, b.ActualWidth * h / w);
+            }
+            LayoutUpdated += (s, e) => Fit();
+            return b;
+        }
+
 
         static ImageSource windowsWallpaper;
         static bool windowsWallpaperLoaded;
@@ -75,7 +97,7 @@ namespace FloatingDock
             var s = Settings.Current;
             var (dark, bg, card, ink, accent, onAccent, pastels) = Theme.PreviewColors(s.Theme, s.Palette, s.Accent);
             canvas.Children.Clear();
-            startPanel = startShade = null;
+            startPanel = startShade = null; topEl = null;
 
             // ---- duvar kagidi ----
             var id = Wallpaper ?? Wallpapers.Selected(PrimaryMonitor);
@@ -130,7 +152,8 @@ namespace FloatingDock
                 double iw = island.DesiredSize.Width;
                 island.Margin = new Thickness(Math.Clamp(W * s.IslandX - iw / 2, 10, Math.Max(10, W - iw - 10)), 12, 0, 0);
                 canvas.Children.Add(island);
-                if (Mode == "phone" || Mode == "ust") Ring(island, accent);
+                topEl = island;
+                if (Mode == "phone") Ring(island, accent);
             }
 
             // ---- masaustu bilesenleri ----
@@ -234,7 +257,7 @@ namespace FloatingDock
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18)
             };
             canvas.Children.Add(dock);
-            if (Mode == "dock") Ring(dock, accent);
+            dockEl = dock;
 
             // ---- Baslat menusu ----
             if (Mode == "start" || Mode == "anim") BuildStart(s, dark, bg, card, ink, accent, onAccent, pastels, img);

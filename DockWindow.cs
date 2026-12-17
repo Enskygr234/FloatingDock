@@ -268,7 +268,7 @@ namespace FloatingDock
         /// <summary>Tiklanabilir alan: uzerine gelince hafif aydinlanir.</summary>
         static Grid Zone(UIElement content, string tip, Action click, double pad)
         {
-            var g = new Grid { Height = TileSize, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, ToolTip = tip };
+            var g = new Grid { Height = TileSize, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, ToolTip = NameTip(tip, false) };
             System.Windows.Automation.AutomationProperties.SetName(g, tip);
             var bg = new Border { CornerRadius = new CornerRadius(TileRadius) };
             var st = new ScaleTransform(1, 1);
@@ -548,13 +548,13 @@ namespace FloatingDock
         }
 
         /// <summary>Ikonun tam ustunde, ortali ve gecikmesiz acilan ad etiketi.</summary>
-        static ToolTip NameTip(string text) => new ToolTip
+        static ToolTip NameTip(string text, bool lift = true) => new ToolTip
         {
             Content = text, Placement = System.Windows.Controls.Primitives.PlacementMode.Custom,
             CustomPopupPlacementCallback = (popup, target, offset) =>
             {
                 // sablonda sagda 8, altta 10 birim golge payi var; boyutlar fiziksel piksel
-                double k = target.Width / TileSize, up = (Theme.Motion && Settings.Current.Magnify ? MagMax * TileSize : 0) + 2;
+                double k = target.Height / TileSize, up = (lift && Theme.Motion && Settings.Current.Magnify ? MagMax * TileSize : 0) + 2;
                 return new[] { new System.Windows.Controls.Primitives.CustomPopupPlacement(
                     new Point((target.Width - popup.Width) / 2 + 4 * k, -popup.Height - up * k), System.Windows.Controls.Primitives.PopupPrimaryAxis.None) };
             }

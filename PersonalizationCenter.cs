@@ -239,6 +239,15 @@ namespace FloatingDock
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
             }
+            if (current == "dock" || current == "ust")
+            {
+                var zoom = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+                var zt = T("Yakından", Theme.Caption, Theme.TextTertiary); zt.Margin = new Thickness(2, 0, 0, 6);
+                zoom.Children.Add(zt);
+                zoom.Children.Add(preview.CloseUp(0));
+                if (current == "dock") zoom.Children.Add(preview.CloseUp(1));
+                previewExtra.Children.Add(zoom);
+            }
             preview.Rebuild();
             if (current == "animasyon") Dispatcher.BeginInvoke(new Action(preview.Play), DispatcherPriority.Loaded);
             paneScroll.ScrollToTop();
@@ -866,6 +875,7 @@ namespace FloatingDock
         // ================= 4. Renk ve temalar =================
         static readonly (string name, string theme, string palette, string accent, string tint, string wallpaper, string desc)[] Presets =
         {
+            ("Grafit", "dark", "graphite", "auto", "theme", "pure-minimal", "Varsayılan: sade, mat koyu"),
             ("Winter Night", "dark", "mint", "teal", "winter", "winter-night", "Koyu lacivert, buz mavisi vurgu"),
             ("Arctic Blue", "light", "mint", "teal", "winter", "arctic-blue", "Açık ve ferah, buz mavisi"),
             ("Midnight Purple", "dark", "lavender", "violet", "midnight", "midnight-purple", "Siyah ve mor"),

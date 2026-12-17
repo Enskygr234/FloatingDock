@@ -418,6 +418,37 @@ namespace FloatingDock
       <Setter.Value><ControlTemplate TargetType='Separator'><Border Height='1' Margin='-4,4' Background='{sep}'/></ControlTemplate></Setter.Value>
     </Setter>
   </Style>
+  <Style TargetType='ScrollBar'>
+    <Setter Property='OverridesDefaultStyle' Value='True'/>
+    <Setter Property='Background' Value='Transparent'/>
+    <Setter Property='Width' Value='10'/>
+    <Setter Property='MinWidth' Value='10'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ScrollBar'>
+          <Grid Background='Transparent'>
+            <Track x:Name='PART_Track' IsDirectionReversed='True'>
+              <Track.DecreaseRepeatButton><RepeatButton Command='ScrollBar.PageUpCommand' Opacity='0' Focusable='False'/></Track.DecreaseRepeatButton>
+              <Track.IncreaseRepeatButton><RepeatButton Command='ScrollBar.PageDownCommand' Opacity='0' Focusable='False'/></Track.IncreaseRepeatButton>
+              <Track.Thumb>
+                <Thumb MinHeight='36'>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType='Thumb'>
+                      <Border Background='Transparent'><Border x:Name='B' Width='4' CornerRadius='2' HorizontalAlignment='Center' Background='{dis}'/></Border>
+                      <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='B' Property='Width' Value='6'/><Setter TargetName='B' Property='CornerRadius' Value='3'/></Trigger></ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+    <Style.Triggers>
+      <Trigger Property='Orientation' Value='Horizontal'><Setter Property='Width' Value='Auto'/><Setter Property='Height' Value='0'/><Setter Property='MinHeight' Value='0'/></Trigger>
+    </Style.Triggers>
+  </Style>
   <Style TargetType='ToolTip'>
     <Setter Property='OverridesDefaultStyle' Value='True'/>
     <Setter Property='HasDropShadow' Value='False'/>

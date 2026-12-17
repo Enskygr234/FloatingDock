@@ -150,7 +150,8 @@ jobs:
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2
-          Get-Process | Where-Object { $_.MainWindowTitle -match "System Properties|Performance" } | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not ("W" -as [type])) { Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }' }
+          $d = [W]::FindWindow("#32770", "System Properties"); if ($d -ne [IntPtr]::Zero) { [void][W]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Seconds 1 }
           Start-Process $exe -ArgumentList "--wallpaper-test", "`"$shots\wallpaper-apply3.txt`"", "apply", "winter-night" -Wait
           $j = Get-Content $set -Raw | ConvertFrom-Json
           foreach ($kv in @{ Theme = "dark"; IslandX = 0.5; StartWidth = 100; StartHeight = 100; StartTint = "theme" }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }

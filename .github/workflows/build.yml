@@ -164,7 +164,11 @@ jobs:
           if (-not $tp.WaitForExit(90000)) { $tp.Kill() }
           if (Test-Path $tf) { Get-Content $tf }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
-          Panel @("--panel", "telefon", "8", "--demo") "telefon-panel" 6
+          Start-Sleep -Seconds 2
+          $pp = Start-Process $exe -ArgumentList "--panel", "telefon", "12", "--demo" -PassThru; Start-Sleep -Seconds 4; Shot "telefon-panel-4sn"; Start-Sleep -Seconds 4; Shot "telefon-panel"
+          "telefon paneli acik: $(-not $pp.HasExited) cikis: $(if ($pp.HasExited) { $pp.ExitCode })" | Tee-Object -FilePath "$shots\telefon-panel.txt"
+          if (!$pp.WaitForExit(20000)) { $pp.Kill() }
+          $el = "$env:LOCALAPPDATA\FloatingDock\error.log"; if (Test-Path $el) { "--- error.log (telefon) ---"; Get-Content $el -Tail 30 }
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }

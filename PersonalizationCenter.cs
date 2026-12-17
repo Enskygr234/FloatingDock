@@ -1050,11 +1050,13 @@ namespace FloatingDock
             {
                 PhoneSync.NewPairing();
                 var qr = PhoneSync.PairQr();
-                var sp = new StackPanel { Orientation = Orientation.Horizontal };
+                var sp = new Grid();
+                sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                sp.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 if (qr != null) sp.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(8), Child = new Image { Source = qr, Width = 170, Height = 170 } });
                 var how = T("1. Telefona FloatingDock uygulamasını kur.\n2. Bilgisayar ekranında Eşleştir'e dokun.\n3. Bu kodu okut.\n\nWindows bağlantıya izin isterse “İzin ver” de.", Theme.Body, Theme.TextSecondary);
-                how.TextWrapping = TextWrapping.Wrap; how.Margin = new Thickness(16, 0, 0, 0); how.MaxWidth = 230; how.VerticalAlignment = VerticalAlignment.Center;
-                sp.Children.Add(how);
+                how.TextWrapping = TextWrapping.Wrap; how.Margin = new Thickness(16, 0, 0, 0); how.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(how, 1); sp.Children.Add(how);
                 Block(null, null, sp);
             }
             Row("Pano eşitleme", "Bir tarafta kopyalanan yazı diğerine de geçsin", Tog("Pano eşitleme", S.PhoneClipboard, v => S.PhoneClipboard = v));

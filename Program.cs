@@ -90,6 +90,7 @@ namespace FloatingDock
                     t.Start();
                 };
                 a.DispatcherUnhandledException += (s9, e9) => { Log(e9.Exception); };
+                AppDomain.CurrentDomain.UnhandledException += (s7, e7) => Log(e7.ExceptionObject as Exception);
                 a.Exit += (s8, e8) => Tray.Stop();
                 a.Run();
                 return;

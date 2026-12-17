@@ -3,6 +3,7 @@ name: Derleme
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -130,6 +131,26 @@ jobs:
             "dock calisiyor ($t): " + (-not $p.HasExited) | Tee-Object -FilePath "$shots\ada.txt" -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           }
+          # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
+          Start-Sleep -Seconds 2
+          Get-Process | Where-Object { $_.MainWindowTitle -match "System Properties|Performance" } | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Process $exe -ArgumentList "--wallpaper-test", "`"$shots\wallpaper-apply3.txt`"", "apply", "winter-night" -Wait
+          $j = Get-Content $set -Raw | ConvertFrom-Json
+          foreach ($kv in @{ Theme = "dark"; IslandX = 0.5; StartWidth = 100; StartHeight = 100; StartTint = "theme" }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }
+          $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 500
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
+          Shot "tanitim-masaustu"
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)), 24; Start-Sleep -Seconds 1
+          Shot "tanitim-ust"
+          $p.Kill(); $p.WaitForExit()
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 500
+          Panel @("--panel", "baslat", "9", "--demo") "tanitim-baslat" 7
+          Panel @("--panel", "kisisel", "9", "dock", "--demo") "tanitim-ayarlar" 7
+          Panel @("--panel", "wifi", "9", "--demo") "tanitim-wifi" 7
+          Panel @("--panel", "takvim", "9", "--demo") "tanitim-takvim" 7
           if (Test-Path "$env:LOCALAPPDATA\FloatingDock\error.log") { "---- error.log ----"; Get-Content "$env:LOCALAPPDATA\FloatingDock\error.log" | Tee-Object -FilePath "$shots\error.log" }
 
       - uses: actions/upload-artifact@v4
@@ -149,3 +170,11 @@ jobs:
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
           git add -A; git commit -qm "CI ekranlari $env:GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-ekranlar
+
+      # v* etiketi gonderilince: exe'yi yayin notlariyla birlikte GitHub surumu olarak yayinla
+      - name: Surumu yayinla
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create $env:GITHUB_REF_NAME publish/FloatingDock.exe --title "FloatingDock $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file docs/yayin-notlari.md --latest

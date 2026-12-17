@@ -100,7 +100,7 @@ namespace FloatingDock
         static string VisualSig()
         {
             var s = Settings.Current;
-            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton);
+            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton);
         }
 
         /// <summary>Gorunum ayari degisti: kapsulu yeniden kur (yeniden baslatma gerekmez).</summary>
@@ -339,6 +339,7 @@ namespace FloatingDock
                     tray = Zone(Glyph("\uE70E", 11), "Arka plan uygulamaları", () => Toggle(trayFly, tray), 9);
                     part.Children.Add(tray);
                 }
+                if (s.LockButton) part.Children.Add(Zone(Glyph("\uE72E", 15), "Güvenlik kilidi", SecurityLock.LockOrSetup, 9));
                 var icons = new StackPanel { Orientation = Orientation.Horizontal };
                 icons.Children.Add(Glyph("\uE701", 16));
                 volGlyph = Glyph("\uE767", 16); volGlyph.Margin = new Thickness(10, 0, 0, 0);
@@ -466,6 +467,7 @@ namespace FloatingDock
             void Add(string text, Action a) { var i = new MenuItem { Header = text }; i.Click += (s, e) => a(); m.Items.Add(i); }
             Add("FloatingDock ayarları…", () => Toggle(settingsFly, null));
             Add("Winter Kişiselleştirme Merkezi…", () => PersonalizationCenter.Open("dock"));
+            Add("Güvenlik kilidi", SecurityLock.LockOrSetup);
             m.Items.Add(new Separator());
             Add("Görev Yöneticisi", () => Launch("taskmgr.exe"));
             Add("Dosya Gezgini", () => Launch("explorer.exe"));

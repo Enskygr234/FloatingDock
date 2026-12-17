@@ -41,6 +41,11 @@ namespace FloatingDock
         public bool TopShrink { get; set; } = true;
         /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>
         public int TopHot { get; set; } = 85;
+        /// <summary>Guvenlik kilidi: PIN'in tuzlu ozeti (PIN'in kendisi yazilmaz), alarm gecikmesi (sn), dock'taki kilit dugmesi.</summary>
+        public string LockHash { get; set; } = "";
+        public string LockSalt { get; set; } = "";
+        public int LockDelay { get; set; }
+        public bool LockButton { get; set; } = true;
         /// <summary>"small" | "medium" | "large"</summary>
         public string DockSize { get; set; } = "medium";
         public bool Magnify { get; set; } = true;

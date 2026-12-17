@@ -72,7 +72,7 @@ jobs:
           Start-Sleep -Seconds 3; Shot "masaustu-geri-alindi"
 
           # 3) Kisisellestirme Merkezi: her kategori
-          $cats = "dock", "ust", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
+          $cats = "dock", "ust", "kilit", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
           foreach ($c in $cats) { Panel @("--panel", "kisisel", "9", $c, "--demo") "merkez-$c" }
 
           # 4) Baslat menusu: tam ekran ve panel modu
@@ -131,6 +131,22 @@ jobs:
             "dock calisiyor ($t): " + (-not $p.HasExited) | Tee-Object -FilePath "$shots\ada.txt" -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           }
+          # 5b) guvenlik kilidi: kilitle, fareyi oynat (alarm), yanlis PIN, dogru PIN
+          $kd = Join-Path $shots "kilit.txt"
+          $p = Start-Process $exe -ArgumentList "--lock-test", "`"$kd`"" -PassThru; Start-Sleep -Seconds 12
+          Shot "kilit-bekliyor"
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 300, 300; Start-Sleep -Milliseconds 200
+          [M]::mouse_event(1, 40, 40, 0, [IntPtr]::Zero); Start-Sleep -Seconds 1
+          Shot "kilit-alarm"
+          if (-not ("K" -as [type])) { Add-Type 'using System.Runtime.InteropServices; public static class K { [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, System.UIntPtr e); }' }
+          function Tus($list) { foreach ($v in $list) { [K]::keybd_event($v, 0, 0, [UIntPtr]::Zero); [K]::keybd_event($v, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 120 } }
+          Tus @(0x39, 0x39, 0x39, 0x39, 0x0D); Start-Sleep -Seconds 1
+          $yanlis = Test-Path $kd
+          Shot "kilit-yanlis"
+          Tus @(0x31, 0x32, 0x33, 0x34, 0x0D); Start-Sleep -Seconds 3
+          "yanlis PIN ile acildi: $yanlis, dogru PIN ile acildi: $(Test-Path $kd), surec kapandi: $($p.HasExited)" | Tee-Object -FilePath "$shots\kilit-sonuc.txt"
+          if (-not $p.HasExited) { $p.Kill() }
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

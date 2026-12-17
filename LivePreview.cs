@@ -240,7 +240,7 @@ namespace FloatingDock
                 Sep();
                 if (s.DockStatus)
                 {
-                    foreach (var gl in new[] { "\uE701", "\uE995" }) { var q = G(gl, 18, ink); q.Margin = new Thickness(8, 0, 6, 4); row.Children.Add(q); }
+                    foreach (var gl in s.LockButton ? new[] { "\uE72E", "\uE701", "\uE995" } : new[] { "\uE701", "\uE995" }) { var q = G(gl, 18, ink); q.Margin = new Thickness(8, 0, 6, 4); row.Children.Add(q); }
                 }
                 if (s.DockClock)
                 {

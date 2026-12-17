@@ -29,6 +29,7 @@ namespace FloatingDock
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
             ("telefon", "", "Telefon Bağlantısı", "Telefon Bağlantısı uygulaması ve telefon bildirimleri"),
+            ("kilit", "\uE72E", "Güvenlik Kilidi", "PIN ile kilitle, dokunulunca alarm çalsın"),
             ("bilesen", "", "Masaüstü Widget'ları", "Hava durumu, müzik ve Bugün kartları"),
         };
 
@@ -236,6 +237,7 @@ namespace FloatingDock
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
                 case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki adada görünür."; break;
+                case "kilit": BuildLock(); preview.Mode = "dock"; previewCaption.Text = "Kilit düğmesi dock'ta, Wi-Fi simgesinin yanında durur."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
             }
@@ -393,6 +395,64 @@ namespace FloatingDock
             }
             Group("Sabitlenenler");
             Note("Dock'taki uygulamaları dock'un üzerinde sürükleyerek sırala; dosya ya da uygulamayı dock'a bırakarak sabitle; sağ tıkla kaldır.");
+        }
+
+        // ================= Guvenlik kilidi =================
+        void BuildLock()
+        {
+            bool has = SecurityLock.HasPin;
+            PasswordBox Box(string name)
+            {
+                var b = new PasswordBox
+                {
+                    MaxLength = SecurityLock.MaxPin, Width = 150, Height = 36, FontSize = 16, Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center,
+                    Background = Theme.Brush(Theme.Field), Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), BorderBrush = Theme.Ink(Theme.StrokeDefault)
+                };
+                b.PreviewTextInput += (s, e) => e.Handled = !e.Text.All(char.IsDigit);
+                System.Windows.Automation.AutomationProperties.SetName(b, name);
+                return b;
+            }
+            Group(has ? "PIN'i değiştir" : "PIN belirle", "4 ile 8 rakam arası");
+            PasswordBox old = null;
+            if (has) { old = Box("Şimdiki PIN"); Row("Şimdiki PIN", null, old); }
+            var a = Box("Yeni PIN"); Row("Yeni PIN", null, a);
+            var b2 = Box("Yeni PIN tekrar"); Row("Yeni PIN (tekrar)", null, b2);
+            var info = T("", Theme.Body, Theme.TextSecondary); info.TextWrapping = TextWrapping.Wrap; info.Margin = new Thickness(4, 4, 0, 8);
+            void Say(string s, bool bad) { info.Text = s; info.Foreground = Theme.Brush(bad ? Theme.Danger : Theme.Success); }
+            var save = Flyout.PrimaryButton("PIN'i kaydet", () =>
+            {
+                if (has && !SecurityLock.Check(old.Password)) { Say("Şimdiki PIN yanlış.", true); return; }
+                if (!SecurityLock.ValidPin(a.Password)) { Say("PIN 4 ile 8 rakam arasında olmalı.", true); return; }
+                if (a.Password != b2.Password) { Say("İki PIN aynı değil.", true); return; }
+                SecurityLock.SetPin(a.Password);
+                Select("kilit");
+            });
+            if (has)
+            {
+                var del = Flyout.SecondaryButton("PIN'i kaldır", () =>
+                {
+                    if (!SecurityLock.Check(old.Password)) { Say("Kaldırmak için şimdiki PIN'i yaz.", true); return; }
+                    SecurityLock.ClearPin(); Select("kilit");
+                });
+                pane.Children.Add(Buttons(save, del, Flyout.SecondaryButton("Şimdi kilitle", SecurityLock.Lock)));
+            }
+            else pane.Children.Add(Buttons(save));
+            pane.Children.Add(info);
+
+            Group("Alarm");
+            Row("Dokunulunca", "Süre verirsen sen PIN'i yazarken siren çalmaz", Seg(new[] { "Hemen", "5 sn", "10 sn" }, new[] { "0", "5", "10" }, S.LockDelay.ToString(), v => S.LockDelay = int.Parse(v)));
+            bool playing = false;
+            Row("Sesi dene", "Şu anki ses düzeyinde 2 saniye çalar. Gerçek alarm sesi sonuna kadar açar", Flyout.SecondaryButton("Çal", () =>
+            {
+                if (playing || SecurityLock.Active) return;
+                playing = true;
+                SecurityLock.Siren.Start(false);
+                var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                t.Tick += (s, e) => { t.Stop(); playing = false; if (!SecurityLock.Active) SecurityLock.Siren.Stop(); };
+                t.Start();
+            }));
+            Row("Dock'ta kilit düğmesi", null, Tog("Dock'ta kilit düğmesi", S.LockButton, v => S.LockButton = v));
+            Note("Kulaklık takılıysa siren kulaklıktan çalar. Bu kilit caydırıcı bir alarmdır: Ctrl+Alt+Del engellenemez, önemli dosyaların için Windows'un kendi kilidini (Win+L) de kullan. PIN'i unutursan Ctrl+Alt+Del ile oturumu kapatıp yeniden açman yeterli.");
         }
 
         // ================= Ust kapsul =================

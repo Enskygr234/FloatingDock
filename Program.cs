@@ -23,6 +23,20 @@ namespace FloatingDock
             if (args.Length >= 3 && args[0] == "--wallpaper-test") { WallpaperTest.Run(args[1], args[2], args.Length > 3 ? args[3] : "winter-night"); return; }
             // Gelistirici testi: FloatingDock.exe --panel wifi|takvim [saniye]  -> paneli dock olmadan ac
             // Gelistirici testi: FloatingDock.exe --panel kisisel [saniye] [kategori] -> Kisisellestirme Merkezi
+            // Gelistirici testi: --lock-test <dosya> -> gecici PIN 1234 ile kilitle, acilinca dosyaya yaz (ayarlar diske yazilmaz)
+            if (args.Length >= 2 && args[0] == "--lock-test")
+            {
+                var la = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                la.Startup += (s, e) =>
+                {
+                    SecurityLock.SetTestPin("1234");
+                    SecurityLock.Unlocked += () => { File.WriteAllText(args[1], "acildi"); la.Shutdown(); };
+                    SecurityLock.Lock();
+                };
+                la.DispatcherUnhandledException += (s, e) => Log(e.Exception);
+                la.Run();
+                return;
+            }
             if (args.Length >= 2 && args[0] == "--panel" && args[1] == "kisisel")
             {
                 var ka = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

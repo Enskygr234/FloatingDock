@@ -188,10 +188,14 @@ jobs:
           git add -A; git commit -qm "CI ekranlari $env:GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-ekranlar
 
-      # v* etiketi gonderilince: exe'yi yayin notlariyla birlikte GitHub surumu olarak yayinla
+      # Actions > Derleme > "Run workflow" (main) ya da v* etiketi: exe'yi yayin notlariyla GitHub surumu olarak yayinla.
+      # Surum numarasi FloatingDock.csproj'dan okunur.
       - name: Surumu yayinla
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create $env:GITHUB_REF_NAME publish/FloatingDock.exe --title "FloatingDock $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file docs/yayin-notlari.md --latest
+        run: |
+          $v = ([xml](Get-Content FloatingDock.csproj)).Project.PropertyGroup.Version
+          if ((Get-Content shots/ada.txt -Raw) -match "False") { throw "Dock testte calismadi, surum yayinlanmadi" }
+          gh release create "v$v" publish/FloatingDock.exe --target $env:GITHUB_SHA --title "FloatingDock $v" --notes-file docs/yayin-notlari.md --latest

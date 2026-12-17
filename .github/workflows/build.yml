@@ -72,7 +72,7 @@ jobs:
           Start-Sleep -Seconds 3; Shot "masaustu-geri-alindi"
 
           # 3) Kisisellestirme Merkezi: her kategori
-          $cats = "dock", "ust", "kilit", "telefon", "baslat", "duvar", "renk", "animasyon", "telefon", "bilesen"
+          $cats = "dock", "ust", "kilit", "telefon", "baslat", "duvar", "renk", "animasyon", "bilesen"
           foreach ($c in $cats) { Panel @("--panel", "kisisel", "9", $c, "--demo") "merkez-$c" }
 
           # 4) Baslat menusu: tam ekran ve panel modu

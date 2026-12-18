@@ -25,6 +25,22 @@ namespace FloatingDock
             // Gelistirici testi: FloatingDock.exe --panel kisisel [saniye] [kategori] -> Kisisellestirme Merkezi
             // Gelistirici testi: --phone-setup <anahtar> <kimlik> -> sahte telefonla eslesmis say
             if (args.Length >= 3 && args[0] == "--phone-setup") { PhoneSync.SetupForTest(args[1], args[2]); return; }
+            // Gelistirici testi: --camera-test <dosya> -> kilit kamerasini bir kez dene, sonucu yaz
+            if (args.Length >= 2 && args[0] == "--camera-test")
+            {
+                var (cn, ce) = System.Threading.Tasks.Task.Run(() => LockCamera.Shoot(1, () => false)).GetAwaiter().GetResult();
+                File.WriteAllText(args[1], cn + " kare, " + (ce ?? "hata yok")); return;
+            }
+            // FloatingDock.exe --workspace "Okul" -> calisma alanini ac (kisayol olarak da kullanilabilir)
+            if (args.Length >= 2 && args[0] == "--workspace")
+            {
+                var w = Settings.Current.Workspaces.Find(x => string.Equals(x.Name, args[1], StringComparison.CurrentCultureIgnoreCase));
+                if (w == null) return;
+                var wa = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                wa.Startup += async (s, e) => { try { await Workspaces.Open(w); } catch (Exception ex) { Log(ex); } wa.Shutdown(); };
+                wa.Run();
+                return;
+            }
             // Gelistirici testi: --lock-test <dosya> -> gecici PIN 1234 ile kilitle, acilinca dosyaya yaz (ayarlar diske yazilmaz)
             if (args.Length >= 2 && args[0] == "--lock-test")
             {
@@ -61,9 +77,10 @@ namespace FloatingDock
                 Theme.InstallResources(a);
                 if ((args[1] == "takvim" || args[1] == "hava") && Weather.Enabled) Weather.Start();
                 if (args[1] == "tepsi") Tray.Start();
+                if (args[1] == "pano") a.Startup += (s5, e5) => ClipHistory.Demo();
                 if (args[1] == "telefon") a.Startup += (s6, e6) => { try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); } };
                 Flyout f = args[1] == "takvim" ? new CalendarFlyout() : args[1] == "baslat" ? new StartMenu() : args[1] == "ayarlar" ? new SettingsFlyout()
-                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : new ControlCenter();
+                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : args[1] == "pano" ? new ClipFlyout() : new ControlCenter();
                 if (f is PlayerFlyout) a.Startup += async (s1, e1) => { try { await Hub.Media.StartAsync(); } catch { } };
                 if (f is ControlCenter cc && args.Length > 3) cc.TestExpand = args[3];
                 int secs = args.Length > 2 && int.TryParse(args[2], out var s0) ? s0 : 8;
@@ -126,6 +143,8 @@ namespace FloatingDock
             if (Weather.Enabled) Weather.Start();
             Sensors.Start();
             try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); }
+            try { ClipHistory.Start(); } catch (Exception ex) { Log(ex); }
+            GameMode.Start();
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);

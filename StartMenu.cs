@@ -73,6 +73,30 @@ namespace FloatingDock
         readonly TextBlock recentFilesHead = Text("Önerilen dosyalar", 22, Theme.TextPrimary, Theme.Heavy);
         readonly Border confirmBox = new Border { Visibility = Visibility.Collapsed };
         int maxPins = 18;
+        /// <summary>Ana sayfanin altinda: calisma alanlari ve son dosyalar (yer varsa).</summary>
+        readonly StackPanel areaRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+        readonly UniformGrid homeFiles = new UniformGrid { Rows = 1, Margin = new Thickness(0, 14, 0, 0) };
+
+        void BuildHomeExtras()
+        {
+            areaRow.Children.Clear();
+            foreach (var w in FloatingDock.Settings.Current.Workspaces.Take(5))
+            {
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14, 9, 18, 9) };
+                var g = Icon(w.Glyph, 16); g.Foreground = Theme.Brush(Theme.Accent); sp.Children.Add(g);
+                var t = Text(w.Name, Theme.Body, Theme.TextPrimary, Theme.Bold); t.Margin = new Thickness(10, 0, 0, 0); t.MaxWidth = 140; sp.Children.Add(t);
+                var k = w;
+                var b = Clickable(sp, () => { HideFlyout(); _ = Workspaces.Open(k); }, 20, Theme.SurfaceIdle);
+                b.Margin = new Thickness(5, 0, 5, 0); b.ToolTip = "Çalışma alanını aç";
+                System.Windows.Automation.AutomationProperties.SetName(b, "Çalışma alanı: " + w.Name);
+                areaRow.Children.Add(b);
+            }
+            areaRow.Visibility = areaRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            homeFiles.Children.Clear();
+            if (FloatingDock.Settings.Current.StartSuggestedFiles)
+                foreach (var f in RecentFiles(3)) homeFiles.Children.Add(FileCard(f));
+            Relayout();
+        }
 
         List<StartApp> apps = new List<StartApp>();
         List<string> pins;
@@ -153,6 +177,8 @@ namespace FloatingDock
             home.VerticalAlignment = VerticalAlignment.Center;
             home.Children.Add(liveRow);
             home.Children.Add(pinGrid);
+            home.Children.Add(areaRow);
+            home.Children.Add(homeFiles);
             middle.Children.Add(home);
             recentGrid.HorizontalAlignment = HorizontalAlignment.Center;
             var recWrap = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 18, 0, 0) };
@@ -352,6 +378,7 @@ namespace FloatingDock
             Page(0);
             if (apps.Count > 0) _ = RefreshAppsAsync();
             BuildLive();
+            BuildHomeExtras();
             UpdateHeader(); clockTimer.Start();
             Stagger(liveRow.Children, 30, 60);
             Stagger(pinGrid.Children, 14, 100);
@@ -616,6 +643,19 @@ namespace FloatingDock
             recentFilesHead.Visibility = recentGrid.Visibility = st.StartSuggestedFiles ? Visibility.Visible : Visibility.Collapsed;
             recentGrid.Children.Clear();
             if (!st.StartSuggestedFiles) return;
+            var items = RecentFiles(12);
+            if (items.Count == 0)
+            {
+                var e = Text("Henüz yeni bir dosya açılmadı.", Theme.Body, Theme.TextTertiary);
+                e.Margin = new Thickness(4, 4, 0, 0);
+                recentGrid.Children.Add(e);
+                return;
+            }
+            foreach (var f in items) recentGrid.Children.Add(FileCard(f));
+        }
+
+        static List<FileInfo> RecentFiles(int max)
+        {
             var items = new List<FileInfo>();
             try
             {
@@ -626,19 +666,15 @@ namespace FloatingDock
                     if (!Path.HasExtension(n) || n.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue; // klasor/baglanti degil, dosya
                     if (Junk.Contains(Path.GetExtension(n).TrimStart('.').ToLowerInvariant()) || n.StartsWith(".")) continue;   // teknik dosyalar
                     items.Add(f);
-                    if (items.Count == 12) break;
+                    if (items.Count == max) break;
                 }
             }
             catch { }
-            if (items.Count == 0)
-            {
-                var e = Text("Henüz yeni bir dosya açılmadı.", Theme.Body, Theme.TextTertiary);
-                e.Margin = new Thickness(4, 4, 0, 0);
-                recentGrid.Children.Add(e);
-                return;
-            }
-            foreach (var f in items)
-            {
+            return items;
+        }
+
+        Border FileCard(FileInfo f)
+        {
                 var g = new Grid { Margin = new Thickness(12, 10, 12, 10) };
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 g.ColumnDefinitions.Add(new ColumnDefinition());
@@ -652,8 +688,7 @@ namespace FloatingDock
                 var card = Clickable(g, () => Run(() => Shell(path)), Theme.RadiusLg, Theme.SurfaceIdle);
                 card.Margin = new Thickness(6);
                 card.ToolTip = f.Name;
-                recentGrid.Children.Add(card);
-            }
+                return card;
         }
 
         static string DemoRecent()
@@ -801,7 +836,7 @@ namespace FloatingDock
             rail.Children.Add(logo);
             Border Item(string glyph, string label, Action a, int pageNo = -1)
             {
-                var sp = new StackPanel { Width = compact ? 46 : 80, Margin = compact ? new Thickness(0, 9, 0, 9) : new Thickness(0, 8, 0, 7) };
+                var sp = new StackPanel { Width = compact ? 46 : 76, Margin = compact ? new Thickness(0, 9, 0, 9) : new Thickness(0, 7, 0, 6) };
                 sp.Children.Add(Icon(glyph, compact ? 16 : 18, Theme.TextSecondary));
                 if (!compact)
                 {
@@ -833,9 +868,8 @@ namespace FloatingDock
             var cm = new ContextMenu();
             var wi = new MenuItem { Header = "Winter Kişiselleştirme Merkezi" }; wi.Click += (s, e) => { HideFlyout(); PersonalizationCenter.Open("baslat"); };
             cm.Items.Add(wi); set.ContextMenu = cm;
-            Item("\uE770", "Denetim Masası", () => Run(() => Shell("control.exe")));
-            Border pw = null;
-            pw = Item("\uE7E8", "Güç", () => PowerMenu(pw));
+            // guc dugmeleri sag altta: serit yalniz gezinme icin
+            Item("\uE770", "Denetim", () => Run(() => Shell("control.exe"))).ToolTip = "Denetim Masası";
             railHost.Child = new ScrollViewer { Content = rail, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalAlignment = VerticalAlignment.Center };
         }
 
@@ -860,18 +894,6 @@ namespace FloatingDock
             var name = PowerItems.First(p => p.key == key).name;
             if (st.PowerConfirm && (key == "restart" || key == "shutdown" || key == "signout")) Confirm(name + "?", "Açık uygulamalardaki kaydedilmemiş işler kaybolabilir.", name, () => Run(a));
             else Run(a);
-        }
-
-        void PowerMenu(FrameworkElement anchor)
-        {
-            var m = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Right };
-            foreach (var (key, glyph, name) in PowerItems.Where(p => FloatingDock.Settings.Current.PowerButtons.Contains(p.key)))
-            {
-                var it = new MenuItem { Header = name, Icon = Icon(glyph, 14, Theme.TextSecondary) };
-                var k = key; it.Click += (s, e) => DoPower(k);
-                m.Items.Add(it);
-            }
-            m.IsOpen = true;
         }
 
         bool footCompact;
@@ -977,7 +999,12 @@ namespace FloatingDock
             if (w <= 0 || h <= 0) return;
             int cols = (int)Math.Clamp(Math.Floor(w / Cell), 3, 6);
             double live = liveRow.Visibility == Visibility.Visible && liveRow.Children.Count > 0 ? TileSize + 30 : 0;
-            int rows = (int)Math.Clamp(Math.Floor((h - live) / (TileSize + 56)), 1, 3);
+            double areas = areaRow.Visibility == Visibility.Visible ? 48 : 0;
+            int rows = (int)Math.Clamp(Math.Floor((h - live - areas) / (TileSize + 56)), 1, 3);
+            // son dosyalar: gercekten dolu satirlardan sonra yer kaliyorsa
+            int used = pins == null || pins.Count == 0 ? rows : Math.Min(rows, (int)Math.Ceiling(pins.Count / (double)cols));
+            homeFiles.Width = cols * Cell;
+            homeFiles.Visibility = homeFiles.Children.Count > 0 && cols >= 4 && h - live - areas - used * (TileSize + 56) >= 84 ? Visibility.Visible : Visibility.Collapsed;
             searchWell.Width = Math.Min(620, Math.Max(300, page0.ActualWidth - 40));
             recentGrid.Width = Math.Min(860, w - 20);
             recentApps.MaxWidth = Math.Min(860, w - 20);

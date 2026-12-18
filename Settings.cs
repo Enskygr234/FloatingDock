@@ -51,6 +51,17 @@ namespace FloatingDock
         /// <summary>Kopyalanan yazi iki yonde gecsin; dock'ta telefon dugmesi (pil yuzdesiyle).</summary>
         public bool PhoneClipboard { get; set; } = true;
         public bool DockPhone { get; set; } = true;
+        /// <summary>v2.1: pano gecmisi (yalniz bellekte), dock'ta pano dugmesi, muzik kapagindan renk, kapsulde muzik / aktarim.</summary>
+        public bool ClipHistory { get; set; } = true;
+        public bool DockClips { get; set; } = true;
+        public bool DockMediaColor { get; set; } = true;
+        public bool TopSmart { get; set; } = true;
+        /// <summary>Oyun modu: tam ekran oyunda bildirimleri sustur; kosede sicaklik.</summary>
+        public bool GameMode { get; set; } = true;
+        public bool GameOverlay { get; set; } = true;
+        /// <summary>Alarm calinca kamerayla fotograf cek (varsayilan kapali).</summary>
+        public bool LockPhoto { get; set; }
+        public List<Workspace> Workspaces { get; set; } = new List<Workspace>();
         /// <summary>Guvenlik kilidi: PIN'in tuzlu ozeti (PIN'in kendisi yazilmaz), alarm gecikmesi (sn), dock'taki kilit dugmesi.</summary>
         public string LockHash { get; set; } = "";
         public string LockSalt { get; set; } = "";

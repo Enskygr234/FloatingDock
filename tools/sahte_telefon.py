@@ -107,6 +107,16 @@ L2 = Link(); w = L2.hello(); say(w is not None, "kopan bağlantı yeniden kuruld
 L2.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.sleep(1)
 open(sys.argv[2] + "_bagli.flag", "w").write("1"); time.sleep(10)
 
+# 10b) akilli kapsul: yavas aktarim, sonra telefon sarja takiliyor
+slow = os.urandom(400000)
+L2.send({"t": "status", "bat": 41, "chg": False, "net": "wifi", "sig": 3})
+L2.send({"t": "file_start", "fid": "s", "name": "Tatil videosu.mp4", "size": len(slow)})
+for i in range(0, len(slow), 100000):
+    L2.send({"t": "file_data", "fid": "s", "d": base64.b64encode(slow[i:i + 100000]).decode()})
+    if i == 200000: open(sys.argv[2] + "_aktarim.flag", "w").write("1"); time.sleep(5)
+L2.send({"t": "file_end", "fid": "s"}); time.sleep(8)
+L2.send({"t": "status", "bat": 42, "chg": True, "net": "wifi", "sig": 3}); open(sys.argv[2] + "_sarj.flag", "w").write("1"); time.sleep(5)
+
 # 11) ters baglanti: telefon hic baglanmaz, bilgisayar yayinla bulup kendisi baglanir (guvenlik duvari durumu)
 L2.s.close()
 try:

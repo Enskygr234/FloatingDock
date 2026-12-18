@@ -23,14 +23,28 @@ namespace FloatingDock
         static Hub() => Media.Changed += m => { CurrentMedia = m; MediaChanged?.Invoke(m); };
 
         /// <summary>--demo: ekran goruntusu icin ornek sarki.</summary>
-        public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = "Buzul Yolu", Artist = "Kuzey Işığı", Playing = true }; MediaChanged?.Invoke(CurrentMedia); }
+        public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = "Buzul Yolu", Artist = "Kuzey Işığı", Playing = true, Art = DemoArt() }; MediaChanged?.Invoke(CurrentMedia); }
+
+        static byte[] DemoArt()
+        {
+            var v = new System.Windows.Media.DrawingVisual();
+            using (var d = v.RenderOpen())
+            {
+                var c = System.Windows.Media.Color.FromRgb(0xF2, 0x6B, 0x4E);
+                d.DrawRectangle(new System.Windows.Media.LinearGradientBrush(c, System.Windows.Media.Color.FromRgb(0x5B, 0x1F, 0x4E), 60), null, new System.Windows.Rect(0, 0, 300, 300));
+                d.DrawEllipse(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xD2, 0x9A)), null, new System.Windows.Point(150, 130), 52, 52);
+            }
+            var b = new System.Windows.Media.Imaging.RenderTargetBitmap(300, 300, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(v);
+            var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b));
+            using var ms = new System.IO.MemoryStream(); e.Save(ms); return ms.ToArray();
+        }
 
         /// <summary>Telefondan (FloatingDock uygulamasi) gelen bildirim: ust kapsul gosterir ve gecmise yazar.</summary>
         public static event Action<NotificationInfo> PhoneNote;
         public static void ShowPhoneNote(NotificationInfo n) => PhoneNote?.Invoke(n);
         /// <summary>Kisa bilgi (gecmise yazilmaz): "Telefondan kopyalandi" gibi.</summary>
         public static event Action<NotificationInfo> ToastShown;
-        public static void Toast(string title, string body, Action click = null) => ToastShown?.Invoke(new NotificationInfo { AppName = "FloatingDock", Title = title, Body = body ?? "", Glyph = "\uE8EA", OnClick = click });
+        public static void Toast(string title, string body, Action click = null, string glyph = "\uE8EA") => ToastShown?.Invoke(new NotificationInfo { AppName = "FloatingDock", Title = title, Body = body ?? "", Glyph = glyph, OnClick = click });
 
         /// <summary>Dock baglar: "Simdi caliyor" oynatici panelini ac (ada / hizli ayarlar / dock ikonu cagirir).</summary>
         public static Action OpenPlayer;

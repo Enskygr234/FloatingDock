@@ -161,9 +161,47 @@ jobs:
           Shot "telefon-bildirim"
           for ($i = 0; $i -lt 160 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-dock"
+          for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_aktarim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Seconds 1; Shot "telefon-aktarim"
+          for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_sarj.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 1500; Shot "telefon-sarj"
           if (-not $tp.WaitForExit(90000)) { $tp.Kill() }
           if (Test-Path $tf) { Get-Content $tf }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+
+          # 5d) v2.1: pano gecmisinden yapistirma, calisma alani, kamera, oyun modu
+          $yeni = Join-Path $shots "yeni.txt"
+          Start-Process $exe -ArgumentList "--camera-test", "`"$shots\kamera.txt`"" -Wait
+          "TEST kamera (sanal makinede kamera yok): " + (Get-Content "$shots\kamera.txt" -Raw) | Tee-Object -FilePath $yeni
+          if (-not ("F" -as [type])) { Add-Type 'using System; using System.Runtime.InteropServices; public static class F { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }' }
+          $txt = "$env:TEMP\pano-testi.txt"; "" | Set-Content $txt
+          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          $np = Start-Process notepad $txt -PassThru; Start-Sleep -Seconds 4
+          [K]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [void][F]::SetForegroundWindow((Get-Process notepad | Select-Object -First 1).MainWindowHandle); [K]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [K]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero); [K]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
+          $pp = Start-Process $exe -ArgumentList "--panel", "pano", "14", "--demo" -PassThru; Start-Sleep -Seconds 5
+          Shot "pano-panel"
+          [K]::keybd_event(0x0D, 0, 0, [UIntPtr]::Zero); [K]::keybd_event(0x0D, 0, 2, [UIntPtr]::Zero); Start-Sleep -Seconds 2
+          Shot "pano-yapisti"
+          foreach ($v in 0x41, 0x43) { [K]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [K]::keybd_event($v, 0, 0, [UIntPtr]::Zero); [K]::keybd_event($v, 0, 2, [UIntPtr]::Zero); [K]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
+          "TEST pano gecmisinden Not Defteri'ne yapisan: '" + (Get-Clipboard -Raw) + "'" | Tee-Object -FilePath $yeni -Append
+          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force; if (-not $pp.HasExited) { $pp.Kill() }
+          $j = Get-Content $set -Raw | ConvertFrom-Json
+          $j | Add-Member -Force Workspaces @([pscustomobject]@{ Name = "Okul"; Glyph = [string][char]0xE7BE; Apps = @("C:\Windows\System32\notepad.exe", "C:\Windows\System32\charmap.exe"); Wallpaper = ""; Quiet = $false }, [pscustomobject]@{ Name = "Oyun"; Glyph = [string][char]0xE7FC; Apps = @(); Wallpaper = "cyber-winter"; Quiet = $true }, [pscustomobject]@{ Name = "Kod"; Glyph = [string][char]0xE943; Apps = @("C:\Windows\System32\cmd.exe"); Wallpaper = ""; Quiet = $false })
+          $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          $wp = Start-Process $exe -ArgumentList "--workspace", "Okul" -PassThru; if (-not $wp.WaitForExit(20000)) { $wp.Kill() }; Start-Sleep -Seconds 2
+          "TEST calisma alani acti: notepad $([bool](Get-Process notepad -ErrorAction SilentlyContinue)), charmap $([bool](Get-Process charmap -ErrorAction SilentlyContinue))" | Tee-Object -FilePath $yeni -Append
+          Get-Process notepad, charmap -ErrorAction SilentlyContinue | Stop-Process -Force
+          foreach ($c in "alan", "oyun") { $mp = Start-Process $exe -ArgumentList "--panel", "kisisel", "7", $c, "--demo" -PassThru; Start-Sleep -Seconds 5; Shot "merkez-$c"; if (-not $mp.WaitForExit(15000)) { $mp.Kill() } }
+          $env:FD_GAME_TEST = "1"
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
+          $gs = 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = "None"; $f.BackColor = "DarkGreen"; $f.Bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $f.StartPosition = "Manual"; $f.TopMost = $true; $t = New-Object Windows.Forms.Timer; $t.Interval = 9000; $t.Add_Tick({ $f.Close() }); $t.Start(); $f.Add_Shown({ $f.Activate() }); [Windows.Forms.Application]::Run($f)'
+          $gp = Start-Process powershell -ArgumentList "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($gs))) -PassThru; Start-Sleep -Seconds 7
+          Shot "oyun-modu"
+          if (-not $gp.WaitForExit(20000)) { $gp.Kill() }; Start-Sleep -Seconds 3
+          Shot "oyun-bitti"
+          "TEST oyun sonrasi dock calisiyor: $(-not $p.HasExited)" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          Remove-Item Env:FD_GAME_TEST
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }

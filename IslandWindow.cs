@@ -31,7 +31,7 @@ namespace FloatingDock
         IntPtr hwnd;
 
         Border pill;
-        FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView;
+        FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView, transferView;
         readonly Dictionary<string, FrameworkElement> views = new Dictionary<string, FrameworkElement>();
         // ses / parlaklik gostergesi
         TextBlock osdGlyph, osdText;
@@ -120,6 +120,7 @@ namespace FloatingDock
                 ShowLocal(new NotificationInfo { Title = "Süre doldu", Body = label, AppName = "Zamanlayıcı", Glyph = "" }, 10);
             };
 
+            PhoneSync.Changed += () => Dispatcher.BeginInvoke(new Action(OnPhone));
             Sensors.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
             Settings.Current.Changed += () => Dispatcher.BeginInvoke(new Action(() => { UpdateStatus(); Place(true); ApplyState(); }));
             Weather.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
@@ -168,6 +169,7 @@ namespace FloatingDock
             batteryView = BuildBattery();
             timerView = BuildTimer();
             timerXView = BuildTimerExpanded();
+            transferView = BuildTransfer(); views["transfer"] = transferView;
             statusView = BuildStatus(); statusXView = BuildStatusExpanded();
             views["status"] = statusView; views["statusx"] = statusXView;
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
@@ -175,6 +177,63 @@ namespace FloatingDock
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             pill.Child = host;
             return new Grid { Children = { pill } };
+        }
+
+        // ---------------- Akilli kapsul: dosya aktarimi, telefon sarji, muzik dalgasi ----------------
+        TextBlock trName, trPct, trGlyph; Border trFill;
+        const double TrackW = 300;
+        bool phoneCharging, phoneSeen;
+
+        FrameworkElement BuildTransfer()
+        {
+            var g = new Grid { Width = 340, Height = 58, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Hand };
+            var sp = new StackPanel { Margin = new Thickness(20, 0, 20, 0), VerticalAlignment = VerticalAlignment.Center };
+            var top = new DockPanel();
+            trPct = Text(12.5, Brushes.White); trPct.FontWeight = Theme.Bold; DockPanel.SetDock(trPct, Dock.Right); top.Children.Add(trPct);
+            System.Windows.Documents.Typography.SetNumeralAlignment(trPct, FontNumeralAlignment.Tabular);
+            trGlyph = new TextBlock { FontFamily = IconFont, FontSize = 13, Foreground = Dim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }; top.Children.Add(trGlyph);
+            trName = Text(12.5, Brushes.White); trName.Margin = new Thickness(0, 0, 10, 0); top.Children.Add(trName);
+            sp.Children.Add(top);
+            trFill = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Theme.Brush(DefaultAccent), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+            sp.Children.Add(new Border { Height = 4, Width = TrackW, CornerRadius = new CornerRadius(2), Background = Theme.OnDark(40), Margin = new Thickness(0, 8, 0, 0), Child = trFill });
+            g.Children.Add(sp);
+            g.MouseLeftButtonUp += (s, e) => DockManager.Main?.BarOpen("phone", null);
+            return g;
+        }
+
+        void OnPhone()
+        {
+            var t = PhoneSync.Transfer;
+            if (t != null)
+            {
+                trName.Text = t.Value.name; trGlyph.Text = t.Value.incoming ? "\uE896" : "\uE898";
+                trPct.Text = "%" + (int)Math.Round(100 * Math.Clamp(t.Value.progress, 0, 1));
+                trFill.Width = TrackW * Math.Clamp(t.Value.progress, 0, 1);
+            }
+            bool ch = PhoneSync.Connected && PhoneSync.Charging;
+            if (phoneSeen && ch && !phoneCharging && PhoneSync.Battery >= 0 && Settings.Current.TopSmart && !Settings.Current.DoNotDisturb)
+            {
+                ShowBattery(PhoneSync.Battery, true, 4);
+                batTitle.Text = "Telefon şarj oluyor";
+            }
+            if (PhoneSync.Connected && PhoneSync.Battery >= 0) { phoneSeen = true; phoneCharging = ch; } else if (!PhoneSync.Connected) phoneSeen = false;
+            ApplyState();
+        }
+
+        /// <summary>Muzik calarken durum kapsulunun basinda kapagin renginde kucuk dalga (animasyonu kesilmesin diye hep ayni oge).</summary>
+        StackPanel wave;
+        StackPanel Wave()
+        {
+            if (wave != null) return wave;
+            wave = new StackPanel { Orientation = Orientation.Horizontal, Height = 14, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+            double[] secs = { 0.42, 0.58, 0.36, 0.5 };
+            for (int i = 0; i < 4; i++)
+            {
+                var r = new Rectangle { Width = 2.5, Height = 8, RadiusX = 1.2, RadiusY = 1.2, Fill = accent, Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
+                if (Theme.Motion) r.BeginAnimation(HeightProperty, new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) });
+                wave.Children.Add(r);
+            }
+            return wave;
         }
 
         // ---------------- Durum kapsulu: CPU sicakligi, CPU, RAM ----------------
@@ -210,20 +269,23 @@ namespace FloatingDock
         void UpdateStatus()
         {
             var parts = StatusParts();
-            var sig = string.Join("|", parts);
+            bool playing = Settings.Current.TopSmart && cur?.Playing == true;
+            var sig = string.Join("|", parts) + playing;
             if (sig != statusText)
             {
                 statusText = sig;
                 statusRow.Children.Clear();
+                bool first = true;
+                if (playing && parts.Count > 0) statusRow.Children.Add(Wave());
                 foreach (var (label, value, hot) in parts)
                 {
-                    var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(statusRow.Children.Count == 0 ? 0 : label == "" ? 9 : 16, 0, 0, 0) };
+                    var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(first ? 0 : label == "" ? 9 : 16, 0, 0, 0) };
                     if (label != "") { var lb = Text(12, Dim); lb.Text = label; lb.Margin = new Thickness(0, 0, 6, 0); sp.Children.Add(lb); }
                     var v = Text(13, hot ? new SolidColorBrush(Hot) : Brushes.White);
                     v.Text = value; v.FontWeight = Theme.Bold;
                     System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
                     sp.Children.Add(v);
-                    statusRow.Children.Add(sp);
+                    statusRow.Children.Add(sp); first = false;
                 }
             }
             void Set(Meter m, double? v, string text, double max, bool hot)
@@ -634,10 +696,11 @@ namespace FloatingDock
             // oncelik: bildirim > ses/parlaklik > pil > zamanlayici > medya
             string s;
             var now = DateTime.Now;
-            if (fullscreen) s = "none";
+            if (fullscreen || GameMode.Active) s = "none";
             else if (note != null) s = "notif";
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
+            else if (Settings.Current.TopSmart && PhoneSync.Transfer != null) s = "transfer";
             else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : "timer";
             else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";
@@ -674,6 +737,7 @@ namespace FloatingDock
             else if (s == "expanded") { w = 430; h = 140; r = 20; }
             else if (s == "notif") { w = 430; h = 86; r = 18; }
             else if (s == "osd" || s == "battery") { w = 300; h = 44; r = 22; }
+            else if (s == "transfer") { w = 340; h = 58; r = 18; }
             else if (s == "timer") { w = 250; h = 40; r = 20; }
             else if (s == "timerx") { w = 380; h = 112; r = 18; }
 
@@ -780,6 +844,7 @@ namespace FloatingDock
                 eProgress.Visibility = m.Duration.TotalSeconds > 1 ? Visibility.Visible : Visibility.Collapsed;
             }
             UpdateProgress();
+            UpdateStatus();
             ApplyState();
         }
 
@@ -915,7 +980,7 @@ namespace FloatingDock
             AddToHistory(n);
             // "Windows balonlarini gizle" acikken yeni gelen uygulamanin balonunu da kapat
             if (!string.IsNullOrEmpty(n.AppId)) Banners.Track(n.AppId);
-            if (Settings.Current.DoNotDisturb) return;
+            if (Settings.Current.DoNotDisturb || GameMode.Active) return;
             // Telefon Baglantisi (Phone Link) bildirimleri: Kisisellestirme Merkezi > Telefon Baglantisi
             if (!Settings.Current.PhoneIsland && PhoneLink.IsPhoneApp(n.AppId)) return;
             queue.Enqueue(n);

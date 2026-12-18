@@ -29,8 +29,10 @@ namespace FloatingDock
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
             ("telefon", "", "Telefon", "FloatingDock telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
+            ("alan", "\uE821", "Çalışma Alanları", "Tek tıkla birlikte açılan uygulamalar ve duvar kâğıdı"),
+            ("oyun", "\uE7FC", "Oyun Modu", "Tam ekran oyunda rahatsız etme, köşede sıcaklık"),
             ("kilit", "\uE72E", "Güvenlik Kilidi", "PIN ile kilitle, dokunulunca alarm çalsın"),
-            ("bilesen", "", "Masaüstü Widget'ları", "Hava durumu, müzik ve Bugün kartları"),
+            ("bilesen", "", "Masaüstü Kartları", "Hava durumu, müzik ve Bugün kartları"),
         };
 
         static PersonalizationCenter instance;
@@ -110,9 +112,9 @@ namespace FloatingDock
             logoTile.Children.Add(WinterLogo.Create(22, Theme.Brush(Theme.OnAccent)));
             brand.Children.Add(logoTile);
             var bt = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var big = Flyout.Text("WINTER PERSONALIZATION CENTER", 15, Theme.TextPrimary, Theme.Heavy);
+            var big = Flyout.Text("Winter Kişiselleştirme Merkezi", 15, Theme.TextPrimary, Theme.Heavy);
             bt.Children.Add(big);
-            bt.Children.Add(Flyout.Text("Winter Floating Dock · Kişiselleştirme Merkezi", Theme.Caption, Theme.TextTertiary, Theme.Bold));
+            bt.Children.Add(Flyout.Text("FloatingDock ayarları", Theme.Caption, Theme.TextTertiary, Theme.Bold));
             brand.Children.Add(bt);
             title.Children.Add(brand);
             var winBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -240,6 +242,8 @@ namespace FloatingDock
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
                 case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki kapsülde görünür."; break;
+                case "alan": BuildAreas(); preview.Mode = "start"; previewCaption.Text = "Çalışma alanların Başlat menüsünde ve dock'un sağ tık menüsünde durur."; break;
+                case "oyun": BuildGame(); preview.Mode = "desktop"; previewCaption.Text = "Oyun başlayınca dock ve üst kapsül ekrandan çekilir."; break;
                 case "kilit": BuildLock(); preview.Mode = "dock"; previewCaption.Text = "Kilit düğmesi dock'ta, Wi-Fi simgesinin yanında durur."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
@@ -381,8 +385,12 @@ namespace FloatingDock
             Row("İkon arkası", "Sade: yalnız ikon", Seg(new[] { "Sade", "Renkli", "Düz" }, new[] { "none", "pastel", "white" }, S.DockTiles, v => S.DockTiles = v));
             Group("Bölümler");
             Row("Çalan müzik", "Kapak, şarkı adı ve duraklat düğmesi. Kapalıyken müzik üst kapsülde görünür", Tog("Çalan müzik", S.DockMedia, v => S.DockMedia = v));
+            Row("Şarkının rengi", "Müzik bölümü çalan şarkının kapağından renk alır", Tog("Şarkının rengi", S.DockMediaColor, v => S.DockMediaColor = v));
             Row("Wi-Fi ve ses", "Hızlı ayarları açar", Tog("Wi-Fi ve ses", S.DockStatus, v => S.DockStatus = v));
             Row("Saat ve tarih", "Takvimi ve bildirimleri açar", Tog("Saat ve tarih", S.DockClock, v => S.DockClock = v));
+            Group("Pano geçmişi", "Son kopyaladıkların yalnız bellekte durur, FloatingDock kapanınca silinir. Parola yöneticilerinin gizli işaretlediği kopyalar alınmaz");
+            Row("Pano geçmişi", "Son 30 yazı ve 6 resim", Tog("Pano geçmişi", S.ClipHistory, v => { S.ClipHistory = v; if (!v) FloatingDock.ClipHistory.Wipe(); }));
+            Row("Dock'ta pano düğmesi", null, Tog("Dock'ta pano düğmesi", S.DockClips, v => S.DockClips = v));
             Group("Davranış");
             Row("İkonları büyüt", "Fare üzerindeyken ikonlar ve komşuları büyür", Tog("İkonları büyüt", S.Magnify, v => S.Magnify = v));
             Slider("Büyütme miktarı", null, 0.1, 0.6, S.MagnifyAmount, x => "%" + Math.Round(x * 100), x => S.MagnifyAmount = Math.Round(x, 2));
@@ -454,8 +462,82 @@ namespace FloatingDock
                 t.Tick += (s, e) => { t.Stop(); playing = false; if (!SecurityLock.Active) SecurityLock.Siren.Stop(); };
                 t.Start();
             }));
+            Group("Fotoğraf");
+            var camInfo = T("", Theme.Caption, Theme.TextSecondary); camInfo.TextWrapping = TextWrapping.Wrap; camInfo.Margin = new Thickness(6, 4, 0, 4);
+            Row("Dokunanın fotoğrafını çek", "Alarm çalınca kamera en çok 3 kare çeker. Kilit ekranında bu yazar. Fotoğraflar yalnız bu bilgisayarda, Resimler\\FloatingDock Kilit klasöründe durur", Tog("Dokunanın fotoğrafını çek", S.LockPhoto, v => S.LockPhoto = v));
+            pane.Children.Add(Buttons(Flyout.SecondaryButton("Kamerayı dene", async () => { camInfo.Text = "Kamera açılıyor…"; var (n, err) = await LockCamera.Shoot(1, () => false); camInfo.Text = n > 0 ? "Çalışıyor, 1 fotoğraf kaydedildi." : err ?? "Kamera şu an kullanılıyor."; }),
+                Flyout.SecondaryButton("Fotoğraf klasörü", LockCamera.OpenFolder)));
+            pane.Children.Add(camInfo);
+            Group("Dock");
             Row("Dock'ta kilit düğmesi", null, Tog("Dock'ta kilit düğmesi", S.LockButton, v => S.LockButton = v));
             Note("Kulaklık takılıysa siren kulaklıktan çalar. Bu kilit caydırıcı bir alarmdır: Ctrl+Alt+Del engellenemez, önemli dosyaların için Windows'un kendi kilidini (Win+L) de kullan. PIN'i unutursan Ctrl+Alt+Del ile oturumu kapatıp yeniden açman yeterli.");
+        }
+
+        // ================= Oyun modu =================
+        void BuildGame()
+        {
+            Row("Oyun modu", "Tam ekran oyun açılınca dock, üst kapsül ve bildirimler çekilir. Gelenler takvim panelinde birikir, oyun bitince haber verir", Tog("Oyun modu", S.GameMode, v => S.GameMode = v));
+            Row("Köşede sıcaklık", "Sağ üstte küçük CPU ve GPU yazısı. Tıklamaları engellemez", Tog("Köşede sıcaklık", S.GameOverlay, v => S.GameOverlay = v));
+            Note("Steam, Epic, Xbox, Riot, GOG, EA, Ubisoft, Battle.net, Roblox ve Minecraft oyunları ile tam ekran Direct3D oyunları kendiliğinden tanınır. Tarayıcıdaki tam ekran video oyun sayılmaz.");
+            Note("Köşedeki yazı “çerçevesiz pencere” modundaki oyunlarda görünür. Bazı oyunlar özel tam ekranda üstüne hiçbir pencere çizdirmez; orada görünmez, gerisi yine çalışır. Oyunun dosyalarına ya da belleğine dokunulmaz.");
+        }
+
+        // ================= Calisma alanlari =================
+        Workspace editing;
+
+        void BuildAreas()
+        {
+            if (editing != null && !S.Workspaces.Contains(editing)) editing = null;
+            if (editing != null) { BuildArea(editing); return; }
+            foreach (var w in S.Workspaces)
+            {
+                var k = w;
+                var bs = new StackPanel { Orientation = Orientation.Horizontal };
+                var ed = Flyout.SecondaryButton("Düzenle", () => { editing = k; Select("alan"); }); ed.Margin = new Thickness(0, 0, 8, 0); bs.Children.Add(ed);
+                bs.Children.Add(Flyout.PrimaryButton("Aç", () => _ = Workspaces.Open(k)));
+                Row(w.Name, w.Apps.Count == 0 ? "Henüz uygulama yok" : string.Join(", ", w.Apps.Take(4).Select(Workspaces.AppName)) + (w.Apps.Count > 4 ? " ve " + (w.Apps.Count - 4) + " tane daha" : ""), bs);
+            }
+            if (S.Workspaces.Count == 0) Note("Okul, oyun ya da kod için birlikte kullandığın uygulamaları bir kez seç; sonra hepsi tek tıkla açılsın.");
+            Group("Yeni çalışma alanı");
+            void New(string name, string glyph) { var w = new Workspace { Name = name, Glyph = glyph }; S.Workspaces.Add(w); S.Save(); editing = w; Select("alan"); }
+            var btns = Workspaces.Templates.Where(t => !S.Workspaces.Any(w => w.Name == t.name)).Select(t => (UIElement)Flyout.SecondaryButton(t.name, () => New(t.name, t.glyph))).ToList();
+            btns.Add(Flyout.SecondaryButton("Boş alan", () => New("Yeni alan", "\uE821")));
+            pane.Children.Add(Buttons(btns.ToArray()));
+        }
+
+        void BuildArea(Workspace w)
+        {
+            var name = new TextBox { Text = w.Name, MaxLength = 24, Width = 220, Height = 36, FontSize = 15, Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center, Background = Theme.Brush(Theme.Field), Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), BorderBrush = Theme.Ink(Theme.StrokeDefault) };
+            System.Windows.Automation.AutomationProperties.SetName(name, "Çalışma alanının adı");
+            name.TextChanged += (s, e) => { if (name.Text.Trim().Length == 0) return; w.Name = name.Text.Trim(); Changed(); };
+            pane.Children.Add(Buttons(Flyout.SecondaryButton("‹ Tüm alanlar", () => { editing = null; Select("alan"); })));
+            Row("Adı", null, name);
+            Group("Uygulamalar");
+            foreach (var a in w.Apps.ToList())
+            {
+                var k = a;
+                Row(Workspaces.AppName(a), a.StartsWith("app:", StringComparison.Ordinal) ? null : a, Flyout.IconButton("\uE711", "Çıkar", () => { w.Apps.Remove(k); S.Save(); Select("alan"); }, 32, 12));
+            }
+            if (w.Apps.Count == 0) Note("Uygulamaları aç ve “Şu an açık olanları ekle”ye bas ya da tek tek seç.");
+            void Put(IEnumerable<string> l) { foreach (var x in l) if (!w.Apps.Contains(x, StringComparer.OrdinalIgnoreCase)) w.Apps.Add(x); S.Save(); Select("alan"); }
+            pane.Children.Add(Buttons(
+                Flyout.PrimaryButton("Şu an açık olanları ekle", () => Put(Workspaces.Running())),
+                Flyout.SecondaryButton("Uygulama ya da dosya seç…", () =>
+                {
+                    var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Birlikte açılacaklar", DereferenceLinks = false, Filter = "Uygulamalar ve kısayollar|*.exe;*.lnk;*.url|Tüm dosyalar|*.*", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms) };
+                    if (d.ShowDialog(this) == true) Put(d.FileNames);
+                })));
+            Group("Geçince");
+            var papers = new List<string> { "" }; papers.AddRange(Wallpapers.All());
+            var cb = Flyout.SecondaryButton(string.IsNullOrEmpty(w.Wallpaper) ? "Değişmesin" : Wallpapers.NameOf(w.Wallpaper), null);
+            var cm = new ContextMenu { PlacementTarget = cb, Placement = PlacementMode.Bottom };
+            foreach (var p in papers) { var k = p; var it = new MenuItem { Header = p.Length == 0 ? "Değişmesin" : Wallpapers.NameOf(p), IsCheckable = true, IsChecked = p == (w.Wallpaper ?? "") }; it.Click += (s, e) => { w.Wallpaper = k; S.Save(); Select("alan"); }; cm.Items.Add(it); }
+            cb.MouseLeftButtonUp += (s, e) => cm.IsOpen = true;
+            cb.KeyDown += (s, e) => { if (e.Key == Key.Enter || e.Key == Key.Space) cm.IsOpen = true; };
+            Row("Duvar kâğıdı", null, cb);
+            Row("Bildirimleri sustur", "Rahatsız etme açılır, başka bir alana geçince kapanır", Tog("Bildirimleri sustur", w.Quiet, v => w.Quiet = v));
+            pane.Children.Add(Buttons(Flyout.PrimaryButton("Dene", () => { S.Save(); _ = Workspaces.Open(w); }),
+                Flyout.SecondaryButton("Bu alanı sil", () => { S.Workspaces.Remove(w); S.Save(); editing = null; Select("alan"); })));
         }
 
         // ================= Ust kapsul =================
@@ -471,6 +553,7 @@ namespace FloatingDock
             Row("Saat", null, Tog("Saat", S.TopClock, v => S.TopClock = v));
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Davranış");
+            Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
             Row("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye ince bir çizgiye iner", Tog("Tam boy pencerede küçül", S.TopShrink, v => S.TopShrink = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
         }

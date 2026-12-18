@@ -18,7 +18,7 @@ namespace FloatingDock
 
         public static ImageSource Cached(string path) => cache.TryGetValue(path, out var i) ? i : null;
 
-        public static Task<ImageSource> GetAsync(string path, int size = 48)
+        public static Task<ImageSource> GetAsync(string path, int size = 96)
         {
             if (cache.TryGetValue(path, out var c)) return Task.FromResult(c);
             var tcs = new TaskCompletionSource<ImageSource>(TaskCreationOptions.RunContinuationsAsynchronously);

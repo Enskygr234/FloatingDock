@@ -72,7 +72,7 @@ namespace FloatingDock
         public static void Lock()
         {
             if (Active || !HasPin) return;
-            typed = ""; touched = alarm = blocked = false; touches = tries = 0;
+            typed = ""; touched = alarm = blocked = false; touches = tries = 0; photos = 0; session++;
             armedAt = DateTime.Now.AddSeconds(ArmSeconds);
             if (!Hook()) { Program.Log(new Exception("Güvenlik kilidi: klavye/fare izlenemedi")); Unhook(); return; }
             Active = true;
@@ -97,6 +97,7 @@ namespace FloatingDock
                     AppName = "Güvenlik kilidi", Time = DateTime.Now,
                     Info = new NotificationInfo { AppName = "Güvenlik kilidi", Glyph = "\uE72E", Title = "Kilitliyken dokunuldu: " + touches + " kez", Body = "İlk dokunuş " + touchedAt.ToString("HH:mm") }
                 });
+            if (photos > 0) Notify(photos);
             Unlocked?.Invoke();
         }
 
@@ -105,7 +106,7 @@ namespace FloatingDock
             var now = DateTime.Now;
             if (now < armedAt) GetCursorPos(out anchor);
             if (blocked && now >= waitUntil) { blocked = false; tries = 0; }
-            if (touched && !alarm && now >= alarmAt) { alarm = true; alarmAt = now; Siren.Start(); }
+            if (touched && !alarm && now >= alarmAt) { alarm = true; alarmAt = now; Siren.Start(); Photo(); }
             else if (alarm)
             {
                 Siren.KeepLoud();
@@ -116,13 +117,27 @@ namespace FloatingDock
             Render();
         }
 
+        static int photos, session;
+
+        /// <summary>Alarm calinca (ayar aciksa) birkac kare cek; kilit acilinca birakir.</summary>
+        static async void Photo()
+        {
+            if (!Settings.Current.LockPhoto) return;
+            int me = session;
+            var (n, _) = await LockCamera.Shoot(3, () => !Active || session != me);
+            if (n == 0) return;
+            if (Active && session == me) photos += n; else Notify(n); // PIN fotograf kaydedilirken girildi
+        }
+
+        static void Notify(int n) => Hub.Toast(n + " fotoğraf çekildi", "Kilitliyken dokunan kişi. Klasörü açmak için tıkla", LockCamera.OpenFolder, "\uE722");
+
         static void Touch()
         {
             if (!Active || touched || DateTime.Now < armedAt) return;
             touched = true;
             if (touches++ == 0) touchedAt = DateTime.Now;
             alarmAt = DateTime.Now.AddSeconds(Math.Clamp(Settings.Current.LockDelay, 0, 30));
-            if (Settings.Current.LockDelay <= 0) { alarm = true; Siren.Start(); }
+            if (Settings.Current.LockDelay <= 0) { alarm = true; Siren.Start(); Photo(); }
             Render();
         }
 
@@ -151,7 +166,7 @@ namespace FloatingDock
                 : now < armedAt ? "Kilitleniyor, elini çek: " + Math.Ceiling((armedAt - now).TotalSeconds)
                 : alarm ? "Alarm çalıyor. Susturmak için PIN gir"
                 : touched ? "PIN gir: alarma " + Math.Max(0, Math.Ceiling((alarmAt - now).TotalSeconds)) + " sn"
-                : tries > 0 ? "PIN yanlış" : "Klavyeye ya da fareye dokunma";
+                : tries > 0 ? "PIN yanlış" : Settings.Current.LockPhoto ? "Dokunma: alarm çalar ve fotoğrafın çekilir" : "Klavyeye ya da fareye dokunma";
             foreach (var w in windows) w.Show(msg, typed.Length, alarm);
         }
 

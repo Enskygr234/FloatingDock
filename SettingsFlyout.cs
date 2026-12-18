@@ -32,7 +32,7 @@ namespace FloatingDock
             root.Children.Add(head);
 
             // ---- v1.6: Winter Kisisellestirme Merkezi ----
-            root.Children.Add(Group("WINTER PERSONALIZATION CENTER"));
+            root.Children.Add(Group("Winter Kişiselleştirme Merkezi"));
             var wpcOpen = PrimaryButton("Kişiselleştirme Merkezini aç", () => { HideFlyout(); PersonalizationCenter.Open("dock"); });
             wpcOpen.HorizontalAlignment = HorizontalAlignment.Left;
             wpcOpen.Margin = new Thickness(2, 0, 0, 4);

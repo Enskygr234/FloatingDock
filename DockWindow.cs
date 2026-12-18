@@ -100,7 +100,7 @@ namespace FloatingDock
         static string VisualSig()
         {
             var s = Settings.Current;
-            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, PhoneSync.Paired);
+            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired);
         }
 
         /// <summary>Gorunum ayari degisti: kapsulu yeniden kur (yeniden baslatma gerekmez).</summary>
@@ -164,7 +164,7 @@ namespace FloatingDock
                 line?.Close();
                 widgets?.Close();
                 if (!main) return;
-                phoneFly.Close(); control.Close(); calendar.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
+                phoneFly.Close(); clipFly.Close(); control.Close(); calendar.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
             };
             if (main)
             {
@@ -240,7 +240,7 @@ namespace FloatingDock
             row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
-            mediaPart = null; unreadBadge = null; volGlyph = null; phoneText = null;
+            mediaPart = null; mediaTint = null; unreadBadge = null; volGlyph = null; phoneText = null;
             timeText = new TextBlock(); dateText = new TextBlock();
             if (Settings.Current.DockMedia) row.Children.Add(mediaPart = BuildMedia());
             if (Settings.Current.DockStatus || Settings.Current.DockClock) row.Children.Add(BuildStatus());
@@ -297,8 +297,10 @@ namespace FloatingDock
             tx.Children.Add(mediaTitle); tx.Children.Add(mediaArtist);
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             sp.Children.Add(mediaArt); sp.Children.Add(tx);
+            mediaTint = new Border { CornerRadius = new CornerRadius(TileRadius), IsHitTestVisible = false };
             Grid open = null;
             open = Zone(sp, "Oynatıcıyı aç", () => Toggle(playerFly, open), 6);
+            open.Children.Insert(0, mediaTint);
             part.Children.Add(open);
             mediaPlay = Glyph("\uE769", 16);
             part.Children.Add(Zone(new Grid { Width = 28, Children = { mediaPlay } }, "Duraklat / oynat", () => Hub.Media.PlayPause(), 6));
@@ -306,6 +308,20 @@ namespace FloatingDock
         }
 
         byte[] shownArt;
+        Border mediaTint;
+
+        /// <summary>Calan sarkinin kapagindan gelen renk: muzik bolumune hafif dolgu ve duraklat simgesi.</summary>
+        void TintMedia(Color? c)
+        {
+            if (mediaTint == null) return;
+            if (c == null || !Settings.Current.DockMediaColor) { mediaTint.Background = null; mediaPlay.Foreground = Theme.Fg(); return; }
+            var k = c.Value;
+            byte a = Theme.Dark ? (byte)72 : (byte)96;
+            mediaTint.Background = new LinearGradientBrush(Color.FromArgb(a, k.R, k.G, k.B), Color.FromArgb((byte)(a / 4), k.R, k.G, k.B), 0);
+            // acik temada parlak renk okunmaz: simge koyu kalsin
+            mediaPlay.Foreground = Theme.Dark ? new SolidColorBrush(k) : Theme.Fg();
+            if (Theme.Motion) mediaTint.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Theme.D(Theme.Slow)));
+        }
 
         void ShowMedia()
         {
@@ -322,8 +338,8 @@ namespace FloatingDock
                 {
                     shownArt = m.Art;
                     var img = IslandWindow.Decode(m.Art, 96);
-                    if (img != null) { mediaArt.Child = null; mediaArt.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill }; }
-                    else { mediaArt.Background = Theme.Ink(Theme.SurfaceHover); mediaArt.Child = Glyph("\uE8D6", 15); }
+                    if (img != null) { mediaArt.Child = null; mediaArt.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill }; TintMedia(IslandWindow.Dominant(m.Art)); }
+                    else { mediaArt.Background = Theme.Ink(Theme.SurfaceHover); mediaArt.Child = Glyph("\uE8D6", 15); TintMedia(null); }
                 }
             }
             mediaPart.Visibility = vis;
@@ -341,6 +357,12 @@ namespace FloatingDock
                     Grid tray = null;
                     tray = Zone(Glyph("\uE70E", 11), "Arka plan uygulamaları", () => Toggle(trayFly, tray), 9);
                     part.Children.Add(tray);
+                }
+                if (s.DockClips && s.ClipHistory)
+                {
+                    Grid clips = null;
+                    clips = Zone(Glyph("\uE77F", 16), "Pano geçmişi", () => Toggle(clipFly, clips), 9);
+                    part.Children.Add(clips);
                 }
                 if (s.DockPhone && PhoneSync.Paired)
                 {
@@ -412,10 +434,11 @@ namespace FloatingDock
         static readonly WeatherFlyout weatherFly = new WeatherFlyout();
         static readonly PlayerFlyout playerFly = new PlayerFlyout();
         static readonly PhoneFlyout phoneFly = new PhoneFlyout();
+        static readonly ClipFlyout clipFly = new ClipFlyout();
         static DockWindow activeDock;
         static WinKeyHook winKey;
         /// <summary>Bu dock'un ekraninda acik bir panel ya da bu dock'un menusu var mi?</summary>
-        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
+        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
         bool itemMenuOpen;
 
         public void Toggle(Flyout f, FrameworkElement anchor)
@@ -423,7 +446,7 @@ namespace FloatingDock
             preview.HidePreview();
             // ayni panel baska ekranda aciksa kapatma, bu ekrana tasi
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             if (dockHidden) SlideTo(false);
             // Baslat menusu ekranin ortasinda, digerleri kendi dugmesinin ustunde acilir
@@ -438,13 +461,13 @@ namespace FloatingDock
             Flyout f = what switch
             {
                 "start" => start, "weather" => weatherFly, "tray" => trayFly, "qs" => control,
-                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "settings" => settingsFly, _ => null
+                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "settings" => settingsFly, _ => null
             };
             if (f == null) return;
             if (f is StartMenu || !below) { Toggle(f, anchor); return; }
             preview.HidePreview();
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             double x = anchor == null || PresentationSource.FromVisual(anchor) == null ? screen.CenterX : anchor.PointToScreen(new Point(anchor.ActualWidth / 2, 0)).X;
             f.ShowBelow(screen, x, screen.Bounds.top + 46 * scale);
@@ -497,6 +520,16 @@ namespace FloatingDock
             Add("Winter Kişiselleştirme Merkezi…", () => PersonalizationCenter.Open("dock"));
             Add("Güvenlik kilidi", SecurityLock.LockOrSetup);
             Add("Telefon…", () => Toggle(phoneFly, null));
+            var ws = new MenuItem { Header = "Çalışma alanları" };
+            m.Opened += (s, e) =>
+            {
+                ws.Items.Clear();
+                foreach (var w in Settings.Current.Workspaces) { var it = new MenuItem { Header = w.Name }; var k = w; it.Click += (a, b) => _ = Workspaces.Open(k); ws.Items.Add(it); }
+                if (ws.Items.Count > 0) ws.Items.Add(new Separator());
+                var ed = new MenuItem { Header = "Düzenle…" }; ed.Click += (a, b) => PersonalizationCenter.Open("alan"); ws.Items.Add(ed);
+            };
+            ws.Items.Add(new MenuItem { Header = "Düzenle…" });
+            m.Items.Add(ws);
             m.Items.Add(new Separator());
             Add("Görev Yöneticisi", () => Launch("taskmgr.exe"));
             Add("Dosya Gezgini", () => Launch("explorer.exe"));
@@ -941,6 +974,9 @@ namespace FloatingDock
             sharedAt = DateTime.Now;
             return sharedWins;
         }
+
+        /// <summary>Acik uygulamalarin exe yollari.</summary>
+        public static List<string> OpenExes() => SharedAppWindows(true).Select(w => w.exe).Where(e => !string.IsNullOrEmpty(e)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         static List<(IntPtr h, string exe, string title)> EnumAppWindows()
         {

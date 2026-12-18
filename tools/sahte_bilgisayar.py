@@ -61,7 +61,7 @@ try:
     # ters baglanti: bilgisayar disaridan baglanti kabul etmiyor (guvenlik duvari)
     srv.close(); c.s.close(); time.sleep(6); shot("araniyor")
     subprocess.run(["adb", "forward", "tcp:47831", "tcp:47830"], check=True, capture_output=True)
-    r = sh("echo -n 'FDOCK2?%s:47820' | nc -u -w 3 127.0.0.1 47818" % ID); say(r == "FDOCK2!%s:47830" % ID, "telefon bilgisayarin aramasina cevap verdi: %r" % r)
+    r = sh("(echo -n 'FDOCK2?%s:47820'; sleep 2) | timeout 4 nc -u 127.0.0.1 47818" % ID); say(r == "FDOCK2!%s:47830" % ID, "telefon bilgisayarin aramasina cevap verdi: %r" % r)
     c = Conn(socket.create_connection(("127.0.0.1", 47831), 10)); say(c.wait(lambda m: m["t"] == "status") is not None, "ters baglanti: bilgisayar telefona baglandi, bilgi akiyor")
 except Exception as e: say(False, repr(e)); shot("hata")
 print("TEST SONUC:", "hepsi gecti" if not bad else "%d hata" % bad)

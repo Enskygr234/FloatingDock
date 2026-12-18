@@ -481,6 +481,7 @@ namespace FloatingDock
                 pinGrid.Children.Add(Tile(a));
             // satir sayisini sabit tut (3 satir) ki arayuz zıplamasın
             while (pinGrid.Children.Count % pinGrid.Columns != 0) pinGrid.Children.Add(new Border { Height = 92 }); // son satiri tamamla
+            Relayout(); // son dosyalar icin kalan yer degismis olabilir
         }
 
         UIElement Tile(StartApp a)

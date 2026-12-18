@@ -46,6 +46,12 @@
 - Beş yanlış denemeden sonra 30 saniye bekletir; açınca kaç kez dokunulduğunu bildirir
 - Bu bir **caydırıcı alarmdır**, Windows oturum kilidinin yerine geçmez: Ctrl+Alt+Del engellenemez. Önemli dosyalar için Win+L de kullan
 
+### Pano geçmişi, oyun modu, çalışma alanları
+- **Pano geçmişi:** son 30 yazı ve 6 resim dock'taki pano düğmesinde; tıklayınca yazdığın yere yapışır. Yalnız bellekte durur, parola yöneticilerinin gizli işaretlediği kopyalar alınmaz
+- **Oyun modu:** tam ekran oyunda dock, kapsül ve bildirimler çekilir; istersen köşede CPU / GPU sıcaklığı kalır
+- **Çalışma alanları:** birlikte kullandığın uygulamalar ve duvar kâğıdı tek tıkla (Başlat, dock'a sağ tık ya da `FloatingDock.exe --workspace "Okul"`)
+- **Kilide fotoğraf:** varsayılan kapalı; açarsan alarm çalınca en çok 3 kare çeker, `Resimler\FloatingDock Kilit` klasöründe kalır
+
 ### Görünüm
 - Varsayılan **Grafit** paleti: düz, mat yüzeyler ve tek buz mavisi vurgu. Açık / koyu tema ya da Windows'u takip et
 - Nane & deniz, Lavanta ve Sıcak kum paletleri, yedi vurgu rengi ve Windows vurgu rengi
@@ -69,7 +75,7 @@ Dock'un solundaki Winter logosuna ya da klavyedeki **Windows tuşuna** basınca 
 ### Winter Kişiselleştirme Merkezi
 <img src="docs/ayarlar.png" width="700" alt="Dock ayarları ve canlı önizleme">
 
-Dock'a sağ tık → **Winter Kişiselleştirme Merkezi…** ya da Ayarlar → **WINTER PERSONALIZATION CENTER**. Solda kategoriler, ortada ayarlar, sağda **canlı önizleme** ve dock'un yakın planı. Dock ve üst kapsül ayarlarının çoğu gerçek dock'ta da hemen görünür.
+Dock'a sağ tık → **Winter Kişiselleştirme Merkezi…** ya da Ayarlar → **Kişiselleştirme Merkezini aç**. Solda kategoriler, ortada ayarlar, sağda **canlı önizleme** ve dock'un yakın planı. Dock ve üst kapsül ayarlarının çoğu gerçek dock'ta da hemen görünür.
 
 - **Dock Ayarları:** boyut, köşe yuvarlaklığı, opaklık, ikon arkası, bölümler (müzik, Wi-Fi ve ses, saat), büyütme, otomatik gizleme, çizgi, rozetler, sistem tepsisi, ekranlar
 - **Üst Kapsül:** nelerin görüneceği, sıcaklık uyarı sınırı, yatay konum, tam boy pencerede küçülme

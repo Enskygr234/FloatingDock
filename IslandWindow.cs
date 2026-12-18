@@ -82,7 +82,7 @@ namespace FloatingDock
             SourceInitialized += (s, e) => { hwnd = new WindowInteropHelper(this).Handle; Glass.NoActivate(hwnd); };
             Loaded += async (s, e) =>
             {
-                media.Changed += m => Dispatcher.BeginInvoke(new Action(() => OnMedia(m)));
+                Hub.MediaChanged += m => Dispatcher.BeginInvoke(new Action(() => OnMedia(m)));
                 if (!Program.Demo) try { await media.StartAsync(); } catch { }
                 StartNotificationPolling();
             };

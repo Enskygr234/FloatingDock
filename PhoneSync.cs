@@ -126,14 +126,17 @@ namespace FloatingDock
                 {
                     if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     var d = (ni.Description + ni.Name).ToLowerInvariant();
-                    // Windows mobil etkin nokta da "virtual" gorunur ama telefon ona bagli olabilir
-                    if (!d.Contains("wi-fi direct") && d.Contains("virtual") || d.Contains("vmware") || d.Contains("hyper-v") || d.Contains("vpn") || d.Contains("tap")) continue;
+                    // modeme cikan (ag gecidi olan) baglanti, adi "Hyper-V / Virtual" olsa da asil agdir (kablolu kart sanal anahtara bagliysa boyle gorunur);
+                    // gecidi olmayan sanal kartlar telefona ulasamaz. Windows etkin noktasi ("Wi-Fi Direct") istisna.
+                    bool gate = ni.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any));
+                    bool vpn = d.Contains("vpn") || d.Contains("tap-") || d.Contains("wireguard") || d.Contains("tunnel") || ni.NetworkInterfaceType == NetworkInterfaceType.Ppp;
+                    if (vpn || !gate && !d.Contains("wi-fi direct") && (d.Contains("virtual") || d.Contains("vmware") || d.Contains("hyper-v"))) continue;
                     foreach (var a in ni.GetIPProperties().UnicastAddresses)
                     {
                         if (a.Address.AddressFamily != AddressFamily.InterNetwork) continue;
                         var s = a.Address.ToString();
                         if (s.StartsWith("169.254.")) continue;
-                        int rank = (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? 0 : 1) + (s.StartsWith("192.168.") || s.StartsWith("10.") || s.StartsWith("172.") ? 0 : 2);
+                        int rank = (gate ? 0 : 4) + (ni.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? 0 : 1) + (s.StartsWith("192.168.") || s.StartsWith("10.") || s.StartsWith("172.") ? 0 : 2);
                         l.Add((s, rank));
                     }
                 }

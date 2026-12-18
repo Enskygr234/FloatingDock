@@ -14,6 +14,10 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2.0"
+        // deneme APK'si ayri uygulama olarak, kurulu surumun yanina kurulur (imza cakismasi olmaz)
+        val deneme = System.getenv("FD_DENEME") == "1"
+        if (deneme) { applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme" }
+        manifestPlaceholders["appLabel"] = if (deneme) "FloatingDock Deneme" else "FloatingDock"
     }
 
     // Imza anahtari repoda DEGIL: GitHub Secrets'tan gelir (FD_KEYSTORE_B64, FD_KEYSTORE_PASSWORD).

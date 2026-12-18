@@ -46,6 +46,7 @@ jobs:
       - name: APK derle
         env:
           FD_KEYSTORE_PASSWORD: ${{ secrets.FD_KEYSTORE_PASSWORD }}
+          FD_DENEME: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Dosya adini duzelt

@@ -337,7 +337,7 @@ namespace FloatingDock
                 if (Settings.Current.PhoneName != name || Settings.Current.PhoneHost != host) { Settings.Current.PhoneName = name; Settings.Current.PhoneHost = host; Settings.Current.SaveQuiet(); }
                 LastError = null;
                 Fire();
-                SendMedia();
+                SendMedia(true); // yeni baglanan telefon ayni bilgiyi de alsin
                 tc.ReceiveTimeout = 45000; // telefon 15 sn'de bir "ping" atar
                 while (true)
                 {

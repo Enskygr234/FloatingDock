@@ -5,9 +5,11 @@ PKG = sys.argv[1]; CLS = "com.winterdeveloper.floatingdock"; KEY = os.urandom(32
 
 def say(ok, m):
     global bad; bad += not ok; print("TEST " + ("TAMAM " if ok else "HATA  ") + m, flush=True)
-def sh(*a): return subprocess.run(["adb", "shell", *a], capture_output=True, text=True).stdout.strip()
+def sh(*a, t=20):
+    try: return subprocess.run(["adb", "shell", *a], capture_output=True, text=True, timeout=t, stdin=subprocess.DEVNULL).stdout.strip()
+    except subprocess.TimeoutExpired: print("TEST uyari: adb komutu takildi:", " ".join(a)[:80], flush=True); return ""
 def shot(n):
-    with open("cikti/%s.png" % n, "wb") as f: f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    with open("cikti/%s.png" % n, "wb") as f: f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=30).stdout)
 
 class Conn:
     def __init__(s, sock):
@@ -39,7 +41,7 @@ srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 sh("pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("cmd", "notification", "allow_listener", "%s/%s.NotifListener" % (PKG, CLS))
 uri = "fdock://pair?v=1&h=10.0.2.2&p=47820&k=%s&id=%s&n=TEST-PC" % (base64.urlsafe_b64encode(KEY).decode().rstrip("="), ID)
-def pair(): return sh("am start -W -a android.intent.action.VIEW -d '%s' %s" % (uri, PKG))
+def pair(): return sh("am start -a android.intent.action.VIEW -d '%s' %s" % (uri, PKG))
 try:
     print("TEST", pair().replace("\n", " ")[:200])
     c = Conn(srv.accept()[0]); say(True, "telefon QR bilgisiyle baglandi: " + c.dev)

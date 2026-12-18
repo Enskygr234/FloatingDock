@@ -56,6 +56,16 @@ jobs:
           name: FloatingDock-apk
           path: android/FloatingDock.apk
 
+      # deneme APK'si: giris yapmadan, zip'siz indirilebilsin diye tek commit'lik ci-apk dalina
+      - name: Deneme APK'sini ci-apk dalina koy
+        if: github.ref != 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir "$RUNNER_TEMP/apk" && cp FloatingDock.apk "$RUNNER_TEMP/apk/" && cd "$RUNNER_TEMP/apk"
+          git init -q; git checkout -q -b ci-apk
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A; git commit -qm "Deneme APK $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-apk
+
       # telefondan giris yapmadan indirilebilsin: "on surum" olarak yayinla
       # (on surumler masaustu uygulamasinin guncelleme kontrolune gorunmez)
       - name: On surum olarak yayinla

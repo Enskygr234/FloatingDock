@@ -53,9 +53,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.journeyapps.barcodescanner.CaptureActivity
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 /**
  * "Bilgisayar" ekrani: eslesme (QR), baglanti durumu, bilgisayarin muzigi ve sesi, dosya / pano gonderme.
@@ -99,6 +99,9 @@ class LinkActivity : ComponentActivity() {
     }
 }
 
+/** QR okuyucu: dik ekran. */
+class ScanActivity : CaptureActivity()
+
 fun toast(a: android.content.Context, s: String) = Toast.makeText(a, s, Toast.LENGTH_SHORT).show()
 
 fun pairWith(a: Activity, uri: String) {
@@ -123,17 +126,18 @@ fun LinkScreen(onBack: () -> Unit) {
     val state by Link.state
     val media by Link.media
     val transfer by Link.transfer
+    val error by Link.lastError
     val paired = Link.paired(ctx)
     var notifs by remember { mutableStateOf(Link.sendNotifs) }
     var clip by remember { mutableStateOf(Link.syncClip) }
     var confirm by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { if (it.isNotEmpty()) Link.sendFiles(ctx, it) }
 
+    val scanner = rememberLauncherForActivityResult(ScanContract()) { r -> r.contents?.let { pairWith(act, it) } }
+
     fun scan() {
-        val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-        GmsBarcodeScanning.getClient(ctx, opts).startScan()
-            .addOnSuccessListener { b -> b.rawValue?.let { pairWith(act, it) } }
-            .addOnFailureListener { toast(ctx, L.t("Kamera açılamadı. QR'ı telefonun kamera uygulamasıyla da okutabilirsin.", "Couldn't open the scanner. You can also scan the code with your camera app.")) }
+        scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setCaptureActivity(ScanActivity::class.java)
+            .setBeepEnabled(false).setOrientationLocked(true).setPrompt(L.t("Bilgisayardaki kodu çerçeveye getir", "Point at the code on your PC")))
     }
 
     Box(Modifier.fillMaxSize().background(if (p.dark) Color(0xFF0F1114) else Color(0xFFF1F3F5))) {
@@ -148,8 +152,8 @@ fun LinkScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(18.dp)) {
                         Txt(L.t("Bilgisayarı bağla", "Connect your computer"), 18, p.text, FontWeight.SemiBold)
                         Spacer(Modifier.height(8.dp))
-                        Txt(L.t("1. Bilgisayarda dock'taki telefon simgesine tıkla (ya da Kişiselleştirme Merkezi → Telefon).\n2. Aşağıdaki düğmeye dokun ve ekrandaki kodu okut.\n\nİkisi de aynı Wi-Fi'da olmalı.",
-                            "1. On your PC, click the phone icon in the dock (or Personalization Center → Phone).\n2. Tap the button below and scan the code.\n\nBoth must be on the same Wi-Fi."), 14, p.text2, maxLines = 12)
+                        Txt(L.t("1. Bilgisayarda dock'taki telefon simgesine tıkla (ya da Kişiselleştirme Merkezi → Telefon).\n2. Aşağıdaki düğmeye dokun ve ekrandaki kodu okut.\n\nİkisi de aynı modeme bağlı olmalı. Bilgisayar kablolu olabilir.",
+                            "1. On your PC, click the phone icon in the dock (or Personalization Center → Phone).\n2. Tap the button below and scan the code.\n\nBoth must be on the same router. The PC can be wired."), 14, p.text2, maxLines = 12)
                         Spacer(Modifier.height(16.dp))
                         Btn(L.t("QR kodu okut", "Scan the QR code"), true) { scan() }
                     }
@@ -165,7 +169,11 @@ fun LinkScreen(onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Txt(Link.pcName.value.ifEmpty { L.t("Bilgisayar", "Computer") }, 17, p.text, FontWeight.SemiBold)
-                        Txt(when (state) { "on" -> L.t("Bağlı", "Connected"); "connecting" -> L.t("Aranıyor… Aynı Wi-Fi'da olmalı", "Searching… must be on the same Wi-Fi"); else -> L.t("Bağlı değil", "Not connected") }, 13, p.text3, maxLines = 2)
+                        Txt(when (state) { "on" -> L.t("Bağlı", "Connected"); "connecting" -> L.t("Aranıyor…", "Searching…"); else -> L.t("Bağlı değil", "Not connected") }, 13, p.text3, maxLines = 2)
+                        if (state != "on") {
+                            error?.let { Spacer(Modifier.height(6.dp)); Txt(it, 13, p.text2, maxLines = 5) }
+                            Link.localIp(ctx)?.let { Spacer(Modifier.height(4.dp)); Txt(L.t("Bu telefonun IP'si: ", "This phone's IP: ") + it, 13, p.text3) }
+                        }
                     }
                 }
             }

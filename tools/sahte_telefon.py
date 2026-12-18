@@ -13,8 +13,8 @@ def say(ok, msg):
     ok_all &= bool(ok); out.append(("TAMAM " if ok else "HATA  ") + msg); print(out[-1], flush=True)
 
 class Link:
-    def __init__(self, key=KEY):
-        self.s = socket.create_connection(("127.0.0.1", PORT), timeout=10); self.key = key; self.q = 0; self.rq = 0; self.sent = []
+    def __init__(self, key=KEY, sock=None):
+        self.s = sock or socket.create_connection(("127.0.0.1", PORT), timeout=10); self.key = key; self.q = 0; self.rq = 0; self.sent = []
     def send(self, m, key=None, raw=None):
         if raw is None:
             self.q += 1; m["q"] = self.q
@@ -106,5 +106,20 @@ say(gone, "tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi")
 L2 = Link(); w = L2.hello(); say(w is not None, "kopan bağlantı yeniden kuruldu")
 L2.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.sleep(1)
 open(sys.argv[2] + "_bagli.flag", "w").write("1"); time.sleep(10)
+
+# 11) ters baglanti: telefon hic baglanmaz, bilgisayar yayinla bulup kendisi baglanir (guvenlik duvari durumu)
+L2.s.close()
+try:
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); u.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); u.bind(("0.0.0.0", 47818)); u.settimeout(20)
+    t = socket.socket(); t.bind(("0.0.0.0", 0)); t.listen(1); t.settimeout(15)
+    while True:
+        d, who = u.recvfrom(200)
+        if d.startswith(b"FDOCK2?" + PCID.encode() + b":"): break
+    say(True, "bilgisayar telefonu ağda aradı")
+    u.sendto(b"FDOCK2!" + PCID.encode() + b":%d" % t.getsockname()[1], who)
+    c, _ = t.accept(); L3 = Link(sock=c); w = L3.hello()
+    say(w and w.get("t") == "welcome", "ters bağlantı: bilgisayar telefona kendisi bağlandı")
+    say(L3.wait("media") is not None, "ters bağlantıda bilgi akıyor")
+except Exception as e: say(False, "ters bağlantı: %r" % e)
 out.append("SONUC: " + ("hepsi geçti" if ok_all else "hata var"))
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out))

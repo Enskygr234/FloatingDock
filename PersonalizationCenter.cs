@@ -84,6 +84,9 @@ namespace FloatingDock
             Left = wa.Left + (wa.Width - Width) / 2;
             Top = wa.Top + (wa.Height - Height) / 2;
             saveTimer.Tick += (s, e) => { saveTimer.Stop(); S.Save(); };
+            bool phoneWas = PhoneSync.Connected;
+            Action phoneCh = () => Dispatcher.BeginInvoke(new Action(() => { if (PhoneSync.Connected == phoneWas) return; phoneWas = PhoneSync.Connected; if (preview.Mode == "phone") Select("telefon"); }));
+            PhoneSync.Changed += phoneCh; Closed += (s, e) => PhoneSync.Changed -= phoneCh;
             Closed += (s, e) => { if (saveTimer.IsEnabled) { saveTimer.Stop(); S.Save(); } instance = null; };
 
             const double pad = 18, R = 28;
@@ -1039,8 +1042,8 @@ namespace FloatingDock
         // ================= 6. Telefon =================
         void BuildPhone()
         {
-            Group("FloatingDock telefon uygulaması", "Android telefonla aynı Wi-Fi üzerinden: bildirimler, dosya ve pano, müzik ve ses kumandası, pil");
-            if (PhoneSync.Paired)
+            Group("FloatingDock telefon uygulaması", "Android telefonla ev ağı üzerinden: bildirimler, dosya ve pano, müzik ve ses kumandası, pil");
+            if (PhoneSync.Paired && !PhoneSync.Pending)
             {
                 Row(PhoneSync.PhoneName.Length > 0 ? PhoneSync.PhoneName : "Eşleşmiş telefon", PhoneSync.Connected ? "Bağlı" + (PhoneSync.Battery >= 0 ? " · Pil %" + PhoneSync.Battery : "") : "Şu an bağlı değil",
                     Flyout.SecondaryButton("Eşleşmeyi kaldır", () => { PhoneSync.Unpair(); Select("telefon"); }));
@@ -1048,13 +1051,13 @@ namespace FloatingDock
             }
             else
             {
-                PhoneSync.NewPairing();
+                if (!PhoneSync.Paired) PhoneSync.NewPairing(); // bekleyen kod varsa ayni kod kalir: okutulan kod gecersizlesmesin
                 var qr = PhoneSync.PairQr();
                 var sp = new Grid();
                 sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 sp.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 if (qr != null) sp.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(8), Child = new Image { Source = qr, Width = 170, Height = 170 } });
-                var how = T("1. Telefona FloatingDock uygulamasını kur.\n2. Bilgisayar ekranında Eşleştir'e dokun.\n3. Bu kodu okut.\n\nWindows bağlantıya izin isterse “İzin ver” de.", Theme.Body, Theme.TextSecondary);
+                var how = T("1. Telefona FloatingDock uygulamasını kur.\n2. Telefonda Bilgisayar uygulamasını aç, “QR kodu okut”a dokun.\n3. Bu kodu okut.\n\nİkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Body, Theme.TextSecondary);
                 how.TextWrapping = TextWrapping.Wrap; how.Margin = new Thickness(16, 0, 0, 0); how.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(how, 1); sp.Children.Add(how);
                 Block(null, null, sp);

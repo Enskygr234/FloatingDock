@@ -113,7 +113,7 @@ Winter Başlat menüsünün solundaki şeritte **Ana sayfa, Uygulamalar, Oyunlar
 
 ## Telefonu bağlama (Android)
 
-FloatingDock'un Android uygulaması telefonu aynı Wi-Fi üzerinden bilgisayara bağlar:
+FloatingDock'un Android uygulaması telefonu ev ağı üzerinden bilgisayara bağlar (ikisi aynı modemde olsun; bilgisayar kablolu olabilir):
 
 - Telefon **bildirimleri** üst kapsülde görünür
 - **Pano** iki yönlü eşitlenir: bir tarafta kopyalanan yazı diğerine geçer
@@ -121,7 +121,7 @@ FloatingDock'un Android uygulaması telefonu aynı Wi-Fi üzerinden bilgisayara 
 - Telefondan **uzaktan kumanda**: çal/duraklat, ileri/geri, ses düzeyi, bilgisayarı kilitle
 - Dock'ta telefonun **pil yüzdesi**
 
-Eşleştirme: Kişiselleştirme Merkezi → **Telefon**'daki QR kodunu telefondaki uygulamanın **Bilgisayar** ekranından okut. Windows güvenlik duvarı izin isterse **İzin ver** de (yalnız özel ağlar yeterli).
+Eşleştirme: Kişiselleştirme Merkezi → **Telefon**'daki QR kodunu telefondaki uygulamanın **Bilgisayar** ekranından okut. Güvenlik duvarı telefonu engellese bile bilgisayar telefonu kendisi bulup bağlanır.
 
 Bağlantı yalnız yerel ağda kurulur, internete veya bir sunucuya hiçbir şey gitmez. Her şey eşleştirmede QR ile paylaşılan anahtarla AES-256-GCM ile şifrelenir. Anahtar bilgisayarda Windows DPAPI ile korunarak saklanır.
 

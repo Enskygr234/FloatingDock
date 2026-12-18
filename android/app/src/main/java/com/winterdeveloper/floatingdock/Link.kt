@@ -69,6 +69,8 @@ object Link {
         sp(c).edit().putString("key", Base64.encodeToString(p.key, Base64.NO_WRAP)).putString("id", p.id)
             .putString("hosts", p.hosts.joinToString(",")).putInt("port", p.port).putString("name", p.name).apply()
         pcName.value = p.name
+        lastError.value = null
+        Prefs.version.intValue++
         LinkService.restart(c)
         return true
     }
@@ -84,11 +86,18 @@ object Link {
     @Volatile var session: ByteArray? = null
     private val seq = AtomicLong(0)
     private val writeLock = Any()
+    private val sender = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     fun connected() = session != null && socket != null
 
     /** Bilgisayara mesaj; bagli degilse false. Her is parcacigindan cagrilabilir. */
     fun send(m: JSONObject): Boolean {
+        // Android ana is parcaciginda ag yazmayi yasaklar (NetworkOnMainThreadException baglantiyi koparirdi): sirayla arka planda yaz
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (!connected()) return false
+            sender.execute { send(m) }
+            return true
+        }
         val s = socket ?: return false
         val k = session ?: return false
         return try {
@@ -100,12 +109,35 @@ object Link {
         } catch (_: Exception) { try { s.close() } catch (_: Exception) { }; false }
     }
 
-    /** Baglanir, el sikisir; basarisizsa null. */
-    fun handshake(c: Context, host: String, port: Int): Pair<Socket, DataInputStream>? {
-        val key = key(c) ?: return null
+    /** Baglanti Wi-Fi / Ethernet uzerinden gitsin: internetsiz Wi-Fi'da Android mobil veriye kayabiliyor. */
+    private fun lan(c: Context): android.net.Network? = try {
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("DEPRECATION")
+        cm.allNetworks.firstOrNull {
+            val n = cm.getNetworkCapabilities(it)
+            n != null && !n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) &&
+                (n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))
+        }
+    } catch (_: Exception) { null }
+
+    /** Telefonun yerel agdaki IPv4 adresi (yoksa null). */
+    fun localIp(c: Context): String? = try {
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        lan(c)?.let { cm.getLinkProperties(it) }?.linkAddresses?.map { it.address }?.filterIsInstance<java.net.Inet4Address>()?.firstOrNull()?.hostAddress
+    } catch (_: Exception) { null }
+
+    /** Bilgisayara baglanir ve el sikisir; basarisizsa null. */
+    fun dial(c: Context, host: String, port: Int): Pair<Socket, DataInputStream>? {
         val s = Socket()
+        try { try { lan(c)?.bindSocket(s) } catch (_: Exception) { }; s.connect(InetSocketAddress(host, port), 1500) }
+        catch (_: Exception) { try { s.close() } catch (_: Exception) { }; return null }
+        return handshake(c, s)
+    }
+
+    /** Acik baglantida el sikisma (baglantiyi kim kurmus olursa olsun ilk sozu telefon soyler). */
+    fun handshake(c: Context, s: Socket): Pair<Socket, DataInputStream>? {
+        val key = key(c) ?: return null
         try {
-            s.connect(InetSocketAddress(host, port), 2500)
             s.tcpNoDelay = true
             s.soTimeout = 8000
             val input = DataInputStream(s.getInputStream().buffered())
@@ -141,6 +173,7 @@ object Link {
         return try {
             DatagramSocket().use { u ->
                 u.broadcast = true
+                try { lan(c)?.bindSocket(u) } catch (_: Exception) { }
                 u.soTimeout = 1500
                 val msg = ("FDOCK1?$id").toByteArray()
                 u.send(DatagramPacket(msg, msg.size, InetAddress.getByName("255.255.255.255"), LinkCore.DISCOVERY_PORT))

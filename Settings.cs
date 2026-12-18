@@ -46,6 +46,8 @@ namespace FloatingDock
         public string PhonePcId { get; set; } = "";
         public int PhonePort { get; set; }
         public string PhoneName { get; set; } = "";
+        /// <summary>Telefonun son bilinen IP'si: bilgisayar once buradan arar.</summary>
+        public string PhoneHost { get; set; } = "";
         /// <summary>Kopyalanan yazi iki yonde gecsin; dock'ta telefon dugmesi (pil yuzdesiyle).</summary>
         public bool PhoneClipboard { get; set; } = true;
         public bool DockPhone { get; set; } = true;

@@ -62,7 +62,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
-    // QR okuma: kamera izni istemeden Google Play hizmetlerinin tarayicisi
-    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // QR okuma: uygulamanin icinde, internetsiz ve Google Play hizmetleri olmadan calisir
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation("junit:junit:4.13.2")
 }

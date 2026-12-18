@@ -10,7 +10,7 @@ namespace FloatingDock
     class PhoneFlyout : Flyout
     {
         readonly StackPanel root = new StackPanel();
-        bool confirmUnpair;
+        bool confirmUnpair, showQr;
 
         public PhoneFlyout() : base("FloatingDockPhone")
         {
@@ -19,10 +19,10 @@ namespace FloatingDock
             AllowDrop = true;
             DragOver += (s, e) => { e.Effects = PhoneSync.Connected && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
             Drop += (s, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) _ = PhoneSync.SendFiles(f); };
-            PhoneSync.Changed += () => Dispatcher.BeginInvoke(new Action(() => { if (IsVisible) Render(); }));
+            PhoneSync.Changed += () => Dispatcher.BeginInvoke(new Action(() => { if (IsVisible && (PhoneSync.Connected || !(System.Windows.Input.Keyboard.FocusedElement is TextBox))) Render(); }));
         }
 
-        protected override void OnOpening() { confirmUnpair = false; PhoneSync.Start(); Render(); }
+        protected override void OnOpening() { confirmUnpair = false; showQr = false; PhoneSync.Start(); Render(); }
 
         static TextBlock Wrap(TextBlock t) { t.TextWrapping = TextWrapping.Wrap; return t; }
 
@@ -32,7 +32,8 @@ namespace FloatingDock
             var head = new Grid { Margin = new Thickness(2, 0, 0, 10) };
             head.Children.Add(SectionTitle("Telefon"));
             root.Children.Add(head);
-            if (!PhoneSync.Paired) { RenderPair(); return; }
+            if (PhoneSync.Connected) showQr = false;
+            if (!PhoneSync.Paired || PhoneSync.Pending || showQr) { RenderPair(); return; }
 
             bool on = PhoneSync.Connected;
             var card = new Grid();
@@ -54,8 +55,10 @@ namespace FloatingDock
 
             if (!on)
             {
-                var n = Wrap(Text("Telefonda FloatingDock'un Bilgisayar ekranını aç. İkisi de aynı Wi-Fi'da olmalı. Windows bağlantıya izin isterse “İzin ver” de.", Theme.Caption, Theme.TextTertiary));
+                var n = Wrap(Text("Telefonda Bilgisayar uygulamasını aç, kendiliğinden bağlanır. İkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Caption, Theme.TextTertiary));
                 n.Margin = new Thickness(2, 10, 2, 0); root.Children.Add(n);
+                var qb = SecondaryButton("Kodu tekrar göster", () => { showQr = true; Render(); }); qb.Margin = new Thickness(0, 12, 0, 0); qb.HorizontalAlignment = HorizontalAlignment.Left; root.Children.Add(qb);
+                root.Children.Add(IpRow());
             }
             else
             {
@@ -90,7 +93,7 @@ namespace FloatingDock
 
         void RenderPair()
         {
-            var n = Wrap(Text("Telefondaki FloatingDock uygulamasında Bilgisayar → Eşleştir'e dokun ve bu kodu okut. İkisi de aynı Wi-Fi'da olmalı.", Theme.Body, Theme.TextSecondary));
+            var n = Wrap(Text("Telefonda Bilgisayar uygulamasını aç, “QR kodu okut”a dokun ve bu kodu okut. İkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Body, Theme.TextSecondary));
             n.Margin = new Thickness(2, 0, 2, 12); root.Children.Add(n);
             if (!PhoneSync.Paired) PhoneSync.NewPairing();
             var qr = PhoneSync.PairQr();
@@ -104,8 +107,34 @@ namespace FloatingDock
             var ips = PhoneSync.LocalAddresses();
             var a = Text(ips.Count > 0 ? "Bu bilgisayar: " + string.Join(", ", ips) + " · port " + PhoneSync.Port : "Ağ bağlantısı bulunamadı", Theme.Caption, Theme.TextTertiary);
             a.HorizontalAlignment = HorizontalAlignment.Center; a.Margin = new Thickness(0, 10, 0, 0); root.Children.Add(a);
+            if (PhoneSync.Paired) root.Children.Add(IpRow());
             root.Children.Add(Divider(14, 6));
             root.Children.Add(LinkButton("\uE896", "Telefon uygulamasını indir (APK)", () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://github.com/Enskygr234/FloatingDock/releases/tag/android-son") { UseShellExecute = true }); } catch { } }));
+        }
+
+        string ipText, ipMsg;
+
+        /// <summary>Modem yayini engelliyorsa: telefonun ekraninda yazan IP ile baglan.</summary>
+        FrameworkElement IpRow()
+        {
+            var sp = new StackPanel { Margin = new Thickness(2, 14, 2, 0) };
+            sp.Children.Add(Wrap(Text("Kodu okuttuğun hâlde bağlanmazsa telefonda yazan IP'yi gir:", Theme.Caption, Theme.TextTertiary)));
+            var g = new Grid { Margin = new Thickness(0, 6, 0, 0) };
+            g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var tb = new TextBox { Text = ipText ?? Settings.Current.PhoneHost, FontSize = Theme.Body, Foreground = Theme.Ink(Theme.TextPrimary), CaretBrush = Theme.Ink(Theme.TextPrimary), Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalContentAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(tb, "Telefonun IP adresi");
+            tb.TextChanged += (s, e) => ipText = tb.Text;
+            g.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = Theme.Ink(Theme.SurfaceIdle), Padding = new Thickness(10, 6, 10, 6), Child = tb });
+            var go = SecondaryButton("Bağlan", async () =>
+            {
+                if (!System.Net.IPAddress.TryParse((tb.Text ?? "").Trim(), out var ip)) { ipMsg = "IP 192.168.1.23 gibi olmalı"; Render(); return; }
+                ipMsg = "Bağlanıyor…"; Render();
+                ipMsg = await PhoneSync.Dial(ip) ? null : "Bağlanamadı. Telefonda Bilgisayar ekranı açık mı?"; Render();
+            });
+            go.Margin = new Thickness(8, 0, 0, 0); Grid.SetColumn(go, 1); g.Children.Add(go);
+            sp.Children.Add(g);
+            if (ipMsg != null) { var m = Wrap(Text(ipMsg, Theme.Caption, Theme.TextSecondary)); m.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(m); }
+            return sp;
         }
 
         void PickFiles()

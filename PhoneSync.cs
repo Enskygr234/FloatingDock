@@ -27,11 +27,13 @@ namespace FloatingDock
     /// </summary>
     static class PhoneSync
     {
-        public const int Version = 1, BasePort = 47820, DiscoveryPort = 47819, MaxFrame = 1 << 20, Chunk = 192 * 1024;
+        public const int Version = 1, BasePort = 47820, DiscoveryPort = 47819, PhoneUdp = 47818, PhoneTcp = 47830, MaxFrame = 1 << 20, Chunk = 192 * 1024;
         static readonly byte[] Aad = Encoding.ASCII.GetBytes("FD1");
 
         // ---------------- durum (arayuz okur) ----------------
         public static bool Paired => Key != null;
+        /// <summary>Anahtar var ama henuz hicbir telefon baglanmadi: QR gosterilmeye devam eder.</summary>
+        public static bool Pending => Paired && string.IsNullOrEmpty(Settings.Current.PhoneName);
         public static bool Connected => conn != null;
         public static string PhoneName => Settings.Current.PhoneName;
         public static int Battery { get; private set; } = -1;
@@ -72,7 +74,7 @@ namespace FloatingDock
         {
             var key = RandomNumberGenerator.GetBytes(32);
             Settings.Current.PhoneKey = Convert.ToBase64String(ProtectedData.Protect(key, Aad, DataProtectionScope.CurrentUser));
-            Settings.Current.PhoneName = "";
+            Settings.Current.PhoneName = ""; Settings.Current.PhoneHost = "";
             Settings.Current.Save();
             Drop();
             Start();
@@ -89,7 +91,7 @@ namespace FloatingDock
 
         public static void Unpair()
         {
-            Settings.Current.PhoneKey = ""; Settings.Current.PhoneName = "";
+            Settings.Current.PhoneKey = ""; Settings.Current.PhoneName = ""; Settings.Current.PhoneHost = "";
             Settings.Current.Save();
             Drop(); Stop();
             Battery = -1; Fire();
@@ -124,7 +126,8 @@ namespace FloatingDock
                 {
                     if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     var d = (ni.Description + ni.Name).ToLowerInvariant();
-                    if (d.Contains("virtual") || d.Contains("vmware") || d.Contains("hyper-v") || d.Contains("vpn") || d.Contains("tap")) continue;
+                    // Windows mobil etkin nokta da "virtual" gorunur ama telefon ona bagli olabilir
+                    if (!d.Contains("wi-fi direct") && d.Contains("virtual") || d.Contains("vmware") || d.Contains("hyper-v") || d.Contains("vpn") || d.Contains("tap")) continue;
                     foreach (var a in ni.GetIPProperties().UnicastAddresses)
                     {
                         if (a.Address.AddressFamily != AddressFamily.InterNetwork) continue;
@@ -168,14 +171,16 @@ namespace FloatingDock
             catch (Exception ex) { Program.Log(ex); }
             ticker ??= new System.Threading.Timer(_ => Tick(), null, 1000, 1000);
             Application.Current?.Dispatcher.BeginInvoke(new Action(StartClipboard));
-            Hub.MediaChanged += m => SendMedia();
+            if (!mediaHooked) { mediaHooked = true; Hub.MediaChanged += m => SendMedia(); }
+            StartBeacon();
         }
 
         static void Stop()
         {
             try { listener?.Stop(); } catch { }
             try { discovery?.Close(); } catch { }
-            listener = null; discovery = null;
+            try { beacon?.Close(); } catch { }
+            listener = null; discovery = null; beacon = null;
         }
 
         static void Drop()
@@ -183,6 +188,98 @@ namespace FloatingDock
             Conn c;
             lock (gate) { c = conn; conn = null; }
             c?.Close();
+        }
+
+        static bool mediaHooked;
+
+        // ---------------- ters baglanti ----------------
+        // Windows guvenlik duvari disaridan gelen baglantiyi engelleyebilir. Bu yuzden bagli degilken bilgisayar da telefonu arar:
+        // yerel aga "FDOCK2?<id>:<port>" yayini -> telefon "FDOCK2!<id>:<tcp>" der -> bilgisayar oraya kendisi baglanir.
+        // El sikisma ve sifreleme ayni: ilk sozu yine telefon soyler.
+        static UdpClient beacon;
+        static int dialing;
+
+        static void StartBeacon()
+        {
+            if (beacon != null) return;
+            try
+            {
+                var u = new UdpClient(new IPEndPoint(IPAddress.Any, 0)) { EnableBroadcast = true };
+                try { u.Client.IOControl(unchecked((int)0x9800000C), new byte[4], null); } catch { } // SIO_UDP_CONNRESET: kapali port cevabi dinlemeyi bozmasin
+                beacon = u;
+                _ = BeaconLoop(u);
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
+        static void SendBeacon()
+        {
+            var u = beacon;
+            if (u == null || dialing != 0) return;
+            var msg = Encoding.ASCII.GetBytes("FDOCK2?" + PcId + ":" + Port);
+            foreach (var ip in BeaconTargets())
+                try { u.Send(msg, msg.Length, new IPEndPoint(ip, PhoneUdp)); } catch (Exception ex) when (ex is SocketException || ex is ObjectDisposedException) { }
+        }
+
+        /// <summary>Her yerel agin yayin adresi ve telefonun son IP'si.</summary>
+        static IEnumerable<IPAddress> BeaconTargets()
+        {
+            var l = new HashSet<IPAddress>();
+            if (IPAddress.TryParse(Settings.Current.PhoneHost, out var last)) l.Add(last);
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    foreach (var a in ni.GetIPProperties().UnicastAddresses)
+                    {
+                        if (a.Address.AddressFamily != AddressFamily.InterNetwork || a.PrefixLength < 8 || a.PrefixLength > 30) continue;
+                        var b = a.Address.GetAddressBytes();
+                        if (b[0] == 169 && b[1] == 254) continue;
+                        uint ip = (uint)(b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]), bc = ip | (0xFFFFFFFFu >> a.PrefixLength);
+                        l.Add(new IPAddress(new[] { (byte)(bc >> 24), (byte)(bc >> 16), (byte)(bc >> 8), (byte)bc }));
+                    }
+                }
+            }
+            catch (NetworkInformationException) { }
+            return l;
+        }
+
+        static async Task BeaconLoop(UdpClient u)
+        {
+            string want = "FDOCK2!" + PcId + ":";
+            while (beacon == u)
+            {
+                try
+                {
+                    var r = await u.ReceiveAsync();
+                    var s = Encoding.ASCII.GetString(r.Buffer);
+                    if (Connected || !s.StartsWith(want, StringComparison.Ordinal) || !int.TryParse(s.AsSpan(want.Length), out int port) || port < 1024 || port > 65535) continue;
+                    _ = Dial(r.RemoteEndPoint.Address, port);
+                }
+                catch (ObjectDisposedException) { break; }
+                catch (Exception) { if (beacon != u) break; await Task.Delay(1000); }
+            }
+        }
+
+        /// <summary>Telefona bilgisayardan baglanir. Yayini engelleyen aglarda telefonun ekranindaki IP elle de yazilabilir.</summary>
+        public static async Task<bool> Dial(IPAddress ip, int port = PhoneTcp)
+        {
+            if (Connected || Interlocked.CompareExchange(ref dialing, 1, 0) != 0) return Connected;
+            try
+            {
+                var tc = new TcpClient();
+                using (var cts = new CancellationTokenSource(4000))
+                {
+                    try { await tc.ConnectAsync(ip, port, cts.Token); }
+                    catch (Exception ex) when (ex is SocketException || ex is OperationCanceledException) { tc.Dispose(); return false; }
+                }
+                tc.NoDelay = true;
+                _ = Task.Run(() => Serve(tc));
+                for (int i = 0; i < 120 && !Connected && tc.Client != null && tc.Connected; i++) await Task.Delay(100);
+                return Connected;
+            }
+            finally { Interlocked.Exchange(ref dialing, 0); }
         }
 
         static async Task AcceptLoop(TcpListener l)
@@ -224,7 +321,7 @@ namespace FloatingDock
             var c = new Conn(tc);
             try
             {
-                tc.ReceiveTimeout = 10000;
+                tc.ReceiveTimeout = 12000;
                 var hello = c.ReadJson(key);
                 if (hello?["t"]?.GetValue<string>() != "hello" || hello["id"]?.GetValue<string>() != PcId) { tc.Close(); return; }
                 var phoneNonce = Convert.FromBase64String(hello["nonce"]!.GetValue<string>());
@@ -232,10 +329,12 @@ namespace FloatingDock
                 c.WriteJson(key, new JsonObject { ["t"] = "welcome", ["v"] = Version, ["name"] = Environment.MachineName, ["nonce"] = Convert.ToBase64String(pcNonce) });
                 c.Session = Derive(key, phoneNonce, pcNonce);
                 string name = hello["dev"]?.GetValue<string>() ?? "Telefon";
+                if (name.Length == 0) name = "Telefon";
+                string host = (tc.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv4().ToString() ?? "";
                 Conn old;
                 lock (gate) { old = conn; conn = c; }
                 old?.Close();
-                if (Settings.Current.PhoneName != name) { Settings.Current.PhoneName = name; Settings.Current.SaveQuiet(); }
+                if (Settings.Current.PhoneName != name || Settings.Current.PhoneHost != host) { Settings.Current.PhoneName = name; Settings.Current.PhoneHost = host; Settings.Current.SaveQuiet(); }
                 LastError = null;
                 Fire();
                 SendMedia();
@@ -345,8 +444,9 @@ namespace FloatingDock
         static int tickNo;
         static void Tick()
         {
-            if (!Connected) return;
-            if (++tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });
+            tickNo++;
+            if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
+            if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });
             try { Application.Current?.Dispatcher.BeginInvoke(new Action(SendMedia)); } catch { }
         }
 

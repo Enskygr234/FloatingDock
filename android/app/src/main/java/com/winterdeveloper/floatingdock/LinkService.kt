@@ -64,6 +64,68 @@ class LinkService : Service() {
     private val lock = Object()
     private var lastStatus = ""
 
+    // ---- ters baglanti: Windows guvenlik duvari telefonu engellerse bilgisayar bize baglanir ----
+    private val dialedIn = java.util.concurrent.LinkedBlockingQueue<java.net.Socket>()
+    private var tcp: java.net.ServerSocket? = null
+    private var udp: java.net.DatagramSocket? = null
+    private var multicast: WifiManager.MulticastLock? = null
+    private val netCallback = object : ConnectivityManager.NetworkCallback() { override fun onAvailable(n: android.net.Network) { wake() } }
+
+    private fun listen() {
+        try {
+            val t = try { java.net.ServerSocket(LinkCore.PHONE_TCP) } catch (_: Exception) { java.net.ServerSocket(0) }
+            tcp = t
+            Thread({
+                while (!t.isClosed) {
+                    val s = try { t.accept() } catch (_: Exception) { break }
+                    if (Link.connected() || dialedIn.size >= 2) { try { s.close() } catch (_: Exception) { } } else { dialedIn.offer(s); wake() }
+                }
+            }, "fd-accept").apply { isDaemon = true; start() }
+            val u = java.net.DatagramSocket(null).apply { reuseAddress = true; bind(java.net.InetSocketAddress(LinkCore.PHONE_UDP)) }
+            udp = u
+            Thread({
+                val buf = ByteArray(128)
+                while (!u.isClosed) {
+                    try {
+                        val p = java.net.DatagramPacket(buf, buf.size)
+                        u.receive(p)
+                        val id = Link.pcId(this)
+                        if (Link.connected() || !LinkCore.isBeaconFor(String(buf, 0, p.length), id)) continue
+                        val r = "FDOCK2!$id:${t.localPort}".toByteArray()
+                        u.send(java.net.DatagramPacket(r, r.size, p.socketAddress))
+                    } catch (_: Exception) { if (!u.isClosed) try { Thread.sleep(500) } catch (_: InterruptedException) { break } }
+                }
+            }, "fd-beacon").apply { isDaemon = true; start() }
+        } catch (_: Exception) { }
+        // cogu telefon Wi-Fi'da yayin paketlerini bu kilit olmadan uygulamaya vermez
+        multicast = try { getSystemService(WifiManager::class.java).createMulticastLock("fdock").apply { setReferenceCounted(false) } } catch (_: Exception) { null }
+        try { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(netCallback) } catch (_: Exception) { }
+    }
+
+    private fun unlisten() {
+        try { tcp?.close() } catch (_: Exception) { }
+        try { udp?.close() } catch (_: Exception) { }
+        hearBeacons(false)
+        try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(netCallback) } catch (_: Exception) { }
+        generateSequence { dialedIn.poll() }.forEach { try { it.close() } catch (_: Exception) { } }
+    }
+
+    private fun hearBeacons(on: Boolean) { try { multicast?.let { if (on) it.acquire() else if (it.isHeld) it.release() } } catch (_: Exception) { } }
+
+    private fun fromPc() = generateSequence { dialedIn.poll() }.firstNotNullOfOrNull { Link.handshake(this, it) }
+
+    /** Neden baglanamadigini ekranda soyle. */
+    private fun explain() {
+        val me = Link.localIp(this)
+        val pcs = Link.hosts(this)
+        val msg = when {
+            me == null -> L.t("Telefon Wi-Fi'a bağlı değil.", "The phone is not on Wi-Fi.")
+            pcs.isNotEmpty() && pcs.none { LinkCore.sameNet(it, me) } -> L.t("Telefon $me, bilgisayar ${pcs.first()}: farklı ağlarda görünüyorlar. Misafir Wi-Fi'ı kullanma, ikisi de aynı modemde olsun.", "Phone $me, PC ${pcs.first()}: they look like different networks. Avoid guest Wi-Fi; use the same router.")
+            else -> L.t("Bilgisayara ulaşılamadı. FloatingDock açık mı?", "Couldn't reach the PC. Is FloatingDock running?")
+        }
+        Link.ui { Link.lastError.value = msg }
+    }
+
     private val battery = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { sendStatus(i) } }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
         // Android 10+ arka planda panoyu okumaya izin vermez; bu dinleyici yalniz uygulama ondeyken calisir
@@ -84,6 +146,7 @@ class LinkService : Service() {
         running = this
         registerReceiver(battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         try { getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(clipListener) } catch (_: Exception) { }
+        listen()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,6 +161,8 @@ class LinkService : Service() {
 
     override fun onDestroy() {
         alive = false
+        unlisten()
+        wake()
         Link.disconnect()
         try { unregisterReceiver(battery) } catch (_: Exception) { }
         try { getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(clipListener) } catch (_: Exception) { }
@@ -122,17 +187,24 @@ class LinkService : Service() {
         var wait = 2000L
         while (alive && Link.paired(this)) {
             Link.ui { Link.state.value = "connecting" }
-            val candidates = Link.hosts(this).map { it to Link.port(this) }.toMutableList()
-            var conn: Pair<java.net.Socket, java.io.DataInputStream>? = null
-            for ((h, p) in candidates) { conn = Link.handshake(this, h, p); if (conn != null) { Link.rememberHost(this, h, p); break } }
-            if (conn == null) Link.discover(this)?.let { (h, p) -> conn = Link.handshake(this, h, p); if (conn != null) Link.rememberHost(this, h, p) }
-            val c = conn
+            hearBeacons(true)
+            var conn = fromPc()
+            if (conn == null) for (h in Link.hosts(this)) {
+                val p = Link.port(this)
+                conn = Link.dial(this, h, p)
+                if (conn != null) { Link.rememberHost(this, h, p); break }
+                conn = fromPc(); if (conn != null) break
+            }
+            if (conn == null) Link.discover(this)?.let { (h, p) -> conn = Link.dial(this, h, p); if (conn != null) Link.rememberHost(this, h, p) }
+            val c = conn ?: fromPc()
             if (c == null) {
-                synchronized(lock) { try { lock.wait(wait) } catch (_: InterruptedException) { } }
+                explain()
+                synchronized(lock) { if (dialedIn.isEmpty() && alive) try { lock.wait(wait) } catch (_: InterruptedException) { } }
                 wait = (wait * 2).coerceAtMost(30000)
                 continue
             }
             wait = 2000
+            hearBeacons(false)
             Link.ui { Link.state.value = "on"; Link.lastError.value = null }
             foreground(L.t("Bağlı: ", "Connected: ") + Link.savedName(this))
             lastStatus = ""

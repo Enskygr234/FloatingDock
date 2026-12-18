@@ -19,6 +19,9 @@ object LinkCore {
     const val VERSION = 1
     const val PORT = 47820
     const val DISCOVERY_PORT = 47819
+    /** Ters baglanti: bilgisayar telefonu bu UDP portundan arar, bu TCP portuna baglanir. */
+    const val PHONE_UDP = 47818
+    const val PHONE_TCP = 47830
     const val MAX_FRAME = 1 shl 20
     const val CHUNK = 192 * 1024
     private val AAD = "FD1".toByteArray(Charsets.US_ASCII)
@@ -86,6 +89,12 @@ object LinkCore {
         val hosts = (q["h"] ?: "").split(',').map { it.trim() }.filter { it.matches(Regex("\\d{1,3}(\\.\\d{1,3}){3}")) }
         return Pairing(hosts, q["p"]?.toIntOrNull() ?: PORT, key, id, (q["n"] ?: "Bilgisayar").take(60))
     }
+
+    /** Bilgisayarin "FDOCK2?<id>:<port>" aramasi bizim eslesmemiz icin mi? */
+    fun isBeaconFor(msg: String, id: String) = id.isNotEmpty() && msg.startsWith("FDOCK2?$id:")
+
+    /** Iki IPv4 ayni /24 agda mi (yalniz kullaniciya ipucu vermek icin). */
+    fun sameNet(a: String, b: String) = a.substringBeforeLast('.') == b.substringBeforeLast('.')
 
     /** Bilgisayardan gelen dosya adi: klasor ve tehlikeli karakterler temizlenir. */
     fun safeName(n: String?): String {

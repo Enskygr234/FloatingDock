@@ -45,4 +45,11 @@ class LinkCoreTest {
         assertEquals("a_b.txt", LinkCore.safeName("a:b.txt"))
         assertTrue(LinkCore.safeName("..").isNotEmpty())
     }
+
+    @Test fun beacons() {
+        assertTrue(LinkCore.isBeaconFor("FDOCK2?0a1b2c3d:47820", "0a1b2c3d"))
+        assertTrue(!LinkCore.isBeaconFor("FDOCK2?ffffffff:47820", "0a1b2c3d"))
+        assertTrue(!LinkCore.isBeaconFor("FDOCK2?:47820", ""))
+        assertTrue(LinkCore.sameNet("192.168.1.20", "192.168.1.7")); assertTrue(!LinkCore.sameNet("192.168.1.20", "192.168.0.7"))
+    }
 }

@@ -249,8 +249,9 @@ namespace FloatingDock
             // hap: genis yumusak golge + dibe yakin ince golge, yukaridan asagi hafif gecisli dolgu, parlak ince kenar
             var pill = new Grid { Margin = new Thickness(PadSide, PadTop, PadSide, PadBottom) };
             var radius = new CornerRadius(PillRadius);
-            pillBack = new Grid { IsHitTestVisible = false, CacheMode = Perf.Cache(this) };
-            pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush(), Effect = Perf.Saver ? null : Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2) });
+            pillBack = new Grid { IsHitTestVisible = false };
+            if (Perf.Saver) pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush() });
+            else pillBack.Children.Add(new ShadowPill(PillRadius, Theme.PillBrush(), () => Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2)));
             pillBack.Children.Add(Theme.Rim(PillRadius));
             pill.Children.Add(pillBack);
             pill.Children.Add(row);

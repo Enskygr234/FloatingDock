@@ -219,7 +219,7 @@ jobs:
             $p.Refresh(); $a = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds 15; $p.Refresh(); $b = $p.TotalProcessorTime.TotalMilliseconds
             $sw = [Diagnostics.Stopwatch]::StartNew(); $i = 0; $sc = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             while ($sw.ElapsedMilliseconds -lt 8000) { $i++; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($sc.Width / 2 + 180 * [Math]::Sin($i / 40))), ($sc.Height - 45); Start-Sleep -Milliseconds 2 }
-            if ($o[0] -eq "2.2 dengeli") { Shot "dock-buyutme" }
+            if ($o[0] -ne "2.2 akici") { Shot "dock-buyutme-$($o[0] -replace ' ', '-')" }
             $p.Refresh(); $c = $p.TotalProcessorTime.TotalMilliseconds
             "TEST yuk $($o[0]): bosta %{0:N2} cekirdek, fare dock ustunde %{1:N2}, bellek {2:N0} MB" -f (($b - $a) / 150), (($c - $b) / 80), ($p.PrivateMemorySize64 / 1MB) | Tee-Object -FilePath $yeni -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }

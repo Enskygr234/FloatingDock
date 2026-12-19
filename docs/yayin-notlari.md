@@ -9,6 +9,7 @@
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 
 ### Yeni
+- **Çalıştır (Win+R):** dock'a uyan yeni pencere. Kısayol düğmeleri, geçmiş, yönetici olarak açma; internetten kod indiren şüpheli komutlarda uyarır
 - **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin
 - **Üç yeni duvar kâğıdı:** Göl Evi, Kod Odası, Dağ Evi
 

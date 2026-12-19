@@ -228,6 +228,20 @@ jobs:
           }
           $orj | Set-Content $set -Encoding utf8
 
+          # 5f) v2.2: Win+R bizim Calistir'i acar, yazilani calistirir; Windows'un penceresi ve Baslat acilmaz
+          function Tus($v, $up) { [K]::keybd_event($v, 0, $(if ($up) { 2 } else { 0 }), [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+          function Yaz($t) { foreach ($c in $t.ToUpper().ToCharArray()) { Tus ([byte][char]$c) $false; Tus ([byte][char]$c) $true } }
+          Get-Process notepad, charmap -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12
+          Tus 0x5B $false; Tus 0x52 $false; Tus 0x52 $true; Tus 0x5B $true; Start-Sleep -Seconds 3
+          Shot "calistir"
+          Yaz "bulunamaz"; Tus 0x0D $false; Tus 0x0D $true; Start-Sleep -Seconds 2; Shot "calistir-hata"
+          Tus 0x11 $false; Tus 0x41 $false; Tus 0x41 $true; Tus 0x11 $true; Yaz "charmap"; Shot "calistir-yazarken"; Tus 0x0D $false; Tus 0x0D $true; Start-Sleep -Seconds 3
+          "TEST Win+R: $(if (Get-Process charmap -ErrorAction SilentlyContinue) { 'TAMAM' } else { 'HATA' }) charmap acildi; dock calisiyor: $(-not $p.HasExited)" | Tee-Object -FilePath $yeni -Append
+          Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          $mp = Start-Process $exe -ArgumentList "--panel", "kisisel", "7", "calistir", "--demo" -PassThru; Start-Sleep -Seconds 5; Shot "merkez-calistir"; if (-not $mp.WaitForExit(15000)) { $mp.Kill() }
+          $rt = "$shots\calistir.txt"; Start-Process $exe -ArgumentList "--run-test", "`"$rt`"" -Wait; Get-Content $rt | Tee-Object -FilePath $yeni -Append
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

@@ -119,6 +119,9 @@ namespace FloatingDock
         /// <summary>Panel az once (dock dugmesine tiklarken) kapandiysa tekrar acma: tikla-kapat davranisi.</summary>
         public bool JustClosed => (DateTime.Now - hiddenAt).TotalMilliseconds < 300;
 
+        /// <summary>Az once kapanmis olsa da hemen yeniden acilabilsin.</summary>
+        public void ForgetClose() => hiddenAt = DateTime.MinValue;
+
         protected virtual void OnOpening() { }
         protected virtual void OnClosing() { }
 

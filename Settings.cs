@@ -48,6 +48,14 @@ namespace FloatingDock
         public bool TopPhone { get; set; }
         public string TopText { get; set; } = "";
         public List<string> TopOrder { get; set; } = new List<string>();
+        /// <summary>v2.2: Win+R bizim Calistir panelini acsin; yeri: "dock" | "center" | "left".</summary>
+        public bool RunBox { get; set; } = true;
+        public string RunPosition { get; set; } = "dock";
+        public bool RunFillLast { get; set; } = true;
+        public bool RunKeepHistory { get; set; } = true;
+        public bool RunWindowsHistory { get; set; } = true;
+        public List<string> RunHistory { get; set; } = new List<string>();
+        public List<string> RunFavorites { get; set; } = new List<string> { "cmd", "notepad", "calc", "taskmgr", "%temp%" };
         /// <summary>"fluid" | "balanced" | "saver"</summary>
         public string PerfMode { get; set; } = "balanced";
         /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>

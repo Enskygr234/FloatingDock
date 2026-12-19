@@ -436,10 +436,11 @@ namespace FloatingDock
         static readonly PlayerFlyout playerFly = new PlayerFlyout();
         static readonly PhoneFlyout phoneFly = new PhoneFlyout();
         static readonly ClipFlyout clipFly = new ClipFlyout();
+        static readonly RunFlyout runFly = new RunFlyout();
         static DockWindow activeDock;
         static WinKeyHook winKey;
         /// <summary>Bu dock'un ekraninda acik bir panel ya da bu dock'un menusu var mi?</summary>
-        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
+        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
         bool itemMenuOpen;
 
         public void Toggle(Flyout f, FrameworkElement anchor)
@@ -447,11 +448,17 @@ namespace FloatingDock
             preview.HidePreview();
             // ayni panel baska ekranda aciksa kapatma, bu ekrana tasi
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             if (dockHidden) SlideTo(false);
             // Baslat menusu ekranin ortasinda, digerleri kendi dugmesinin ustunde acilir
             if (f is StartMenu) { f.ShowFull(screen); return; }
+            if (f is RunFlyout && Settings.Current.RunPosition != "dock")
+            {
+                bool mid = Settings.Current.RunPosition == "center";
+                f.ShowAt(screen, mid ? screen.CenterX : screen.Bounds.left, mid ? screen.Bounds.top + screen.Height / 2 + 260 * scale : screen.Bounds.bottom);
+                return;
+            }
             double x = anchor == null ? screen.CenterX : anchor.PointToScreen(new Point(anchor.ActualWidth / 2, 0)).X;
             f.ShowAt(screen, x, ShownTopPx() + PadTop * scale);
         }
@@ -462,13 +469,13 @@ namespace FloatingDock
             Flyout f = what switch
             {
                 "start" => start, "weather" => weatherFly, "tray" => trayFly, "qs" => control,
-                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "settings" => settingsFly, _ => null
+                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "run" => runFly, "settings" => settingsFly, _ => null
             };
             if (f == null) return;
             if (f is StartMenu || !below) { Toggle(f, anchor); return; }
             preview.HidePreview();
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             double x = anchor == null || PresentationSource.FromVisual(anchor) == null ? screen.CenterX : anchor.PointToScreen(new Point(anchor.ActualWidth / 2, 0)).X;
             f.ShowBelow(screen, x, screen.Bounds.top + 46 * scale);
@@ -493,13 +500,24 @@ namespace FloatingDock
         void SetWinKey(bool on)
         {
             WinKeyHook.Enabled = on;
-            if (on)
-            {
-                // Windows tusu: Baslat menusu farenin bulundugu ekranda acilir
-                winKey ??= new WinKeyHook(() => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().Toggle(start, null))));
-                winKey.Start();
-            }
-            else winKey?.Stop();
+            ApplyKeys();
+        }
+
+        /// <summary>Windows tusu ve Win+R dinlemesini ayarlara gore ac / kapat. Paneller farenin bulundugu ekranda acilir.</summary>
+        void ApplyKeys()
+        {
+            bool win = WinKeyHook.Enabled, run = Settings.Current.RunBox;
+            if (!win && !run) { winKey?.Stop(); return; }
+            winKey ??= new WinKeyHook(() => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().Toggle(start, null))), () => Dispatcher.BeginInvoke(new Action(() => OpenRun(false))));
+            winKey.Win = win; winKey.Run = run;
+            winKey.Start();
+        }
+
+        /// <summary>Calistir'i ac; keep: aciksa kapatma.</summary>
+        public static void OpenRun(bool keep)
+        {
+            if (keep) runFly.ForgetClose();
+            DockManager.AtCursor()?.Toggle(runFly, null);
         }
 
         /// <summary>Baslat dugmesinin sag tik menusu: Windows'un kendi Baslat menusu ve ayarlari.</summary>
@@ -1258,7 +1276,9 @@ namespace FloatingDock
                 // tepsi sunucusu kendi "Shell_TrayWnd" penceresini acar ve gorev cubugu mesajlarini o alir:
                 // Explorer'in cubugunu gizledikten SONRA baslat
                 if (Settings.Current.TrayButton) Tray.Start();
-                if (WinKeyHook.Enabled) SetWinKey(true);
+                ApplyKeys();
+                bool runWas = Settings.Current.RunBox;
+                Settings.Current.Changed += () => { if (runWas != Settings.Current.RunBox) { runWas = Settings.Current.RunBox; ApplyKeys(); } };
             }
             // Not: ekran alani ayrilmiyor (appbar yok) -> buyutulmus pencereler ekranin en altina kadar uzanir.
             Reposition();

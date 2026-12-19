@@ -25,6 +25,7 @@ namespace FloatingDock
             ("dock", "", "Dock Ayarları", "Kapsülün görünümü, bölümleri ve davranışı"),
             ("ust", "\uE9CA", "Üst Kapsül", "CPU sıcaklığı, kullanım ve diğer bilgiler"),
             ("baslat", "", "Başlat Menüsü", "Görünüm, uygulamalar ve davranış"),
+            ("calistir", "\uE768", "Çalıştır (Win+R)", "Kısayolları, geçmişi ve açılacağı yer"),
             ("duvar", "", "Duvar Kâğıtları", "Hazır duvar kâğıtları, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("performans", "\uEC4A", "Performans", "Akıcı, dengeli ya da tasarruf"),
@@ -239,6 +240,7 @@ namespace FloatingDock
             {
                 case "ust": BuildTop(); preview.Mode = "ust"; previewCaption.Text = "CPU ve RAM değerleri bilgisayarından canlı okunur."; break;
                 case "baslat": BuildStart(); preview.Mode = "start"; previewCaption.Text = "Başlat menüsü seçtiğin boyut, konum, ton ve düzenle burada açılır."; break;
+                case "calistir": BuildRun(); preview.Mode = "desktop"; previewCaption.Text = "Win+R'ye bas, hemen dene."; break;
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = "Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."; break;
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
                 case "performans": BuildPerf(); preview.Mode = "dock"; previewCaption.Text = "Performans ayarı dock, üst kapsül ve ölçümlerin hızını belirler."; break;
@@ -605,6 +607,48 @@ namespace FloatingDock
                         case "text": Row("Kendi yazın", "Aşağıdan yaz", r); break;
                     }
                 }
+            }
+            finally { pane = main; }
+        }
+
+        // ================= Calistir (Win+R) =================
+        void BuildRun()
+        {
+            Row("Win+R bizim Çalıştır'ı açsın", "Kapalıyken Windows'un kendi Çalıştır penceresi açılır", Tog("Win+R bizim Çalıştır'ı açsın", S.RunBox, v => S.RunBox = v));
+            Row("Açılacağı yer", null, Seg(new[] { "Dock'un üstü", "Ortada", "Sol altta" }, new[] { "dock", "center", "left" }, S.RunPosition, v => S.RunPosition = v));
+            Group("Kısayollar", "Çalıştır'da düğme olarak durur, tek tıkla açılır");
+            var box = new StackPanel(); pane.Children.Add(box);
+            RunFavs(box);
+            Group("Geçmiş");
+            Row("Son komut hazır gelsin", "Yazmaya başlayınca silinir", Tog("Son komut hazır gelsin", S.RunFillLast, v => S.RunFillLast = v));
+            Row("Geçmişi tut", "Son 30 komut, yalnız bu bilgisayarda", Tog("Geçmişi tut", S.RunKeepHistory, v => S.RunKeepHistory = v));
+            Row("Windows'un geçmişini de göster", null, Tog("Windows'un geçmişini de göster", S.RunWindowsHistory, v => S.RunWindowsHistory = v));
+            pane.Children.Add(Buttons(Flyout.SecondaryButton("Geçmişi temizle", () => { S.RunHistory.Clear(); Changed(saveNow: true); })));
+        }
+
+        void RunFavs(StackPanel box)
+        {
+            var main = pane; pane = box;
+            try
+            {
+                box.Children.Clear();
+                foreach (var f in S.RunFavorites.ToList())
+                {
+                    var cmd = f; var (name, _) = RunCommands.Describe(cmd);
+                    Row(name ?? cmd, name == null ? null : cmd, Flyout.IconButton("\uE74D", "Kaldır: " + cmd, () => { S.RunFavorites.Remove(cmd); Changed(); RunFavs(box); }, 30, 12));
+                }
+                var t = new TextBox { MaxLength = 260, Width = 200, Height = 36, FontSize = 15, Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center, Background = Theme.Brush(Theme.Field), Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), BorderBrush = Theme.Ink(Theme.StrokeDefault) };
+                System.Windows.Automation.AutomationProperties.SetName(t, "Eklenecek komut, klasör ya da site");
+                void AddIt()
+                {
+                    var c = t.Text.Trim();
+                    if (c.Length == 0 || S.RunFavorites.Count >= 8 || S.RunFavorites.Contains(c, StringComparer.OrdinalIgnoreCase)) return;
+                    S.RunFavorites.Add(c); Changed(); RunFavs(box);
+                }
+                t.KeyDown += (s, e) => { if (e.Key == System.Windows.Input.Key.Enter) { e.Handled = true; AddIt(); } };
+                var add = new StackPanel { Orientation = Orientation.Horizontal };
+                add.Children.Add(t); var b = Flyout.SecondaryButton("Ekle", AddIt); b.Margin = new Thickness(8, 0, 0, 0); add.Children.Add(b);
+                Row("Yeni ekle", S.RunFavorites.Count >= 8 ? "En çok 8 kısayol olur" : "Program, klasör ya da site", add);
             }
             finally { pane = main; }
         }

@@ -26,9 +26,11 @@ namespace FloatingDock
         static readonly UIntPtr Marker = (UIntPtr)0x46444B; // "FDK": kendi gonderdigimiz tuslari tanimak icin
 
         readonly Proc proc;
-        readonly Action onWin;
+        readonly Action onWin, onRun;
+        /// <summary>Tek Windows tusu bizim Baslat'i, Win+R bizim Calistir'i acsin mi.</summary>
+        public bool Win, Run;
         IntPtr hook;
-        bool winDown, combo;
+        bool winDown, combo, rDown;
 
         static readonly string RegKey = @"Software\FloatingDock";
         public static bool Enabled
@@ -37,8 +39,9 @@ namespace FloatingDock
             set { using var k = Registry.CurrentUser.CreateSubKey(RegKey); k.SetValue("WinKey", value ? 1 : 0, RegistryValueKind.DWord); }
         }
 
-        public WinKeyHook(Action onWin)
+        public WinKeyHook(Action onWin, Action onRun)
         {
+            this.onRun = onRun;
             this.onWin = onWin;
             proc = Callback;
         }
@@ -54,8 +57,11 @@ namespace FloatingDock
         {
             if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
             hook = IntPtr.Zero;
-            winDown = false;
+            winDown = rDown = false;
         }
+
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+        static bool Held(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
         IntPtr Callback(int code, IntPtr w, IntPtr l)
         {
@@ -73,7 +79,7 @@ namespace FloatingDock
                     }
                     else if (isWin && up)
                     {
-                        if (winDown && !combo)
+                        if (winDown && !combo && Win)
                         {
                             // Windows bunu "Win+baska tus" sansin -> kendi Baslat menusunu acmasin
                             keybd_event(VK_DUMMY, 0, 0, Marker);
@@ -81,6 +87,17 @@ namespace FloatingDock
                             try { onWin(); } catch { }
                         }
                         winDown = false;
+                    }
+                    else if (k.vk == 0x52 && up && rDown) { rDown = false; return (IntPtr)1; }
+                    else if (k.vk == 0x52 && down && rDown) return (IntPtr)1; // basili tutuluyor
+                    else if (k.vk == 0x52 && down && winDown && Run && !Held(0x10) && !Held(0x11) && !Held(0x12) && !SecurityLock.Active)
+                    {
+                        // R Windows'a gitmez; "Win+baska tus" saysin diye bos tus gonder (yoksa Win birakilinca Baslat acilir)
+                        combo = rDown = true;
+                        keybd_event(VK_DUMMY, 0, 0, Marker);
+                        keybd_event(VK_DUMMY, 0, 2, Marker);
+                        try { onRun(); } catch { }
+                        return (IntPtr)1;
                     }
                     else if (winDown && down) combo = true;
                 }

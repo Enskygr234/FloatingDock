@@ -41,6 +41,8 @@ namespace FloatingDock
         public bool TopShrink { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>
         public int TopScale { get; set; } = 100;
+        /// <summary>"classic" | "snow" | "rings" | "neon" | "clock" (CapsuleStyle)</summary>
+        public string TopStyle { get; set; } = "classic";
         public int TopOpacity { get; set; } = 100;
         public int TopRadius { get; set; } = 17;
         public string TopColor { get; set; } = "dark";

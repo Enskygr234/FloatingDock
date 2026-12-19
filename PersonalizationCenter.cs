@@ -464,6 +464,10 @@ namespace FloatingDock
             else pane.Children.Add(Buttons(save));
             pane.Children.Add(info);
 
+            Group("Arka plan", "Kilitliyken ekranda görünen resim");
+            var backs = new StackPanel(); pane.Children.Add(backs);
+            LockBacks(backs);
+
             Group("Alarm");
             Row("Dokunulunca", "Süre verirsen sen PIN'i yazarken siren çalmaz", Seg(new[] { "Hemen", "5 sn", "10 sn" }, new[] { "0", "5", "10" }, S.LockDelay.ToString(), v => S.LockDelay = int.Parse(v)));
             bool playing = false;
@@ -635,6 +639,65 @@ namespace FloatingDock
                 }
             }
             finally { pane = main; }
+        }
+
+        /// <summary>Kilit arka planlari: duz, masaustu, duvar kagitlari ve kendi resmin; sagda kilidin kucuk ornegi.</summary>
+        void LockBacks(StackPanel box)
+        {
+            var main = pane; pane = box;
+            try
+            {
+                box.Children.Clear();
+                var wrap = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+                void Tile(string id)
+                {
+                    bool on = S.LockBack == id;
+                    var pic = new Border { Width = 108, Height = 61, CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x11, 0x14)) };
+                    if (id == "desktop") LockBackground.Load(id, 240, 135, i => { if (i != null) pic.Background = new ImageBrush(i) { Stretch = Stretch.UniformToFill }; });
+                    else if (id != "" && Wallpapers.Thumbnail(id) is ImageSource th) pic.Background = new ImageBrush(th) { Stretch = Stretch.UniformToFill };
+                    var name = T(LockBackground.Name(id), Theme.Caption, on ? Theme.TextPrimary : Theme.TextSecondary); name.MaxWidth = 108; name.Margin = new Thickness(2, 5, 0, 0);
+                    var sp = new StackPanel { Margin = new Thickness(5), Children = { pic, name } };
+                    var b = Flyout.Clickable(sp, () => { S.LockBack = id; Changed(); LockBacks(box); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : (byte)0);
+                    if (on) b.BorderBrush = Theme.Brush(Theme.Accent);
+                    b.Margin = new Thickness(0, 0, 4, 4);
+                    System.Windows.Automation.AutomationProperties.SetName(b, "Kilit arka planı: " + LockBackground.Name(id) + (on ? ", seçili" : ""));
+                    wrap.Children.Add(b);
+                }
+                Tile("desktop"); Tile("");
+                foreach (var id in Wallpapers.All()) Tile(id);
+                box.Children.Add(wrap);
+                box.Children.Add(Buttons(Flyout.SecondaryButton("Kendi resmini ekle…", () =>
+                {
+                    var d = new Microsoft.Win32.OpenFileDialog { Title = "Kilit için resim seç", Filter = "Görseller|*.jpg;*.jpeg;*.png;*.bmp;*.jfif;*.webp|Tüm dosyalar|*.*", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) };
+                    if (d.ShowDialog(this) != true) return;
+                    try { S.LockBack = Wallpapers.AddCustom(d.FileName); Changed(saveNow: true); LockBacks(box); } catch (Exception ex) { Program.Log(ex); }
+                })));
+                if (S.LockBack != "")
+                {
+                    Row("Bulanık", "Buzlu cam gibi", Tog("Bulanık", S.LockBlur, v => { S.LockBlur = v; LockSample(); }));
+                    Slider("Karartma", "Yüksek değerde saat ve tuşlar daha rahat okunur", 20, 85, S.LockDim, x => "%" + Math.Round(x), x => { S.LockDim = (int)Math.Round(x); if (lockTint != null) lockTint.Color = LockBackground.Tint(true); });
+                }
+            }
+            finally { pane = main; }
+            LockSample();
+        }
+
+        SolidColorBrush lockTint;
+
+        void LockSample()
+        {
+            previewExtra.Children.Clear();
+            var cap = T("Kilit ekranı", Theme.Caption, Theme.TextTertiary); cap.Margin = new Thickness(2, 8, 0, 6);
+            var g = new Grid { Height = 150, Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x11, 0x14)) };
+            var tint = lockTint = new SolidColorBrush(LockBackground.Tint(false));
+            g.Children.Add(new Border { Background = tint });
+            TextBlock W(string s, double size, FontWeight w) => new TextBlock { Text = s, FontFamily = Theme.Display, FontSize = size, FontWeight = w, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
+            var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
+            for (int i = 0; i < 4; i++) dots.Children.Add(new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(3.5), Margin = new Thickness(4, 0, 4, 0), Background = i < 2 ? Brushes.White : Theme.OnDark(70) });
+            g.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { W(DateTime.Now.ToString("HH:mm"), 34, Theme.Bold), W("Kilitli", 12.5, Theme.Regular), dots } });
+            LockBackground.Load(S.LockBack, 480, 270, img => { if (img == null) return; g.Children.Insert(0, LockBackground.Layer(img, S.LockBlur, 7)); tint.Color = LockBackground.Tint(true); });
+            g.SizeChanged += (s, e) => g.Clip = new RectangleGeometry(new Rect(e.NewSize), Theme.RadiusLg, Theme.RadiusLg);
+            previewExtra.Children.Add(cap); previewExtra.Children.Add(g);
         }
 
         // ================= Calistir (Win+R) =================

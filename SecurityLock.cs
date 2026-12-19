@@ -292,7 +292,8 @@ namespace FloatingDock
             readonly StackPanel dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Height = 16, Margin = new Thickness(0, 18, 0, 22) };
             readonly SolidColorBrush back = new SolidColorBrush(Color.FromRgb(0x0F, 0x11, 0x14));
             readonly TranslateTransform shake = new TranslateTransform();
-            bool closing;
+            readonly Grid layers = new Grid();
+            bool closing, hasImage;
 
             static readonly Brush Fg = new SolidColorBrush(Color.FromRgb(0xED, 0xF1, 0xF5)), Dim = new SolidColorBrush(Color.FromRgb(0xA9, 0xB2, 0xBC));
 
@@ -304,10 +305,21 @@ namespace FloatingDock
                 screen = s;
                 Title = "FloatingDock Kilit";
                 WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true;
-                Background = back; WindowStartupLocation = WindowStartupLocation.Manual; Width = 400; Height = 300;
+                Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x11, 0x14)); WindowStartupLocation = WindowStartupLocation.Manual; Width = 400; Height = 300;
                 Closing += (a, e) => e.Cancel = !closing;
                 clock = T("", 64, Theme.Bold, Fg); date = T("", 16, Theme.Regular, Dim);
                 message = T("", 16, Theme.Bold, Fg); message.Margin = new Thickness(0, 26, 0, 0);
+                layers.Children.Add(new Border { Background = back });
+                Content = layers;
+                LockBackground.Load(Settings.Current.LockBack, s.Width, s.Height, img =>
+                {
+                    if (img == null || closing) return;
+                    var l = LockBackground.Layer(img, Settings.Current.LockBlur);
+                    layers.Children.Insert(0, l);
+                    hasImage = true;
+                    Render();
+                    if (Theme.Motion) l.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)));
+                });
                 if (!s.Primary) return;
                 var pad = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, HorizontalAlignment = HorizontalAlignment.Center };
                 foreach (var k in "123456789\b0\n")
@@ -327,7 +339,7 @@ namespace FloatingDock
                 sp.Children.Add(clock); sp.Children.Add(date); sp.Children.Add(message);
                 dots.RenderTransform = shake;
                 sp.Children.Add(dots); sp.Children.Add(pad);
-                Content = new Viewbox { Child = sp, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24) };
+                layers.Children.Add(new Viewbox { Child = sp, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24) });
             }
 
             /// <summary>Ekrani tam kapla ve en ustte kal.</summary>
@@ -344,7 +356,7 @@ namespace FloatingDock
                 date.Text = n.ToString("d MMMM dddd", new System.Globalization.CultureInfo("tr-TR"));
                 message.Text = msg;
                 // yavas, sabit renk gecisi: hizli yanip sonme yok
-                back.Color = alarm ? Color.FromRgb(0x6E, 0x15, 0x15) : Color.FromRgb(0x0F, 0x11, 0x14);
+                back.Color = alarm ? Color.FromArgb(hasImage ? (byte)215 : (byte)255, 0x6E, 0x15, 0x15) : LockBackground.Tint(hasImage);
                 if (dots.Children.Count != Math.Max(MinPin, count)) { dots.Children.Clear(); for (int i = 0; i < Math.Max(MinPin, count); i++) dots.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(7, 0, 7, 0) }); }
                 for (int i = 0; i < dots.Children.Count; i++) ((Border)dots.Children[i]).Background = i < count ? Fg : Theme.OnDark(50);
             }

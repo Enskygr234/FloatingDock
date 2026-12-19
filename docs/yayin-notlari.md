@@ -12,6 +12,7 @@
 ### Yeni
 - **Çalıştır (Win+R):** dock'a uyan yeni pencere. Kısayol düğmeleri, geçmiş, yönetici olarak açma; internetten kod indiren şüpheli komutlarda uyarır
 - **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin
+- **Kilit arka planı:** masaüstün, hazır duvar kâğıtları ya da kendi resmin; bulanıklık ve karartma ayarı
 - **Üç yeni duvar kâğıdı:** Göl Evi, Kod Odası, Dağ Evi
 
 ## Kurulum

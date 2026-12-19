@@ -88,6 +88,10 @@ namespace FloatingDock
         public string LockSalt { get; set; } = "";
         public int LockDelay { get; set; }
         public bool LockButton { get; set; } = true;
+        /// <summary>v2.2 kilit arka plani (LockBackground), bulaniklik ve karartma (%).</summary>
+        public string LockBack { get; set; } = "desktop";
+        public bool LockBlur { get; set; } = true;
+        public int LockDim { get; set; } = 45;
         /// <summary>"small" | "medium" | "large"</summary>
         public string DockSize { get; set; } = "medium";
         public bool Magnify { get; set; } = true;

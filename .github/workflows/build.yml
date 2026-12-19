@@ -147,6 +147,18 @@ jobs:
           "yanlis PIN ile acildi: $yanlis, dogru PIN ile acildi: $(Test-Path $kd), surec kapandi: $($p.HasExited)" | Tee-Object -FilePath "$shots\kilit-sonuc.txt"
           if (-not $p.HasExited) { $p.Kill() }
 
+          # 5b2) v2.2 kilit arka plani: duvar kagidi bulanik ve net, alarmda kirmizi, dogru PIN acar
+          foreach ($b2 in @("dag-evi", $true), @("kod-odasi", $false)) {
+            $kset = "$env:LOCALAPPDATA\FloatingDock\settings.json"; $korj = if (Test-Path $kset) { Get-Content $kset -Raw } else { "{}" }
+            $j = $korj | ConvertFrom-Json; $j | Add-Member -Force LockBack $b2[0]; $j | Add-Member -Force LockBlur $b2[1]; $j | ConvertTo-Json -Depth 8 | Set-Content $kset -Encoding utf8
+            $kd = Join-Path $shots "kilit-$($b2[0]).txt"; Remove-Item $kd -ErrorAction SilentlyContinue
+            $p = Start-Process $exe -ArgumentList "--lock-test", "`"$kd`"" -PassThru; Start-Sleep -Seconds 9; Shot "kilit-$($b2[0])"
+            [M]::mouse_event(1, 40, 40, 0, [IntPtr]::Zero); Start-Sleep -Seconds 1; Shot "kilit-$($b2[0])-alarm"
+            Tus @(0x31, 0x32, 0x33, 0x34, 0x0D); Start-Sleep -Seconds 3
+            "TEST kilit arka plan $($b2[0]): $(if (Test-Path $kd) { 'TAMAM' } else { 'HATA' }) PIN ile acildi" | Tee-Object -FilePath "$shots\kilit-sonuc.txt" -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; $korj | Set-Content $kset -Encoding utf8
+          }
+
           # 5c) telefon baglantisi: sahte telefon (tools/sahte_telefon.py) ayni protokolle baglanir ve her ozelligi dener
           $tk = [Convert]::ToBase64String([byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 }))
           $env:FD_TEST_KEY = $tk; $env:FD_TEST_ID = "0a1b2c3d"

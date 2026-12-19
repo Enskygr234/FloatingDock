@@ -1,21 +1,16 @@
-## FloatingDock 2.1
+## FloatingDock 2.2
 
-### Telefonunu bağla (Android)
-- Bildirimler, pano, dosya gönderme, müzik ve ses kumandası, pil. Telefon ve bilgisayar aynı modemde olsun; bilgisayar kablolu olabilir
-- Uygulama: [FloatingDock.apk](https://github.com/Enskygr234/FloatingDock/releases/tag/android-son) (Android 8 ve üstü)
-- Ayarlar → Telefon'daki QR kodunu bir kez okut, sonra kendiliğinden bağlanır. Her şey ev ağında kalır ve şifrelidir
+### Üst kapsül artık senin
+- Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
+- Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
+
+### Daha akıcı
+- Dock ikonları büyürken harcanan işlemci yaklaşık dörtte bire indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
+- **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 
 ### Yeni
-- **Pano geçmişi:** son kopyaladığın yazı ve resimler dock'ta, tıklayınca yazdığın yere yapışır. Yalnız bellekte durur
-- **Oyun modu:** tam ekran oyunda dock ve bildirimler çekilir, köşede CPU / GPU sıcaklığı kalır
-- **Çalışma alanları:** Okul, Oyun, Kod… Birlikte kullandığın uygulamalar ve duvar kâğıdı tek tıkla
-- **Kilide fotoğraf (isteğe bağlı):** alarm çalınca dokunanın fotoğrafı çekilir, yalnız bu bilgisayarda kalır
-
-### Tasarım
-- Daha sade Başlat menüsü: keskin ikonlar, son dosyalar ve çalışma alanları ana sayfada
-- Dock'taki müzik bölümü çalan şarkının kapağından renk alır
-- Üst kapsül duruma göre değişir: müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili
-- Ayar ekranları baştan sona Türkçe
+- **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin
+- **Üç yeni duvar kâğıdı:** Göl Evi, Kod Odası, Dağ Evi
 
 ## Kurulum
 **FloatingDock.exe** dosyasını indirip çalıştır. Eski sürüm açıksa yerine kendisi geçer, ayarların kalır. .NET kurmaya gerek yok. Windows 11 ya da Windows 10 (1809 ve üzeri).

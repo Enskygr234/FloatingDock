@@ -81,6 +81,8 @@ Dock'a sağ tık → **Winter Kişiselleştirme Merkezi…** ya da Ayarlar → *
 - **Üst Kapsül:** nelerin görüneceği, sıcaklık uyarı sınırı, yatay konum, tam boy pencerede küçülme
 - **Güvenlik Kilidi:** PIN belirle / değiştir / kaldır, alarm gecikmesi, sesi dene
 - **Başlat Menüsü:** Winter logosu, genişlik / yükseklik (tam ekran ya da panel), opaklık, köşe yuvarlaklığı, bulanıklık, renk tonu, saat, kenar şeridi; sabitlenenleri sürükleyerek sıralama, ekleme / kaldırma, **kategoriler**, son kullanılan uygulamalar, önerilen dosyalar; açılma animasyonu ve konumu, arama davranışı, güç menüsü seçenekleri
+- **Üst Kapsül:** renk, boyut, köşe, opaklık; bölümleri aç / kapat ve sırala (CPU, RAM, GPU, internet hızı, hava, telefonun pili, saat, kendi yazın)
+- **Performans:** Akıcı / Dengeli / Tasarruf ve FloatingDock'un kendi işlemci, bellek kullanımı
 - **Duvar Kâğıtları:** sekiz hazır duvar kâğıdı (Winter Night, Arctic Blue, Midnight Purple, Cyber Winter, Pure Minimal, Göl Evi, Kod Odası, Dağ Evi), kendi fotoğrafını ekleme / kaldırma, doldur / sığdır / ortala, tam ekran önizleme ve **her monitöre ayrı** duvar kâğıdı. “Uygula” Windows masaüstü arka planını gerçekten değiştirir; ilk değişiklikten önceki duvar kâğıtların saklanır ve tek tıkla geri gelir
 - **Renk ve Temalar:** hazır Winter temaları (tema + palet + vurgu + Başlat tonu + duvar kâğıdı), açık / koyu, palet, vurgu rengi
 - **Animasyonlar:** aç / kapat, hız, Başlat açılış efekti (yakınlaş, kaydır, belir, yok)

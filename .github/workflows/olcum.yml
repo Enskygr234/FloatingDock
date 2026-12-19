@@ -1,7 +1,5 @@
 name: Olcum
 on:
-  push:
-    branches: [surum-2.2]
   workflow_dispatch:
 jobs:
   olcum:

@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -29,7 +31,7 @@ android {
             storeFile = ks
             storePassword = System.getenv("FD_KEYSTORE_PASSWORD")
             // anahtarin takma adi dosyadan okunur (Windows'ta olusturulan .pfx rastgele ad verir)
-            val store = java.security.KeyStore.getInstance("PKCS12")
+            val store = KeyStore.getInstance("PKCS12")
             ks.inputStream().use { i -> store.load(i, System.getenv("FD_KEYSTORE_PASSWORD").toCharArray()) }
             storeType = "PKCS12"
             keyAlias = store.aliases().toList().first { a -> store.isKeyEntry(a) }

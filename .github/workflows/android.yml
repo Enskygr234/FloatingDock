@@ -41,14 +41,21 @@ jobs:
             echo "IMZALI=1" >> "$GITHUB_ENV"
           else
             echo "::warning::FD_KEYSTORE_B64 yok: APK gecici anahtarla imzalaniyor, guncellemeler eski surumun uzerine kurulamaz."
+            # ayni imza yolu denensin diye rastgele adli gecici anahtar
+            PW=$(openssl rand -hex 16); echo "::add-mask::$PW"
+            keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/fd.jks" -storepass "$PW" -alias "te-$(openssl rand -hex 6)" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=FloatingDock deneme"
+            echo "FD_KEYSTORE_FILE=$RUNNER_TEMP/fd.jks" >> "$GITHUB_ENV"
+            echo "GECICI_PW=$PW" >> "$GITHUB_ENV"
           fi
 
       - name: Birim testleri (sifreleme bilgisayar tarafiyla ayni mi)
+        env:
+          FD_KEYSTORE_PASSWORD: ${{ secrets.FD_KEYSTORE_PASSWORD || env.GECICI_PW }}
         run: gradle testReleaseUnitTest --no-daemon
 
       - name: APK derle
         env:
-          FD_KEYSTORE_PASSWORD: ${{ secrets.FD_KEYSTORE_PASSWORD }}
+          FD_KEYSTORE_PASSWORD: ${{ secrets.FD_KEYSTORE_PASSWORD || env.GECICI_PW }}
           FD_DENEME: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
         run: gradle assembleRelease --no-daemon --stacktrace
 

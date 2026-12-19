@@ -19,6 +19,10 @@ namespace FloatingDock
         /// <summary>Suresiz donen kucuk animasyonlar (ses dalgasi) her kareyi cizdirmesin: saydam pencerede bu pahali.</summary>
         public static T Endless<T>(T a) where T : Timeline { Timeline.SetDesiredFrameRate(a, Fluid ? 60 : 20); return a; }
 
+        /// <summary>Golgeli, duran zemin icin: bir kez cizilir, ustundeki icerik degisince yeniden hesaplanmaz. Ekran olcegi kadar net.</summary>
+        public static System.Windows.Media.CacheMode Cache(System.Windows.Media.Visual v) =>
+            new System.Windows.Media.BitmapCache(Math.Max(1, System.Windows.Media.VisualTreeHelper.GetDpi(v).DpiScaleX)) { SnapsToDevicePixels = true };
+
         static TimeSpan lastCpu;
         static DateTime lastAt;
 

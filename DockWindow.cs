@@ -100,7 +100,7 @@ namespace FloatingDock
         static string VisualSig()
         {
             var s = Settings.Current;
-            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired);
+            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired, Perf.Saver);
         }
 
         /// <summary>Gorunum ayari degisti: kapsulu yeniden kur (yeniden baslatma gerekmez).</summary>
@@ -249,8 +249,8 @@ namespace FloatingDock
             // hap: genis yumusak golge + dibe yakin ince golge, yukaridan asagi hafif gecisli dolgu, parlak ince kenar
             var pill = new Grid { Margin = new Thickness(PadSide, PadTop, PadSide, PadBottom) };
             var radius = new CornerRadius(PillRadius);
-            pillBack = new Grid { IsHitTestVisible = false };
-            pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush(), Effect = Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2) });
+            pillBack = new Grid { IsHitTestVisible = false, CacheMode = Perf.Cache(this) };
+            pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush(), Effect = Perf.Saver ? null : Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2) });
             pillBack.Children.Add(Theme.Rim(PillRadius));
             pill.Children.Add(pillBack);
             pill.Children.Add(row);

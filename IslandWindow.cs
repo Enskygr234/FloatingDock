@@ -31,7 +31,8 @@ namespace FloatingDock
         readonly SolidColorBrush accent = new SolidColorBrush(DefaultAccent);
         IntPtr hwnd;
 
-        Border pill;
+        Border pill, pillBack;
+        Grid pillCache;
         FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView, transferView;
         readonly Dictionary<string, FrameworkElement> views = new Dictionary<string, FrameworkElement>();
         // ses / parlaklik gostergesi
@@ -136,16 +137,19 @@ namespace FloatingDock
         {
             pill = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(252, 0x15, 0x18, 0x1C)),
-                BorderBrush = Theme.OnDark(26),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(20),
+                Background = Brushes.Transparent, // zemin ve golge pillBack'te: icerik oynarken (ses dalgasi) golge yeniden hesaplanmasin
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 8, 0, 0),
-                Width = 0, Height = 0, Opacity = 0,
+                Width = 0, Height = 0, Opacity = 0
+            };
+            pillBack = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(252, 0x15, 0x18, 0x1C)),
+                BorderBrush = Theme.OnDark(26), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(20),
                 Effect = Perf.Saver ? null : Shade
             };
+            pillCache = new Grid { IsHitTestVisible = false, Children = { pillBack }, CacheMode = Perf.Cache(this) };
             pill.RenderTransform = pillShift;
             pill.PreviewMouseLeftButtonDown += (s, e) => { Native.GetCursorPos(out pressAt); pressed = true; };
             pill.PreviewMouseMove += OnDragMove;
@@ -176,7 +180,8 @@ namespace FloatingDock
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
             views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
-            pill.Child = host;
+            host.Margin = new Thickness(1); // kenar cizgisi kadar
+            pill.Child = new Grid { Children = { pillCache, host } };
             return new Grid { Children = { pill } };
         }
 
@@ -309,7 +314,7 @@ namespace FloatingDock
         void ApplyLook()
         {
             var e = Perf.Saver ? null : Shade;
-            if (pill.Effect != e) pill.Effect = e;
+            if (pillBack.Effect != e) pillBack.Effect = e;
             if (wave != null && waveFor != Settings.Current.PerfMode) { wave.Children.Clear(); wave = null; statusText = ""; }
             if (state == "status") state = ""; // olculer yeniden hesaplansin
         }
@@ -799,10 +804,10 @@ namespace FloatingDock
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
-            pill.CornerRadius = new CornerRadius(r);
+            pillBack.CornerRadius = new CornerRadius(r);
             // saydamlik yalniz kucuk kapsulde: bildirim ve paneller hep okunakli
             var f = Fill(); byte al = (byte)(252 * (s == "status" || s == "line" ? Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0 : 1));
-            pill.Background = new SolidColorBrush(Color.FromArgb(al, f.R, f.G, f.B));
+            pillBack.Background = new SolidColorBrush(Color.FromArgb(al, f.R, f.G, f.B));
             pill.IsHitTestVisible = w > 0;
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == s);

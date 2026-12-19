@@ -10,7 +10,7 @@
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet)
 ![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-8FC4FF?style=flat-square)
 
-<img src="docs/masaustu.png" width="820" alt="FloatingDock 2.0 masaüstü: altta dock, üstte sistem kapsülü">
+<img src="docs/masaustu.png" width="820" alt="FloatingDock masaüstü: altta dock, üstte sistem kapsülü">
 
 </div>
 

@@ -1,0 +1,15 @@
+TAMAM yanlış anahtarla bağlanan telefon reddedildi
+TAMAM eşleşme anahtarıyla bağlandı, bilgisayar: runnervm8z2it
+TAMAM bilgisayarda çalan şarkı telefona geldi: 'Buzul Yolu'
+TAMAM telefonda kopyalanan yazı bilgisayarın panosuna geçti
+TAMAM bilgisayarda kopyalanan yazı telefona geldi
+TAMAM gizli işaretli kopya telefona gitmedi
+TAMAM sonraki normal kopya yine gidiyor
+TAMAM dosya İndirilenler\FloatingDock'a eksiksiz geldi, klasör dışına yazılamadı
+TAMAM telefondan ses düzeyi değişti (-1)
+TAMAM tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi
+TAMAM kopan bağlantı yeniden kuruldu
+TAMAM bilgisayar telefonu ağda aradı
+TAMAM ters bağlantı: bilgisayar telefona kendisi bağlandı
+TAMAM ters bağlantıda bilgi akıyor
+SONUC: hepsi geçti

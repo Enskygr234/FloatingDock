@@ -1,0 +1,9 @@
+TEST kamera (sanal makinede kamera yok): 0 kare, Kamera bulunamadı ya da başka bir uygulama kullanıyor
+TEST pano gecmisinden Not Defteri'ne yapisan: 'dotnet build -c Release
+'
+TEST calisma alani acti: notepad True, charmap True
+TEST oyun sonrasi dock calisiyor: True
+TEST yuk 2.1: bosta %56.15 cekirdek, fare dock ustunde %248.24, bellek 187 MB
+TEST yuk 2.2 akici: bosta %11.15 cekirdek, fare dock ustunde %48.83, bellek 178 MB
+TEST yuk 2.2 dengeli: bosta %7.71 cekirdek, fare dock ustunde %52.15, bellek 172 MB
+TEST yuk 2.2 tasarruf: bosta %5.00 cekirdek, fare dock ustunde %46.29, bellek 170 MB

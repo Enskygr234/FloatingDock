@@ -1,0 +1,3 @@
+12/19/2026 12:29:04 PM  System.Runtime.InteropServices.COMException (0xC00DABE0): No capture devices are available.
+No capture devices are available.
+   at FloatingDock.LockCamera.Shoot(Int32 count, Func`1 stop) in D:\a\FloatingDock\FloatingDock\LockCamera.cs:line 30

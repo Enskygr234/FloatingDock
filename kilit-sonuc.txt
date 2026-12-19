@@ -1,0 +1,1 @@
+yanlis PIN ile acildi: False, dogru PIN ile acildi: True, surec kapandi: True

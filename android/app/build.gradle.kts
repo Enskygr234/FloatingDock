@@ -12,8 +12,9 @@ android {
         applicationId = "com.winterdeveloper.floatingdock"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        // her derlemede artar: yeni APK eskisinin uzerine kurulabilsin
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "2.1.0"
         // deneme APK'si ayri uygulama olarak, kurulu surumun yanina kurulur (imza cakismasi olmaz)
         val deneme = System.getenv("FD_DENEME") == "1"
         if (deneme) { applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme" }
@@ -27,7 +28,11 @@ android {
         if (ks != null) create("fd") {
             storeFile = ks
             storePassword = System.getenv("FD_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("FD_KEY_ALIAS") ?: "floatingdock"
+            // anahtarin takma adi dosyadan okunur (Windows'ta olusturulan .pfx rastgele ad verir)
+            val store = java.security.KeyStore.getInstance("PKCS12")
+            ks.inputStream().use { i -> store.load(i, System.getenv("FD_KEYSTORE_PASSWORD").toCharArray()) }
+            storeType = "PKCS12"
+            keyAlias = store.aliases().toList().first { a -> store.isKeyEntry(a) }
             keyPassword = System.getenv("FD_KEYSTORE_PASSWORD")
         }
     }

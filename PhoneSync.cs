@@ -476,7 +476,12 @@ namespace FloatingDock
             string t = null;
             for (int i = 0; i < 3 && t == null; i++)
             {
-                try { if (Clipboard.ContainsText()) t = Clipboard.GetText(); else return; }
+                try
+                {
+                    var d = Clipboard.GetDataObject();
+                    if (d == null || ClipHistory.Secret(d)) return; // parola yoneticisinin gizli kopyasi telefona gitmesin
+                    if (Clipboard.ContainsText()) t = Clipboard.GetText(); else return;
+                }
                 catch (COMException) { Thread.Sleep(40); }
             }
             if (string.IsNullOrEmpty(t) || t == lastClip || t.Length > 200_000) return;

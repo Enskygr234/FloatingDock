@@ -82,6 +82,11 @@ say(ps("Get-Clipboard") == "FloatingDock pano testi ğüşıöç", "telefonda ko
 ps("Set-Clipboard -Value 'bilgisayardan merhaba'")
 m = L.wait("clip", 6); say(m is not None and m.get("text") == "bilgisayardan merhaba", "bilgisayarda kopyalanan yazı telefona geldi")
 
+# 6b) parola yoneticisinin "gizli" isaretledigi kopya telefona gitmemeli
+gizli = ps("Add-Type -AssemblyName System.Windows.Forms; $d = New-Object Windows.Forms.DataObject; $d.SetText('cok-gizli'); $d.SetData('ExcludeClipboardContentFromMonitorProcessing', $false, (New-Object IO.MemoryStream (, [byte[]](0,0,0,0)))); [Windows.Forms.Clipboard]::SetDataObject($d, $true); [Windows.Forms.Clipboard]::GetText()")
+m = L.wait("clip", 4); say(gizli == "cok-gizli" and m is None, "gizli işaretli kopya telefona gitmedi")
+ps("Set-Clipboard -Value 'normal'"); m = L.wait("clip", 6); say(m is not None and m.get("text") == "normal", "sonraki normal kopya yine gidiyor")
+
 # 7) dosya gonder (600 KB, birkac parca)
 data = os.urandom(600 * 1024)
 L.send({"t": "file_start", "fid": "a1", "name": "../../gizli\\deneme.bin", "size": len(data)})

@@ -67,7 +67,7 @@ namespace FloatingDock
             }
         }
 
-        static bool Secret(IDataObject d)
+        public static bool Secret(IDataObject d)
         {
             if (d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing") || d.GetDataPresent("Clipboard Viewer Ignore")) return true;
             return d.GetDataPresent("CanIncludeInClipboardHistory") && d.GetData("CanIncludeInClipboardHistory") is System.IO.MemoryStream m && m.Length >= 1 && m.ToArray()[0] == 0;

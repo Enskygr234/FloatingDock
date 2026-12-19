@@ -38,6 +38,7 @@ jobs:
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/fd.jks"
             echo "FD_KEYSTORE_FILE=$RUNNER_TEMP/fd.jks" >> "$GITHUB_ENV"
+            echo "IMZALI=1" >> "$GITHUB_ENV"
           else
             echo "::warning::FD_KEYSTORE_B64 yok: APK gecici anahtarla imzalaniyor, guncellemeler eski surumun uzerine kurulamaz."
           fi
@@ -71,8 +72,9 @@ jobs:
 
       # telefondan giris yapmadan indirilebilsin: "on surum" olarak yayinla
       # (on surumler masaustu uygulamasinin guncelleme kontrolune gorunmez)
+      # kalici imza yoksa yayinlama: gecici imzali APK sonradan guncellenemez
       - name: On surum olarak yayinla
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && env.IMZALI == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-son

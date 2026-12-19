@@ -249,6 +249,20 @@ jobs:
           git add -A; git commit -qm "CI ekranlari $env:GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-ekranlar
 
+      - name: Imza betigi testi (gecici anahtar)
+        shell: powershell
+        run: |
+          $env:FD_IMZA_TEST = "$env:RUNNER_TEMP\imza"
+          Get-Content tools/imza-olustur.ps1 -Raw | Invoke-Expression
+          $pw = (Get-Content "$env:FD_IMZA_TEST\sifre.txt" -Raw).Trim()
+          $bt = (Get-ChildItem "$env:ANDROID_HOME\build-tools" | Sort-Object { [version]($_.Name -replace "-.*") } | Select-Object -Last 1).FullName
+          Invoke-WebRequest -UseBasicParsing "https://github.com/${{ github.repository }}/raw/ci-apk/FloatingDock.apk" -OutFile "$env:FD_IMZA_TEST\a.apk"
+          & "$bt\apksigner.bat" sign --ks "$env:FD_IMZA_TEST\floatingdock.pfx" --ks-type PKCS12 --ks-pass "pass:$pw" "$env:FD_IMZA_TEST\a.apk"
+          if ($LASTEXITCODE) { throw "imzalanamadi" }
+          & "$bt\apksigner.bat" verify --print-certs "$env:FD_IMZA_TEST\a.apk" | Select-String "DN" | ForEach-Object { "TEST imza: $_" }
+          if ($LASTEXITCODE) { throw "imza gecersiz" }
+          Remove-Item -Recurse -Force $env:FD_IMZA_TEST
+
       # deneme exe'si: giris yapmadan, zip'siz indirilebilsin diye tek commit'lik ci-exe dalina
       - name: Deneme exe'sini ci-exe dalina koy
         if: github.event_name == 'push' && github.ref == 'refs/heads/telefon-baglantisi'

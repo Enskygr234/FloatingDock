@@ -127,13 +127,7 @@ namespace FloatingDock
             }
             else if (s.TopCapsule)
             {
-                void Part(string label, string value, bool warn = false)
-                {
-                    double gap = isl.Children.Count == 0 ? 0 : label == "" ? 11 : 20;
-                    if (label != "" && label != "·") { var l = T(label, 15, topDim, Theme.Regular); l.Margin = new Thickness(gap, 0, 7, 0); isl.Children.Add(l); gap = 0; }
-                    var v = T(value, 16, warn ? hot : Colors.White, Theme.Bold); v.Margin = new Thickness(gap, 0, 0, 0); isl.Children.Add(v);
-                }
-                foreach (var (label, value, warn) in IslandWindow.StatusParts(true)) Part(label, value, warn);
+                isl.Children.Add(new Border());
             }
             if (isl.Children.Count > 0)
             {
@@ -144,10 +138,9 @@ namespace FloatingDock
                 };
                 if (Mode != "phone" && s.TopCapsule)
                 {
-                    var f = IslandWindow.Fill();
-                    island.Background = B(Color.FromArgb((byte)(255 * Math.Clamp(s.TopOpacity, 20, 100) / 100), f.R, f.G, f.B));
-                    island.CornerRadius = new CornerRadius(Math.Min(21, s.TopRadius * 1.24));
-                    island.LayoutTransform = new ScaleTransform(s.TopScale / 100.0, s.TopScale / 100.0);
+                    island = CapsuleStyle.Sample(CapsuleStyle.Now);
+                    island.HorizontalAlignment = HorizontalAlignment.Left; island.VerticalAlignment = VerticalAlignment.Top;
+                    double ks = 1.24 * s.TopScale / 100.0; island.LayoutTransform = new ScaleTransform(ks, ks);
                 }
                 island.Measure(new Size(W, H));
                 double iw = island.DesiredSize.Width;

@@ -1,6 +1,7 @@
 ## FloatingDock 2.2
 
 ### Üst kapsül artık senin
+- **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
 

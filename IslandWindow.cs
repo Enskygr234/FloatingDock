@@ -232,12 +232,12 @@ namespace FloatingDock
         StackPanel Wave()
         {
             if (wave != null) return wave;
-            waveFor = Settings.Current.PerfMode;
+            waveFor = Settings.Current.PerfMode + CapsuleStyle.Now;
             wave = new StackPanel { Orientation = Orientation.Horizontal, Height = 14, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
             double[] secs = { 0.42, 0.58, 0.36, 0.5 };
             for (int i = 0; i < 4; i++)
             {
-                var r = new Rectangle { Width = 2.5, Height = 8, RadiusX = 1.2, RadiusY = 1.2, Fill = accent, Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
+                var r = new Rectangle { Width = 2.5, Height = 8, RadiusX = 1.2, RadiusY = 1.2, Fill = CapsuleStyle.WaveBrush(CapsuleStyle.Now) ?? accent, Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
                 if (Theme.Motion && !Perf.Saver) r.BeginAnimation(HeightProperty, Perf.Endless(new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) }));
                 wave.Children.Add(r);
             }
@@ -265,31 +265,31 @@ namespace FloatingDock
         /// <summary>Bolumlerin sirasi: kullanicinin sirasi, sonra yeni eklenenler.</summary>
         public static List<string> Order() => Settings.Current.TopOrder.Where(k => PartKeys.Contains(k)).Concat(PartKeys).Distinct().ToList();
 
-        /// <summary>Acik bolumler: (etiket, deger, uyari). Okunamayan bolum cizilmez; sample: onizlemede ornek degerle gosterilir.</summary>
-        public static List<(string label, string value, bool hot)> StatusParts(bool sample = false)
+        /// <summary>Acik bolumler: (anahtar, etiket, deger, uyari). Okunamayan bolum cizilmez; sample: onizlemede ornek degerle gosterilir.</summary>
+        public static List<(string key, string label, string value, bool hot)> StatusParts(bool sample = false)
         {
             var s = Settings.Current;
-            var l = new List<(string, string, bool)>();
+            var l = new List<(string, string, string, bool)>();
             foreach (var k in Order())
                 switch (k)
                 {
                     case "cpu":
                         double? t = Sensors.CpuTemp ?? (sample ? 54 : null);
                         bool temp = s.TopTemp && t != null;
-                        if (temp) l.Add(("CPU", Deg(t), t >= s.TopHot));
-                        if (s.TopCpu) l.Add((temp ? "" : "CPU", "%" + Sensors.Cpu, false));
+                        if (temp) l.Add((k, "CPU", Deg(t), t >= s.TopHot));
+                        if (s.TopCpu) l.Add((k, temp ? "" : "CPU", "%" + Sensors.Cpu, false));
                         break;
-                    case "ram": if (s.TopRam) l.Add(("RAM", "%" + Sensors.Ram, false)); break;
+                    case "ram": if (s.TopRam) l.Add((k, "RAM", "%" + Sensors.Ram, false)); break;
                     case "gpu":
                         double? g = Sensors.GpuTemp ?? (sample ? 48 : null);
-                        if (s.TopGpu && g != null) l.Add(("GPU", Deg(g), g >= s.TopHot)); break;
-                    case "net": if (s.TopNet) l.Add(("↓", Sensors.Speed(Sensors.NetDown), false)); break;
+                        if (s.TopGpu && g != null) l.Add((k, "GPU", Deg(g), g >= s.TopHot)); break;
+                    case "net": if (s.TopNet) l.Add((k, "↓", Sensors.Speed(Sensors.NetDown), false)); break;
                     case "weather":
-                        if (s.TopWeather && (sample || Weather.Current != null)) l.Add(("Hava", Weather.Current != null ? Weather.Temp(Weather.Current.Temp) : "12°", false)); break;
+                        if (s.TopWeather && (sample || Weather.Current != null)) l.Add((k, "Hava", Weather.Current != null ? Weather.Temp(Weather.Current.Temp) : "12°", false)); break;
                     case "phone":
-                        if (s.TopPhone && (sample || PhoneSync.Connected && PhoneSync.Battery >= 0)) l.Add(("Telefon", "%" + (PhoneSync.Connected && PhoneSync.Battery >= 0 ? PhoneSync.Battery : 76), false)); break;
-                    case "clock": if (s.TopClock) l.Add(("·", DateTime.Now.ToString("HH:mm"), false)); break;
-                    case "text": if (!string.IsNullOrWhiteSpace(s.TopText)) l.Add(("·", s.TopText.Trim(), false)); break;
+                        if (s.TopPhone && (sample || PhoneSync.Connected && PhoneSync.Battery >= 0)) l.Add((k, "Telefon", "%" + (PhoneSync.Connected && PhoneSync.Battery >= 0 ? PhoneSync.Battery : 76), false)); break;
+                    case "clock": if (s.TopClock) l.Add((k, "", DateTime.Now.ToString("HH:mm"), false)); break;
+                    case "text": if (!string.IsNullOrWhiteSpace(s.TopText)) l.Add((k, "", s.TopText.Trim(), false)); break;
                 }
             return l;
         }
@@ -313,9 +313,7 @@ namespace FloatingDock
         /// <summary>Ayar degisince rengi, golgeyi ve boyutu yeniden kur.</summary>
         void ApplyLook()
         {
-            var e = Perf.Saver ? null : Shade;
-            if (pillBack.Effect != e) pillBack.Effect = e;
-            if (wave != null && waveFor != Settings.Current.PerfMode) { wave.Children.Clear(); wave = null; statusText = ""; }
+            if (wave != null && waveFor != Settings.Current.PerfMode + CapsuleStyle.Now) { wave.Children.Clear(); wave = null; statusText = ""; }
             if (state == "status") state = ""; // olculer yeniden hesaplansin
         }
 
@@ -323,23 +321,11 @@ namespace FloatingDock
         {
             var parts = StatusParts();
             bool playing = Settings.Current.TopSmart && cur?.Playing == true;
-            var sig = string.Join("|", parts) + playing;
+            var sig = string.Join("|", parts) + playing + CapsuleStyle.Now;
             if (sig != statusText)
             {
                 statusText = sig;
-                statusRow.Children.Clear();
-                bool first = true;
-                if (playing && parts.Count > 0) statusRow.Children.Add(Wave());
-                foreach (var (label, value, hot) in parts)
-                {
-                    var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(first ? 0 : label == "" ? 9 : 16, 0, 0, 0) };
-                    if (label != "" && label != "·") { var lb = Text(12, Dim); lb.Text = label; lb.Margin = new Thickness(0, 0, 6, 0); sp.Children.Add(lb); }
-                    var v = Text(13, hot ? new SolidColorBrush(Hot) : Brushes.White);
-                    v.Text = value; v.FontWeight = Theme.Bold;
-                    System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
-                    sp.Children.Add(v);
-                    statusRow.Children.Add(sp); first = false;
-                }
+                CapsuleStyle.Build(statusRow, CapsuleStyle.Now, parts, playing ? Wave() : null);
             }
             void Set(Meter m, double? v, string text, double max, bool hot)
             {
@@ -772,7 +758,7 @@ namespace FloatingDock
                 // LayoutTransform olcuye dahil: once olceksiz genislik; pencereye sigmayan uzun kapsul biraz kuculur
                 double raw = statusRow.DesiredSize.Width / statusScale + 34, k = Math.Min(Math.Clamp(Settings.Current.TopScale / 100.0, 0.7, 1.6), (WinW - 24) / raw);
                 if (Math.Abs(k - statusScale) > 0.005) { statusScale = k; statusRow.LayoutTransform = new ScaleTransform(k, k); }
-                w = Math.Ceiling(raw * k); h = Math.Round(34 * k); r = Math.Min(h / 2, Settings.Current.TopRadius * k);
+                w = Math.Ceiling(raw * k); h = Math.Round(CapsuleStyle.Height(CapsuleStyle.Now) * k); r = Math.Min(h / 2, CapsuleStyle.Radius(CapsuleStyle.Now) * k);
                 if (same)
                 {
                     // yalniz sayilar degisti: genisligi yumusakca uydur, icerigi yakip sondurme
@@ -805,9 +791,21 @@ namespace FloatingDock
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
             pillBack.CornerRadius = new CornerRadius(r);
-            // saydamlik yalniz kucuk kapsulde: bildirim ve paneller hep okunakli
-            var f = Fill(); byte al = (byte)(252 * (s == "status" || s == "line" ? Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0 : 1));
-            pillBack.Background = new SolidColorBrush(Color.FromArgb(al, f.R, f.G, f.B));
+            // stil ve saydamlik yalniz kucuk kapsulde: bildirim ve paneller hep koyu ve okunakli
+            var shade = Perf.Saver ? null : Shade;
+            if (s == "status" || s == "line")
+            {
+                var (back, line, width, effect) = CapsuleStyle.Look(CapsuleStyle.Now, shade);
+                pillBack.Background = back; pillBack.BorderBrush = line; pillBack.BorderThickness = new Thickness(s == "line" ? Math.Min(width, 1) : width);
+                if (pillBack.Effect != effect) pillBack.Effect = effect;
+            }
+            else
+            {
+                var f = Fill();
+                pillBack.Background = new SolidColorBrush(Color.FromArgb(252, f.R, f.G, f.B));
+                pillBack.BorderBrush = Theme.OnDark(26); pillBack.BorderThickness = new Thickness(1);
+                if (pillBack.Effect != shade) pillBack.Effect = shade;
+            }
             pill.IsHitTestVisible = w > 0;
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == s);
@@ -842,7 +840,7 @@ namespace FloatingDock
             if (Settings.Current.IslandOsd) CheckOsd();
             if (tickNo % Perf.IslandPerSecond == 0) CheckBattery();
             CheckEdge();
-            if (Settings.Current.TopClock && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
+            if ((Settings.Current.TopClock || CapsuleStyle.Now == "clock") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
             ApplyState();
         }
 

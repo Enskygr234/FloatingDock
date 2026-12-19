@@ -558,8 +558,11 @@ namespace FloatingDock
         void BuildTop()
         {
             Row("Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar", Tog("Üst kapsül", S.TopCapsule, v => S.TopCapsule = v));
+            Group("Stil");
+            var styles = new StackPanel(); pane.Children.Add(styles);
+            CapsuleStyles(styles);
             Group("Görünüm");
-            Row("Renk", null, Seg(new[] { "Koyu", "Siyah", "Lacivert", "Vurgu" }, new[] { "dark", "black", "navy", "accent" }, S.TopColor, v => S.TopColor = v));
+            Row("Renk", "Kar Cam'da hep açık renk", Seg(new[] { "Koyu", "Siyah", "Lacivert", "Vurgu" }, new[] { "dark", "black", "navy", "accent" }, S.TopColor, v => S.TopColor = v));
             Slider("Boyut", null, 80, 150, S.TopScale, x => "%" + Math.Round(x), x => S.TopScale = (int)Math.Round(x));
             Slider("Köşe yuvarlaklığı", null, 0, 17, S.TopRadius, x => x > 16.5 ? "Tam yuvarlak" : Math.Round(x) + " px", x => S.TopRadius = (int)Math.Round(x));
             Slider("Opaklık", "Bildirimler ve açılan paneller hep tam opak kalır", 30, 100, S.TopOpacity, x => "%" + Math.Round(x), x => S.TopOpacity = (int)Math.Round(x));
@@ -575,6 +578,29 @@ namespace FloatingDock
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
             Row("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye ince bir çizgiye iner", Tog("Tam boy pencerede küçül", S.TopShrink, v => S.TopShrink = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
+        }
+
+        /// <summary>Stiller: her biri kendi kucuk ornegiyle.</summary>
+        void CapsuleStyles(StackPanel box)
+        {
+            box.Children.Clear();
+            foreach (var (key, name, desc) in CapsuleStyle.All)
+            {
+                var k = key; bool on = CapsuleStyle.Now == k;
+                var g = new Grid { Margin = new Thickness(14, 9, 12, 9) };
+                g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                tx.Children.Add(T(name, Theme.Body, Theme.TextPrimary, Theme.Bold));
+                var d = T(desc, Theme.Caption, Theme.TextTertiary); d.TextWrapping = TextWrapping.Wrap; tx.Children.Add(d);
+                g.Children.Add(tx);
+                var sample = CapsuleStyle.Sample(k, 4); sample.Margin = new Thickness(14, 10, 14, 10);
+                var view = new Border { CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new LinearGradientBrush(Color.FromRgb(0x0B, 0x12, 0x33), Color.FromRgb(0x24, 0x3A, 0x86), 20), Height = 48, IsHitTestVisible = false, Child = new Viewbox { Child = sample, StretchDirection = StretchDirection.DownOnly } };
+                Grid.SetColumn(view, 1); g.Children.Add(view);
+                var b = Flyout.Clickable(g, () => { S.TopStyle = k; Changed(); CapsuleStyles(box); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 0, 3);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Kapsül stili: " + name + (on ? ", seçili" : ""));
+                box.Children.Add(b);
+            }
         }
 
         /// <summary>Kapsulun bolumleri: ac / kapat ve sirala. Yalniz bu kutu yeniden cizilir (sayfa basa kaymasin).</summary>

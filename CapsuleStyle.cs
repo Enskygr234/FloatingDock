@@ -122,18 +122,20 @@ namespace FloatingDock
         static void Clock(StackPanel row, List<(string key, string label, string value, bool hot)> parts, UIElement wave, Brush ink, Brush dim, Brush hot)
         {
             var rest = parts.Where(p => p.key != "clock").ToList();
-            // islemcinin sicakligi ve kullanimi ayni yanda kalsin
-            int half = (rest.Count + 1) / 2;
-            if (half < rest.Count && rest[half].label == "" && rest[half].key == "cpu") half++;
             StackPanel Side(IEnumerable<(string key, string label, string value, bool hot)> l, HorizontalAlignment h)
             {
                 var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = h };
                 foreach (var p in l) sp.Children.Add(Segment(p, sp.Children.Count == 0, 13, ink, dim, hot));
                 return sp;
             }
-            var left = Side(rest.Take(half), HorizontalAlignment.Right); var right = Side(rest.Skip(half), HorizontalAlignment.Left);
-            if (wave != null) left.Children.Insert(0, wave);
             var inf = new Size(double.PositiveInfinity, double.PositiveInfinity);
+            // iki yan birbirine en yakin genislikte olsun; "CPU 54 %47" bolunmesin
+            double Wide(IEnumerable<(string key, string label, string value, bool hot)> l) { var x = Side(l, HorizontalAlignment.Center); x.Measure(inf); return x.DesiredSize.Width; }
+            double extra = wave != null ? 30 : 0;
+            int half = Enumerable.Range(0, rest.Count + 1).Where(i => i == rest.Count || rest[i].label != "" || rest[i].key != "cpu")
+                .OrderBy(i => Math.Abs(Wide(rest.Take(i)) + extra - Wide(rest.Skip(i)))).First();
+            var left = Side(rest.Take(half), HorizontalAlignment.Center); var right = Side(rest.Skip(half), HorizontalAlignment.Center);
+            if (wave != null) left.Children.Insert(0, wave);
             left.Measure(inf); right.Measure(inf);
             double w = Math.Max(left.DesiredSize.Width, right.DesiredSize.Width);
             var time = T(DateTime.Now.ToString("HH:mm"), 22, ink, true); time.Margin = new Thickness(w > 0 ? 18 : 2, -2, w > 0 ? 18 : 2, 0);

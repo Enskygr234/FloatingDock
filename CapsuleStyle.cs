@@ -58,6 +58,7 @@ namespace FloatingDock
         public static void Build(StackPanel row, string st, List<(string key, string label, string value, bool hot)> parts, UIElement wave)
         {
             row.Children.Clear();
+            if (wave is FrameworkElement { Parent: Panel old }) old.Children.Remove(wave); // dalga tek oge: onceki yerinden (saat stilinde ic panel) ayir
             row.Height = Height(st);
             Brush ink = st == "snow" ? B(0x14304A) : Brushes.White, dim = st == "snow" ? B(0x4B6B80) : B(0xB4BCC6), hot = st == "snow" ? B(0xB3382B) : B(0xFF8A6B);
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
@@ -69,7 +70,7 @@ namespace FloatingDock
                 bool first = i == 0;
                 if (st == "rings" && RingOf(p, out double pct, out uint color))
                 {
-                    var r = Ring(pct, p.hot ? hot : B(color), p.key == "cpu" ? "CPU" : p.label, p.value, ink, dim, p.hot ? hot : ink);
+                    var r = Ring(pct, p.hot ? hot : B(color), p.key == "cpu" ? (p.value.EndsWith("°", StringComparison.Ordinal) ? "CPU ısı" : "CPU") : p.label, p.value, ink, dim, p.hot ? hot : ink);
                     r.Margin = new Thickness(first ? -6 : 16, 0, 0, 0); row.Children.Add(r); ringBefore = true;
                     continue;
                 }

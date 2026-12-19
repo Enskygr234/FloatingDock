@@ -36,7 +36,8 @@ namespace FloatingDock
                 if (el == null || el.ActualWidth <= 0 || b.ActualWidth <= 0) return;
                 var o = el.TranslatePoint(new Point(0, 0), canvas);
                 bool top = Mode == "ust";
-                double w = top ? el.ActualWidth + 60 : el.ActualWidth / 2 + 16, h = el.ActualHeight + 22;
+                var size = el.LayoutTransform.TransformBounds(new Rect(el.RenderSize)).Size; // kapsulun boyut ayari
+                double w = top ? size.Width + 60 : el.ActualWidth / 2 + 16, h = size.Height + 22;
                 double x = top ? o.X - 30 : half == 0 ? o.X - 12 : o.X + el.ActualWidth / 2 - 4;
                 brush.Viewbox = new Rect(x, top ? 0 : Math.Min(o.Y - 11, H - h), w, h);
                 b.Height = Math.Min(110, b.ActualWidth * h / w);

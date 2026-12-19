@@ -589,7 +589,7 @@ namespace FloatingDock
                 var k = key; bool on = CapsuleStyle.Now == k;
                 var g = new Grid { Margin = new Thickness(14, 9, 12, 9) };
                 g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
                 tx.Children.Add(T(name, Theme.Body, Theme.TextPrimary, Theme.Bold));
                 var d = T(desc, Theme.Caption, Theme.TextTertiary); d.TextWrapping = TextWrapping.Wrap; tx.Children.Add(d);
                 g.Children.Add(tx);

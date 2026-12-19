@@ -25,7 +25,7 @@ namespace FloatingDock
             ("dock", "", "Dock Ayarları", "Kapsülün görünümü, bölümleri ve davranışı"),
             ("ust", "\uE9CA", "Üst Kapsül", "CPU sıcaklığı, kullanım ve diğer bilgiler"),
             ("baslat", "", "Başlat Menüsü", "Görünüm, uygulamalar ve davranış"),
-            ("duvar", "", "Duvar Kâğıtları", "Beş Winter duvar kâğıdı, kendi görsellerin ve her ekrana ayrı seçim"),
+            ("duvar", "", "Duvar Kâğıtları", "Hazır duvar kâğıtları, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("performans", "\uEC4A", "Performans", "Akıcı, dengeli ya da tasarruf"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),

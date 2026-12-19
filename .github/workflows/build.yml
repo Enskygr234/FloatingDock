@@ -72,7 +72,7 @@ jobs:
           Start-Sleep -Seconds 3; Shot "masaustu-geri-alindi"
 
           # 3) Kisisellestirme Merkezi: her kategori
-          $cats = "dock", "ust", "kilit", "telefon", "baslat", "duvar", "renk", "animasyon", "bilesen"
+          $cats = "dock", "ust", "kilit", "telefon", "baslat", "duvar", "renk", "performans", "animasyon", "bilesen"
           foreach ($c in $cats) { Panel @("--panel", "kisisel", "9", $c, "--demo") "merkez-$c" }
 
           # 4) Baslat menusu: tam ekran ve panel modu
@@ -203,6 +203,27 @@ jobs:
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           Remove-Item Env:FD_GAME_TEST
 
+          # 5e) v2.2: ozel kapsul ve FloatingDock'un kendi yuku (2.1 ile karsilastirma; muzik dalgasi acikken, sonra fare dock ustunde gezerken)
+          $orj = Get-Content $set -Raw
+          $j = $orj | ConvertFrom-Json
+          foreach ($kv in @{ TopScale = 130; TopColor = "navy"; TopRadius = 8; TopOpacity = 80; TopNet = $true; TopClock = $true; TopText = "Winter"; TopOrder = @("text", "clock", "cpu", "net", "ram") }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }
+          $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "kapsul-ozel"; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } else { "TEST HATA ozel kapsulle dock kapandi" | Tee-Object -FilePath $yeni -Append }
+          $eski = "$env:TEMP\fd21.exe"; Invoke-WebRequest -UseBasicParsing "https://github.com/${{ github.repository }}/releases/download/v2.1.0/FloatingDock.exe" -OutFile $eski
+          foreach ($o in @("2.1", $eski, "balanced"), @("2.2 akici", $exe, "fluid"), @("2.2 dengeli", $exe, "balanced"), @("2.2 tasarruf", $exe, "saver")) {
+            $j = $orj | ConvertFrom-Json; $j | Add-Member -Force PerfMode $o[2]; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+            $p = Start-Process $o[1] -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 14
+            $p.Refresh(); $a = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds 15; $p.Refresh(); $b = $p.TotalProcessorTime.TotalMilliseconds
+            $sw = [Diagnostics.Stopwatch]::StartNew(); $i = 0; $sc = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            while ($sw.ElapsedMilliseconds -lt 8000) { $i++; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($sc.Width / 2 + 180 * [Math]::Sin($i / 40))), ($sc.Height - 45); Start-Sleep -Milliseconds 2 }
+            if ($o[0] -eq "2.2 dengeli") { Shot "dock-buyutme" }
+            $p.Refresh(); $c = $p.TotalProcessorTime.TotalMilliseconds
+            "TEST yuk $($o[0]): bosta %{0:N2} cekirdek, fare dock ustunde %{1:N2}, bellek {2:N0} MB" -f (($b - $a) / 150), (($c - $b) / 80), ($p.PrivateMemorySize64 / 1MB) | Tee-Object -FilePath $yeni -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          }
+          $orj | Set-Content $set -Encoding utf8
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2
@@ -265,7 +286,7 @@ jobs:
 
       # deneme exe'si: giris yapmadan, zip'siz indirilebilsin diye tek commit'lik ci-exe dalina
       - name: Deneme exe'sini ci-exe dalina koy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/telefon-baglantisi'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/telefon-baglantisi' || github.ref == 'refs/heads/surum-2.2')
         shell: pwsh
         run: |
           New-Item -ItemType Directory "$env:RUNNER_TEMP/exe" | Out-Null; Copy-Item publish/FloatingDock.exe "$env:RUNNER_TEMP/exe/"; cd "$env:RUNNER_TEMP/exe"

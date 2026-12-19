@@ -130,16 +130,10 @@ namespace FloatingDock
                 void Part(string label, string value, bool warn = false)
                 {
                     double gap = isl.Children.Count == 0 ? 0 : label == "" ? 11 : 20;
-                    if (label != "") { var l = T(label, 15, topDim, Theme.Regular); l.Margin = new Thickness(gap, 0, 7, 0); isl.Children.Add(l); gap = 0; }
+                    if (label != "" && label != "·") { var l = T(label, 15, topDim, Theme.Regular); l.Margin = new Thickness(gap, 0, 7, 0); isl.Children.Add(l); gap = 0; }
                     var v = T(value, 16, warn ? hot : Colors.White, Theme.Bold); v.Margin = new Thickness(gap, 0, 0, 0); isl.Children.Add(v);
                 }
-                double temp = Sensors.CpuTemp ?? 54;
-                if (s.TopTemp) Part("CPU", Math.Round(temp) + "°", temp >= s.TopHot);
-                if (s.TopCpu) Part(s.TopTemp ? "" : "CPU", "%" + Sensors.Cpu);
-                if (s.TopRam) Part("RAM", "%" + Sensors.Ram);
-                if (s.TopGpu) Part("GPU", Math.Round(Sensors.GpuTemp ?? 48) + "°");
-                if (s.TopWeather) Part("Hava", "12°");
-                if (s.TopClock) Part("", DateTime.Now.ToString("HH:mm"));
+                foreach (var (label, value, warn) in IslandWindow.StatusParts(true)) Part(label, value, warn);
             }
             if (isl.Children.Count > 0)
             {
@@ -148,6 +142,13 @@ namespace FloatingDock
                     CornerRadius = new CornerRadius(Mode == "phone" ? 16 : 21), Background = B(top), BorderBrush = B(Color.FromArgb(26, 255, 255, 255)), BorderThickness = new Thickness(1), Child = isl, Effect = Shadow(true, 16, 3),
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
                 };
+                if (Mode != "phone" && s.TopCapsule)
+                {
+                    var f = IslandWindow.Fill();
+                    island.Background = B(Color.FromArgb((byte)(255 * Math.Clamp(s.TopOpacity, 20, 100) / 100), f.R, f.G, f.B));
+                    island.CornerRadius = new CornerRadius(Math.Min(21, s.TopRadius * 1.24));
+                    island.LayoutTransform = new ScaleTransform(s.TopScale / 100.0, s.TopScale / 100.0);
+                }
                 island.Measure(new Size(W, H));
                 double iw = island.DesiredSize.Width;
                 island.Margin = new Thickness(Math.Clamp(W * s.IslandX - iw / 2, 10, Math.Max(10, W - iw - 10)), 12, 0, 0);

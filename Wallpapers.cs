@@ -32,6 +32,9 @@ namespace FloatingDock
             ("midnight-purple", "Midnight Purple", "Siyah ve mor tonlarda gece, kuzey ışıkları"),
             ("cyber-winter", "Cyber Winter", "Minimal fütüristik şehir ve neon ışıklar"),
             ("pure-minimal", "Pure Minimal", "Sade, premium koyu masaüstü"),
+            ("gol-evi", "Göl Evi", "Ay ışığında karlı dağlar ve göl kıyısında ışıklı ev"),
+            ("kod-odasi", "Kod Odası", "Neon ışıklı kodlama odası, karlı şehir manzarası"),
+            ("dag-evi", "Dağ Evi", "Dolunay, göl ve bacası tüten dağ evi"),
         };
 
         public static bool IsCustom(string id) => id != null && id.StartsWith("custom:", StringComparison.Ordinal);
@@ -331,9 +334,27 @@ namespace FloatingDock
             return tcs.Task;
         }
 
+        /// <summary>Exe'nin icindeki resim (wallpapers klasoru): ekrani dolduracak sekilde ortadan kirpilir. Cizim duvar kagidiysa null.</summary>
+        static BitmapSource Photo(string id, int w, int h)
+        {
+            using var st = typeof(Wallpapers).Assembly.GetManifestResourceStream("wallpapers/" + id + ".jpg");
+            if (st == null) return null;
+            var bi = new BitmapImage();
+            bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.CreateOptions = BitmapCreateOptions.IgnoreColorProfile; bi.StreamSource = st; bi.EndInit(); bi.Freeze();
+            double k = Math.Max(w / (double)bi.PixelWidth, h / (double)bi.PixelHeight), iw = bi.PixelWidth * k, ih = bi.PixelHeight * k;
+            var v = new DrawingVisual();
+            RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.HighQuality);
+            using (var d = v.RenderOpen()) d.DrawImage(bi, new Rect((w - iw) / 2, (h - ih) / 2, iw, ih));
+            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(v); rtb.Freeze();
+            return rtb;
+        }
+
         /// <summary>Hazir duvar kagidini verilen boyutta cizer.</summary>
         public static BitmapSource Render(string id, int w, int h)
         {
+            var photo = Photo(id, w, h);
+            if (photo != null) return photo;
             var root = new ContainerVisual();
             var rnd = new Random(StableSeed(id));
             switch (id)

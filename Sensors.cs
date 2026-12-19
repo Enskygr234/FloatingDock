@@ -31,7 +31,9 @@ namespace FloatingDock
         {
             if (timer != null) return;
             ReadCpu();
-            timer = new Timer(_ => Poll(), null, 400, 2000);
+            timer = new Timer(_ => Poll(), null, 400, Perf.SensorMs);
+            int ms = Perf.SensorMs;
+            Settings.Current.Changed += () => { if (ms != Perf.SensorMs) { ms = Perf.SensorMs; timer.Change(ms, ms); } };
         }
 
         static void Poll()
@@ -40,7 +42,11 @@ namespace FloatingDock
             try
             {
                 ReadCpu(); ReadRam();
-                if (round % 2 == 0) { CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature(); }
+                if (Settings.Current.TopNet) ReadNet(); else netAt = default;
+                if (DateTime.UtcNow >= tempAt)
+                {
+                    tempAt = DateTime.UtcNow.AddMilliseconds(Perf.Saver ? 9000 : 3500); // WMI sorgusu pahali: hiz ayarindan bagimsiz seyrek CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature();
+                }
                 if (Program.Demo && CpuTemp == null) { CpuTemp = 54; Source = "Örnek değer"; }
                 round++;
                 Changed?.Invoke();
@@ -119,6 +125,28 @@ namespace FloatingDock
             if (lastTotal != 0 && dt > 0) Cpu = (int)Math.Clamp(Math.Round(100.0 * (dt - di) / dt), 0, 100);
             lastIdle = idle; lastTotal = total;
         }
+
+        static DateTime tempAt;
+
+        /// <summary>Internet hizi (bayt/sn): modeme cikan kartlarin toplami.</summary>
+        public static double NetDown, NetUp;
+        static long netR, netS; static DateTime netAt;
+
+        static void ReadNet()
+        {
+            long r = 0, t = 0;
+            foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up || ni.NetworkInterfaceType == System.Net.NetworkInformation.NetworkInterfaceType.Loopback) continue;
+                if (ni.GetIPProperties().GatewayAddresses.Count == 0) continue;
+                var st = ni.GetIPStatistics(); r += st.BytesReceived; t += st.BytesSent;
+            }
+            var now = DateTime.UtcNow; double sec = (now - netAt).TotalSeconds;
+            if (netAt != default && sec > 0.2) { NetDown = Math.Max(0, (r - netR) / sec); NetUp = Math.Max(0, (t - netS) / sec); }
+            netR = r; netS = t; netAt = now;
+        }
+
+        public static string Speed(double b) => b >= 1048576 ? (b / 1048576).ToString("0.0") + " MB/s" : Math.Round(b / 1024) + " KB/s";
 
         static void ReadRam()
         {

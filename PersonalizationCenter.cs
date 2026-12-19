@@ -27,6 +27,7 @@ namespace FloatingDock
             ("baslat", "", "Başlat Menüsü", "Görünüm, uygulamalar ve davranış"),
             ("duvar", "", "Duvar Kâğıtları", "Beş Winter duvar kâğıdı, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
+            ("performans", "\uEC4A", "Performans", "Akıcı, dengeli ya da tasarruf"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
             ("telefon", "", "Telefon", "FloatingDock telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
             ("alan", "\uE821", "Çalışma Alanları", "Tek tıkla birlikte açılan uygulamalar ve duvar kâğıdı"),
@@ -53,7 +54,7 @@ namespace FloatingDock
 
         readonly LivePreview preview = new LivePreview();
         readonly StackPanel nav = new StackPanel();
-        readonly StackPanel pane = new StackPanel();
+        StackPanel pane = new StackPanel();
         readonly ScrollViewer paneScroll;
         readonly TextBlock paneTitle = Flyout.Text("", 26, Theme.TextPrimary, Theme.Heavy);
         readonly TextBlock paneDesc = Flyout.Text("", Theme.Body, Theme.TextTertiary);
@@ -240,6 +241,7 @@ namespace FloatingDock
                 case "baslat": BuildStart(); preview.Mode = "start"; previewCaption.Text = "Başlat menüsü seçtiğin boyut, konum, ton ve düzenle burada açılır."; break;
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = "Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."; break;
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
+                case "performans": BuildPerf(); preview.Mode = "dock"; previewCaption.Text = "Performans ayarı dock, üst kapsül ve ölçümlerin hızını belirler."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
                 case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki kapsülde görünür."; break;
                 case "alan": BuildAreas(); preview.Mode = "start"; previewCaption.Text = "Çalışma alanların Başlat menüsünde ve dock'un sağ tık menüsünde durur."; break;
@@ -378,6 +380,16 @@ namespace FloatingDock
         // ================= 1. Dock =================
         void BuildDock()
         {
+            Group("Hazır stiller", "Birine bas, sonra aşağıdan istediğin gibi değiştir");
+            void Style(string size, int radius, int opacity, string tiles, double mag)
+            { S.DockSize = size; S.DockRadius = radius; S.DockOpacity = opacity; S.DockTiles = tiles; S.Magnify = mag > 0; if (mag > 0) S.MagnifyAmount = mag; S.Save(); Changed(); Select("dock"); }
+            pane.Children.Add(Buttons(
+                Flyout.SecondaryButton("Sade", () => Style("medium", 18, 100, "none", 0.3)),
+                Flyout.SecondaryButton("Cam", () => Style("medium", 24, 62, "none", 0.35)),
+                Flyout.SecondaryButton("Renkli", () => Style("large", 26, 100, "pastel", 0.35)),
+                Flyout.SecondaryButton("Mini", () => Style("small", 14, 92, "none", 0.45)),
+                Flyout.SecondaryButton("Keskin", () => Style("medium", 4, 100, "none", 0))));
+            Row("Performans", "Zayıf bilgisayarda Tasarruf'u seç", PerfSeg());
             Group("Görünüm");
             Row("Boyut", null, Seg(new[] { "Küçük", "Orta", "Büyük" }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v));
             Slider("Köşe yuvarlaklığı", null, 0, 36, S.DockRadius, x => Math.Round(x) + " px", x => S.DockRadius = (int)Math.Round(x));
@@ -544,18 +556,80 @@ namespace FloatingDock
         void BuildTop()
         {
             Row("Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar", Tog("Üst kapsül", S.TopCapsule, v => S.TopCapsule = v));
-            Group("Neler görünsün");
-            Row("CPU sıcaklığı", Sensors.CpuTemp == null ? "Bu bilgisayar sıcaklığı bildirmiyor. LibreHardwareMonitor açıkken okunur" : "Kaynak: " + Sensors.Source, Tog("CPU sıcaklığı", S.TopTemp, v => S.TopTemp = v));
-            Row("CPU kullanımı", null, Tog("CPU kullanımı", S.TopCpu, v => S.TopCpu = v));
-            Row("Bellek (RAM)", null, Tog("Bellek", S.TopRam, v => S.TopRam = v));
-            Row("GPU sıcaklığı", Sensors.GpuTemp == null ? "Yalnız NVIDIA kartlarda okunur; bu bilgisayarda bulunamadı" : "NVIDIA", Tog("GPU sıcaklığı", S.TopGpu, v => S.TopGpu = v));
-            Row("Hava durumu", "Şehir dock ayarlarından seçilir", Tog("Hava durumu", S.TopWeather, v => S.TopWeather = v));
-            Row("Saat", null, Tog("Saat", S.TopClock, v => S.TopClock = v));
+            Group("Görünüm");
+            Row("Renk", null, Seg(new[] { "Koyu", "Siyah", "Lacivert", "Vurgu" }, new[] { "dark", "black", "navy", "accent" }, S.TopColor, v => S.TopColor = v));
+            Slider("Boyut", null, 80, 150, S.TopScale, x => "%" + Math.Round(x), x => S.TopScale = (int)Math.Round(x));
+            Slider("Köşe yuvarlaklığı", null, 0, 17, S.TopRadius, x => x > 16.5 ? "Tam yuvarlak" : Math.Round(x) + " px", x => S.TopRadius = (int)Math.Round(x));
+            Slider("Opaklık", "Bildirimler ve açılan paneller hep tam opak kalır", 30, 100, S.TopOpacity, x => "%" + Math.Round(x), x => S.TopOpacity = (int)Math.Round(x));
+            Group("İçindekiler", "Oklarla sırasını değiştir");
+            var parts = new StackPanel(); pane.Children.Add(parts);
+            TopParts(parts);
+            var own = new TextBox { Text = S.TopText, MaxLength = 24, Width = 200, Height = 36, FontSize = 15, Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center, Background = Theme.Brush(Theme.Field), Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), BorderBrush = Theme.Ink(Theme.StrokeDefault) };
+            System.Windows.Automation.AutomationProperties.SetName(own, "Kapsülde görünecek yazı");
+            own.TextChanged += (s, e) => { S.TopText = own.Text; Changed(); };
+            Row("Kendi yazın", "Adın, takımın, ne istersen. Boşsa görünmez", own);
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Davranış");
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
             Row("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye ince bir çizgiye iner", Tog("Tam boy pencerede küçül", S.TopShrink, v => S.TopShrink = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
+        }
+
+        /// <summary>Kapsulun bolumleri: ac / kapat ve sirala. Yalniz bu kutu yeniden cizilir (sayfa basa kaymasin).</summary>
+        void TopParts(StackPanel box)
+        {
+            var main = pane; pane = box; // Row bu kutuya eklesin
+            try
+            {
+                box.Children.Clear();
+                var order = IslandWindow.Order();
+                foreach (var key in order)
+                {
+                    var k = key; int i = order.IndexOf(k);
+                    var r = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                    void Move(int d) { var o = IslandWindow.Order(); int at = o.IndexOf(k), to = at + d; if (to < 0 || to >= o.Count) return; o.RemoveAt(at); o.Insert(to, k); S.TopOrder = o; Changed(); TopParts(box); }
+                    var up = Flyout.IconButton("\uE70E", "Öne al", () => Move(-1), 30, 11); up.Opacity = i == 0 ? 0.3 : 1;
+                    var dn = Flyout.IconButton("\uE70D", "Arkaya al", () => Move(1), 30, 11); dn.Opacity = i == order.Count - 1 ? 0.3 : 1; dn.Margin = new Thickness(0, 0, 10, 0);
+                    r.Children.Add(up); r.Children.Add(dn);
+                    switch (k)
+                    {
+                        case "cpu":
+                            r.Children.Add(Tog("İşlemci", S.TopCpu || S.TopTemp, v => { S.TopCpu = v; S.TopTemp = v; }));
+                            Row("İşlemci", Sensors.CpuTemp == null ? "Kullanım. Bu bilgisayar sıcaklığı bildirmiyor, LibreHardwareMonitor açıkken okunur" : "Sıcaklık ve kullanım. Kaynak: " + Sensors.Source, r); break;
+                        case "ram": r.Children.Add(Tog("Bellek", S.TopRam, v => S.TopRam = v)); Row("Bellek (RAM)", null, r); break;
+                        case "gpu": r.Children.Add(Tog("GPU sıcaklığı", S.TopGpu, v => S.TopGpu = v)); Row("GPU sıcaklığı", Sensors.GpuTemp == null ? "Yalnız NVIDIA kartlarda okunur; bu bilgisayarda bulunamadı" : "NVIDIA", r); break;
+                        case "net": r.Children.Add(Tog("İnternet hızı", S.TopNet, v => S.TopNet = v)); Row("İnternet hızı", "O anki indirme hızı", r); break;
+                        case "weather": r.Children.Add(Tog("Hava durumu", S.TopWeather, v => S.TopWeather = v)); Row("Hava durumu", "Şehir dock ayarlarından seçilir", r); break;
+                        case "phone": r.Children.Add(Tog("Telefonun pili", S.TopPhone, v => S.TopPhone = v)); Row("Telefonun pili", "Telefon bağlıyken", r); break;
+                        case "clock": r.Children.Add(Tog("Saat", S.TopClock, v => S.TopClock = v)); Row("Saat", null, r); break;
+                        case "text": Row("Kendi yazın", "Aşağıdan yaz", r); break;
+                    }
+                }
+            }
+            finally { pane = main; }
+        }
+
+        // ================= Performans =================
+        UIElement PerfSeg() => Seg(new[] { "Akıcı", "Dengeli", "Tasarruf" }, new[] { "fluid", "balanced", "saver" }, S.PerfMode, v => S.PerfMode = v);
+
+        void BuildPerf()
+        {
+            Row("Performans", "Hemen uygulanır", PerfSeg());
+            Note("Akıcı: dock ve kapsül daha çabuk tepki verir, değerler saniyede bir yenilenir. Güçlü bilgisayarlar için.");
+            Note("Dengeli: çoğu bilgisayar için en uygunu.");
+            Note("Tasarruf: gölgeler ve sürekli dönen animasyonlar kapanır, değerler 5 saniyede bir yenilenir. Zayıf bilgisayar ve dizüstü pili için.");
+            Group("FloatingDock şu an ne kadar kullanıyor");
+            var use = T("Ölçülüyor…", Theme.Title, Theme.TextPrimary, Theme.Bold); use.Margin = new Thickness(6, 2, 0, 4); pane.Children.Add(use);
+            Note("Bu pencere açıkken önizleme yüzünden biraz yüksek görünür.");
+            Perf.Self();
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            t.Tick += (s, e) => { var (cpu, mb) = Perf.Self(); use.Text = "İşlemci %" + cpu.ToString("0.0") + "   ·   Bellek " + mb + " MB"; };
+            use.Loaded += (s, e) => t.Start(); use.Unloaded += (s, e) => t.Stop();
+            Group("Tek tek ayarla");
+            Row("Animasyonlar", "Paneller, Başlat, dock ve kapsül hareketleri", Tog("Animasyonlar", S.Animations, v => S.Animations = v));
+            Row("Dock ikonlarını büyüt", "Fare üzerindeyken", Tog("Dock ikonlarını büyüt", S.Magnify, v => S.Magnify = v));
+            Row("Başlat'ta arka plan bulanıklığı", null, Tog("Başlat'ta arka plan bulanıklığı", S.StartBlur, v => S.StartBlur = v));
+            Row("Masaüstü kartları", "Hava, müzik ve bugün", Tog("Masaüstü kartları", S.DesktopWidgets, v => S.DesktopWidgets = v));
         }
 
         // ================= 2. Baslat menusu =================

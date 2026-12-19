@@ -39,6 +39,17 @@ namespace FloatingDock
         public bool TopWeather { get; set; }
         public bool TopClock { get; set; }
         public bool TopShrink { get; set; } = true;
+        /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>
+        public int TopScale { get; set; } = 100;
+        public int TopOpacity { get; set; } = 100;
+        public int TopRadius { get; set; } = 17;
+        public string TopColor { get; set; } = "dark";
+        public bool TopNet { get; set; }
+        public bool TopPhone { get; set; }
+        public string TopText { get; set; } = "";
+        public List<string> TopOrder { get; set; } = new List<string>();
+        /// <summary>"fluid" | "balanced" | "saver"</summary>
+        public string PerfMode { get; set; } = "balanced";
         /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>
         public int TopHot { get; set; } = 85;
         /// <summary>Telefon uygulamasiyla baglanti: eslesme anahtari (Windows DPAPI ile korunur), bilgisayar kimligi, port, telefonun adi.</summary>

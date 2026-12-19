@@ -550,8 +550,35 @@ namespace FloatingDock
         void Magnify(double mouseX)
         {
             if (!Theme.Motion || !Settings.Current.Magnify) return; // azaltilmis hareket / ayar kapali: ikonlar buyumez
-            magX = mouseX;
-            if (!magOn) { magOn = true; AnimateMag(1, 160); }
+            magTarget = mouseX;
+            if (!magOn)
+            {
+                if ((double)GetValue(MagLevelProperty) < 0.05) magX = mouseX; // disaridan geldi: uzaktan kayarak gelmesin
+                magOn = true; AnimateMag(1, 160);
+            }
+            if (Perf.Saver) { magX = mouseX; ApplyMagnify(); return; }
+            if (!magHooked) { magHooked = true; magLast = default; CompositionTarget.Rendering += MagFrame; }
+        }
+
+        double magTarget;
+        bool magHooked;
+        TimeSpan magLast;
+
+        /// <summary>Hizli fareler saniyede 1000 kez haber verir: hesap kare basina bir kez yapilir, dalga fareyi yumusakca izler.</summary>
+        void MagFrame(object sender, EventArgs e)
+        {
+            var now = ((RenderingEventArgs)e).RenderingTime;
+            if (now == magLast) return;
+            double dt = magLast == default ? 0.016 : Math.Min(0.05, (now - magLast).TotalSeconds);
+            magLast = now;
+            double d = magTarget - magX;
+            if (Math.Abs(d) < 0.2)
+            {
+                magX = magTarget; ApplyMagnify();
+                CompositionTarget.Rendering -= MagFrame; magHooked = false; // durunca cizim de dursun
+                return;
+            }
+            magX += d * (1 - Math.Exp(-dt * 26));
             ApplyMagnify();
         }
 
@@ -1234,8 +1261,8 @@ namespace FloatingDock
             }
             // Not: ekran alani ayrilmiyor (appbar yok) -> buyutulmus pencereler ekranin en altina kadar uzanir.
             Reposition();
-            var ah = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
-            ah.Tick += (s2, e2) => AutoHideTick();
+            var ah = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Perf.DockMs) };
+            ah.Tick += (s2, e2) => { if (ah.Interval.TotalMilliseconds != Perf.DockMs) ah.Interval = TimeSpan.FromMilliseconds(Perf.DockMs); AutoHideTick(); };
             ah.Start();
             timers.Add(ah);
         }

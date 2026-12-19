@@ -122,10 +122,10 @@ namespace FloatingDock
 
             PhoneSync.Changed += () => Dispatcher.BeginInvoke(new Action(OnPhone));
             Sensors.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
-            Settings.Current.Changed += () => Dispatcher.BeginInvoke(new Action(() => { UpdateStatus(); Place(true); ApplyState(); }));
+            Settings.Current.Changed += () => Dispatcher.BeginInvoke(new Action(() => { ApplyLook(); UpdateStatus(); Place(true); ApplyState(); }));
             Weather.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
-            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-            t.Tick += (s, e) => Tick();
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000 / Perf.IslandPerSecond) };
+            t.Tick += (s, e) => { var iv = TimeSpan.FromMilliseconds(1000 / Perf.IslandPerSecond); if (t.Interval != iv) t.Interval = iv; Tick(); };
             t.Start();
             ApplyState();
         }
@@ -143,7 +143,7 @@ namespace FloatingDock
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 8, 0, 0),
                 Width = 0, Height = 0, Opacity = 0,
-                Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.32, Color = Colors.Black }
+                Effect = Perf.Saver ? null : Shade
             };
             pill.RenderTransform = pillShift;
             pill.PreviewMouseLeftButtonDown += (s, e) => { Native.GetCursorPos(out pressAt); pressed = true; };
@@ -222,15 +222,17 @@ namespace FloatingDock
 
         /// <summary>Muzik calarken durum kapsulunun basinda kapagin renginde kucuk dalga (animasyonu kesilmesin diye hep ayni oge).</summary>
         StackPanel wave;
+        string waveFor;
         StackPanel Wave()
         {
             if (wave != null) return wave;
+            waveFor = Settings.Current.PerfMode;
             wave = new StackPanel { Orientation = Orientation.Horizontal, Height = 14, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
             double[] secs = { 0.42, 0.58, 0.36, 0.5 };
             for (int i = 0; i < 4; i++)
             {
                 var r = new Rectangle { Width = 2.5, Height = 8, RadiusX = 1.2, RadiusY = 1.2, Fill = accent, Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
-                if (Theme.Motion) r.BeginAnimation(HeightProperty, new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) });
+                if (Theme.Motion && !Perf.Saver) r.BeginAnimation(HeightProperty, Perf.Endless(new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) }));
                 wave.Children.Add(r);
             }
             return wave;
@@ -252,18 +254,63 @@ namespace FloatingDock
         FrameworkElement BuildStatus() => statusRow = new StackPanel
         { Orientation = Orientation.Horizontal, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
 
-        /// <summary>Acik bolumler: (etiket, deger, uyari). Sicaklik okunamiyorsa o bolum hic cizilmez.</summary>
-        static List<(string label, string value, bool hot)> StatusParts()
+        public static readonly string[] PartKeys = { "cpu", "ram", "gpu", "net", "weather", "phone", "clock", "text" };
+
+        /// <summary>Bolumlerin sirasi: kullanicinin sirasi, sonra yeni eklenenler.</summary>
+        public static List<string> Order() => Settings.Current.TopOrder.Where(k => PartKeys.Contains(k)).Concat(PartKeys).Distinct().ToList();
+
+        /// <summary>Acik bolumler: (etiket, deger, uyari). Okunamayan bolum cizilmez; sample: onizlemede ornek degerle gosterilir.</summary>
+        public static List<(string label, string value, bool hot)> StatusParts(bool sample = false)
         {
             var s = Settings.Current;
             var l = new List<(string, string, bool)>();
-            if (s.TopTemp && Sensors.CpuTemp != null) l.Add(("CPU", Deg(Sensors.CpuTemp), IsHot));
-            if (s.TopCpu) l.Add((s.TopTemp && Sensors.CpuTemp != null ? "" : "CPU", "%" + Sensors.Cpu, false));
-            if (s.TopRam) l.Add(("RAM", "%" + Sensors.Ram, false));
-            if (s.TopGpu && Sensors.GpuTemp != null) l.Add(("GPU", Deg(Sensors.GpuTemp), Sensors.GpuTemp >= s.TopHot));
-            if (s.TopWeather && Weather.Current != null) l.Add(("Hava", Weather.Temp(Weather.Current.Temp), false));
-            if (s.TopClock) l.Add(("", DateTime.Now.ToString("HH:mm"), false));
+            foreach (var k in Order())
+                switch (k)
+                {
+                    case "cpu":
+                        double? t = Sensors.CpuTemp ?? (sample ? 54 : null);
+                        bool temp = s.TopTemp && t != null;
+                        if (temp) l.Add(("CPU", Deg(t), t >= s.TopHot));
+                        if (s.TopCpu) l.Add((temp ? "" : "CPU", "%" + Sensors.Cpu, false));
+                        break;
+                    case "ram": if (s.TopRam) l.Add(("RAM", "%" + Sensors.Ram, false)); break;
+                    case "gpu":
+                        double? g = Sensors.GpuTemp ?? (sample ? 48 : null);
+                        if (s.TopGpu && g != null) l.Add(("GPU", Deg(g), g >= s.TopHot)); break;
+                    case "net": if (s.TopNet) l.Add(("↓", Sensors.Speed(Sensors.NetDown), false)); break;
+                    case "weather":
+                        if (s.TopWeather && (sample || Weather.Current != null)) l.Add(("Hava", Weather.Current != null ? Weather.Temp(Weather.Current.Temp) : "12°", false)); break;
+                    case "phone":
+                        if (s.TopPhone && (sample || PhoneSync.Connected && PhoneSync.Battery >= 0)) l.Add(("Telefon", "%" + (PhoneSync.Connected && PhoneSync.Battery >= 0 ? PhoneSync.Battery : 76), false)); break;
+                    case "clock": if (s.TopClock) l.Add(("·", DateTime.Now.ToString("HH:mm"), false)); break;
+                    case "text": if (!string.IsNullOrWhiteSpace(s.TopText)) l.Add(("·", s.TopText.Trim(), false)); break;
+                }
             return l;
+        }
+
+        /// <summary>Kapsulun zemin rengi (yazi hep beyaz: hepsi koyu).</summary>
+        public static Color Fill()
+        {
+            var dark = Color.FromRgb(0x15, 0x18, 0x1C);
+            switch (Settings.Current.TopColor)
+            {
+                case "black": return Color.FromRgb(0x05, 0x06, 0x07);
+                case "navy": return Color.FromRgb(0x14, 0x1D, 0x42);
+                case "accent": { var a = Theme.Accent; double k = 0.30; return Color.FromRgb((byte)(dark.R * (1 - k) + a.R * k), (byte)(dark.G * (1 - k) + a.G * k), (byte)(dark.B * (1 - k) + a.B * k)); }
+                default: return dark;
+            }
+        }
+
+        double statusScale = 1;
+        static readonly System.Windows.Media.Effects.Effect Shade = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.32, Color = Colors.Black };
+
+        /// <summary>Ayar degisince rengi, golgeyi ve boyutu yeniden kur.</summary>
+        void ApplyLook()
+        {
+            var e = Perf.Saver ? null : Shade;
+            if (pill.Effect != e) pill.Effect = e;
+            if (wave != null && waveFor != Settings.Current.PerfMode) { wave.Children.Clear(); wave = null; statusText = ""; }
+            if (state == "status") state = ""; // olculer yeniden hesaplansin
         }
 
         void UpdateStatus()
@@ -280,7 +327,7 @@ namespace FloatingDock
                 foreach (var (label, value, hot) in parts)
                 {
                     var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(first ? 0 : label == "" ? 9 : 16, 0, 0, 0) };
-                    if (label != "") { var lb = Text(12, Dim); lb.Text = label; lb.Margin = new Thickness(0, 0, 6, 0); sp.Children.Add(lb); }
+                    if (label != "" && label != "·") { var lb = Text(12, Dim); lb.Text = label; lb.Margin = new Thickness(0, 0, 6, 0); sp.Children.Add(lb); }
                     var v = Text(13, hot ? new SolidColorBrush(Hot) : Brushes.White);
                     v.Text = value; v.FontWeight = Theme.Bold;
                     System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
@@ -716,7 +763,10 @@ namespace FloatingDock
             if (s == "status")
             {
                 statusRow.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                w = Math.Ceiling(statusRow.DesiredSize.Width) + 34; h = 34; r = 17;
+                // LayoutTransform olcuye dahil: once olceksiz genislik; pencereye sigmayan uzun kapsul biraz kuculur
+                double raw = statusRow.DesiredSize.Width / statusScale + 34, k = Math.Min(Math.Clamp(Settings.Current.TopScale / 100.0, 0.7, 1.6), (WinW - 24) / raw);
+                if (Math.Abs(k - statusScale) > 0.005) { statusScale = k; statusRow.LayoutTransform = new ScaleTransform(k, k); }
+                w = Math.Ceiling(raw * k); h = Math.Round(34 * k); r = Math.Min(h / 2, Settings.Current.TopRadius * k);
                 if (same)
                 {
                     // yalniz sayilar degisti: genisligi yumusakca uydur, icerigi yakip sondurme
@@ -749,6 +799,9 @@ namespace FloatingDock
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
             pill.CornerRadius = new CornerRadius(r);
+            // saydamlik yalniz kucuk kapsulde: bildirim ve paneller hep okunakli
+            var f = Fill(); byte al = (byte)(252 * (s == "status" || s == "line" ? Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0 : 1));
+            pill.Background = new SolidColorBrush(Color.FromArgb(al, f.R, f.G, f.B));
             pill.IsHitTestVisible = w > 0;
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == s);
@@ -781,9 +834,9 @@ namespace FloatingDock
             if (state == "timer" || state == "timerx") UpdateTimer();
             tickNo++;
             if (Settings.Current.IslandOsd) CheckOsd();
-            if (tickNo % 4 == 0) CheckBattery();
+            if (tickNo % Perf.IslandPerSecond == 0) CheckBattery();
             CheckEdge();
-            if (Settings.Current.TopClock && tickNo % 8 == 0) UpdateStatus();
+            if (Settings.Current.TopClock && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
             ApplyState();
         }
 
@@ -801,7 +854,7 @@ namespace FloatingDock
                 lastVol = v; lastMute = m;
                 if (changed && !ours && !fullscreen) ShowOsd(VolumeGlyph(v, m), m ? 0 : v, m ? "Sessiz" : ((int)Math.Round(v * 100)).ToString());
             }
-            if (tickNo % 4 == 0 && !brightBusy && lastBright != -1)
+            if (tickNo % Perf.IslandPerSecond == 0 && !brightBusy && lastBright != -1)
             {
                 brightBusy = true;
                 System.Threading.Tasks.Task.Run(Brightness.GetWmi).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
@@ -877,7 +930,8 @@ namespace FloatingDock
                         EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
                         BeginTime = TimeSpan.FromMilliseconds(i * 90)
                     };
-                    bar.BeginAnimation(HeightProperty, a);
+                    if (Perf.Saver) { bar.BeginAnimation(HeightProperty, null); bar.Height = 9; }
+                    else bar.BeginAnimation(HeightProperty, Perf.Endless(a));
                 }
                 else bar.BeginAnimation(HeightProperty, new DoubleAnimation(3, TimeSpan.FromMilliseconds(250)));
             }

@@ -556,7 +556,6 @@ namespace FloatingDock
                 if ((double)GetValue(MagLevelProperty) < 0.05) magX = mouseX; // disaridan geldi: uzaktan kayarak gelmesin
                 magOn = true; AnimateMag(1, 160);
             }
-            if (Perf.Saver) { magX = mouseX; ApplyMagnify(); return; }
             if (!magHooked) { magHooked = true; magLast = default; CompositionTarget.Rendering += MagFrame; }
         }
 
@@ -569,6 +568,7 @@ namespace FloatingDock
         {
             var now = ((RenderingEventArgs)e).RenderingTime;
             if (now == magLast) return;
+            if (Perf.Saver && magLast != default && (now - magLast).TotalMilliseconds < 30) return; // tasarruf: saniyede en cok ~30 kez
             double dt = magLast == default ? 0.016 : Math.Min(0.05, (now - magLast).TotalSeconds);
             magLast = now;
             double d = magTarget - magX;
@@ -803,9 +803,9 @@ namespace FloatingDock
             for (int i = 0; i < 3; i++)
             {
                 var bar = new Border { Width = 2, Height = 7, Margin = new Thickness(0.5, 0, 0.5, 0), CornerRadius = new CornerRadius(1), Background = Theme.Brush(Theme.Accent), VerticalAlignment = VerticalAlignment.Bottom };
-                if (Theme.Motion)
-                    bar.BeginAnimation(HeightProperty, new DoubleAnimation(2.5, 8, TimeSpan.FromMilliseconds(320 + rnd.Next(260)))
-                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+                if (Theme.Motion && !Perf.Saver)
+                    bar.BeginAnimation(HeightProperty, Perf.Endless(new DoubleAnimation(2.5, 8, TimeSpan.FromMilliseconds(320 + rnd.Next(260)))
+                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
                 sp.Children.Add(bar);
             }
             return host;

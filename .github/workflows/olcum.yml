@@ -1,0 +1,34 @@
+name: Olcum
+on:
+  push:
+    branches: [surum-2.2]
+    paths: [".github/workflows/olcum.yml"]
+  workflow_dispatch:
+jobs:
+  olcum:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ci-exe }
+      - shell: pwsh
+        run: |
+          Add-Type -Namespace W -Name A -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);'
+          [W.A]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null # sanal Windows'ta animasyonlar kapali gelir: gercek bilgisayar gibi ac
+          $exe = (Resolve-Path FloatingDock.exe).Path
+          $dir = Join-Path $env:LOCALAPPDATA "FloatingDock"; New-Item -ItemType Directory -Force $dir | Out-Null
+          $set = Join-Path $dir "settings.json"
+          $eski = "$env:TEMP\fd21.exe"; Invoke-WebRequest -UseBasicParsing "https://github.com/${{ github.repository }}/releases/download/v2.1.0/FloatingDock.exe" -OutFile $eski
+          $cfg = [ordered]@{
+            eski21 = @{}; hepsi = @{}; akici = @{ PerfMode = "fluid" }; kapsulsuz = @{ TopCapsule = $false }; kartsiz = @{ DesktopWidgets = $false }; animasyonsuz = @{ Animations = $false }
+            muziksiz = @{ DockMedia = $false }; tasarruf = @{ PerfMode = "saver" }; tasarruf_yalin = @{ PerfMode = "saver"; DesktopWidgets = $false; TopCapsule = $false; Animations = $false }
+          }
+          foreach ($tur in 1, 2) { foreach ($k in $cfg.Keys) { foreach ($demo in "--demo", "") {
+            if ($demo -eq "" -and $k -notin "eski21", "hepsi", "akici", "tasarruf") { continue }
+            $x = if ($k -eq "eski21") { $eski } else { $exe }
+            $cfg[$k] | ConvertTo-Json | Set-Content $set -Encoding utf8
+            $p = if ($demo) { Start-Process $x -ArgumentList $demo -PassThru } else { Start-Process $x -PassThru }
+            Start-Sleep 12; $p.Refresh(); $a = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep 15; $p.Refresh(); $b = $p.TotalProcessorTime.TotalMilliseconds
+            "TEST {0} {1} {2}: %{3:N2} cekirdek" -f $tur, $k, $demo, (($b - $a) / 150)
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          } } }

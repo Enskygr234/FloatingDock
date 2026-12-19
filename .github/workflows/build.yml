@@ -209,6 +209,8 @@ jobs:
           foreach ($kv in @{ TopScale = 130; TopColor = "navy"; TopRadius = 8; TopOpacity = 80; TopNet = $true; TopClock = $true; TopText = "Winter"; TopOrder = @("text", "clock", "cpu", "net", "ram") }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }
           $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "kapsul-ozel"; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } else { "TEST HATA ozel kapsulle dock kapandi" | Tee-Object -FilePath $yeni -Append }
+          Add-Type -Namespace W -Name A -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);'
+          [W.A]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null # sanal Windows'ta animasyonlar kapali gelir: gercek bilgisayar gibi ac
           $eski = "$env:TEMP\fd21.exe"; Invoke-WebRequest -UseBasicParsing "https://github.com/${{ github.repository }}/releases/download/v2.1.0/FloatingDock.exe" -OutFile $eski
           foreach ($o in @("2.1", $eski, "balanced"), @("2.2 akici", $exe, "fluid"), @("2.2 dengeli", $exe, "balanced"), @("2.2 tasarruf", $exe, "saver")) {
             $j = $orj | ConvertFrom-Json; $j | Add-Member -Force PerfMode $o[2]; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8

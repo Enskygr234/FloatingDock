@@ -117,7 +117,7 @@ namespace FloatingDock
     /// <summary>Win+R: Windows'un Calistir penceresi yerine Winter Calistir.</summary>
     sealed class RunFlyout : Flyout
     {
-        const int Rows = 5;
+        const int Rows = 4;
         readonly TextBox box = new TextBox();
         readonly TextBlock hint = Text("Program, klasör ya da site yaz", 18, Theme.TextTertiary);
         readonly TextBlock info = Text("", Theme.Caption, Theme.TextTertiary);
@@ -192,7 +192,7 @@ namespace FloatingDock
             favs.Visibility = favs.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             // Windows gibi: son komut secili gelir, yazmaya baslayinca silinir
             var last = Settings.Current.RunFillLast ? RunCommands.History().FirstOrDefault() : null;
-            Fill(last ?? ""); Render();
+            Fill(last ?? ""); Render(true);
             Dispatcher.BeginInvoke(new Action(() => { Keyboard.Focus(box); box.SelectAll(); }), DispatcherPriority.Input);
         }
 
@@ -204,12 +204,12 @@ namespace FloatingDock
             info.Foreground = error == null ? Theme.Fg(Theme.TextTertiary) : new SolidColorBrush(Theme.Dark ? Color.FromRgb(0xFF, 0xA3, 0x94) : Color.FromRgb(0xB3, 0x38, 0x2B));
         }
 
-        void Render()
+        void Render(bool all = false)
         {
             // oklarla gezerken liste sabit kalir
             if (sel < 0)
             {
-                var q = filling ? "" : box.Text.Trim();
+                var q = all ? "" : box.Text.Trim();
                 var hist = RunCommands.History();
                 IEnumerable<string> l = hist;
                 if (q.Length > 0)

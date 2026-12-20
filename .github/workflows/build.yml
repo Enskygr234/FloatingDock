@@ -264,10 +264,10 @@ jobs:
           $rt = "$shots\calistir.txt"; Start-Process $exe -ArgumentList "--run-test", "`"$rt`"" -Wait; Get-Content $rt | Tee-Object -FilePath $yeni -Append
 
           # 5g) v2.2 tek tikla guncelleme: sahte sunucu (127.0.0.1) + gercek dosya degisimi
+          try {
           $gd = "$env:TEMP\fdg"; New-Item -ItemType Directory -Force $gd | Out-Null
           $gexe = "$gd\FloatingDock.exe"; $yeniSurum = "$env:TEMP\fd21.exe"; $bozuk = "$gd\cokme.exe"
-          Add-Type -OutputType WindowsApplication -OutputAssembly $bozuk -TypeDefinition 'class P { static int Main() { System.Threading.Thread.Sleep(1500); return 3; } }' -ErrorAction SilentlyContinue
-          if (-not (Test-Path $bozuk)) { powershell -NoProfile -Command "Add-Type -OutputType WindowsApplication -OutputAssembly '$bozuk' -TypeDefinition 'class P { static int Main() { System.Threading.Thread.Sleep(1500); return 3; } }'" }
+          powershell -NoProfile -Command "Add-Type -OutputType WindowsApplication -OutputAssembly '$bozuk' -TypeDefinition 'class P { static int Main() { System.Threading.Thread.Sleep(1500); return 3; } }'"
           $ozet = @{}; foreach ($f in $exe, $yeniSurum, $bozuk) { $ozet[$f] = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
           foreach ($g in @("normal", $yeniSurum, $ozet[$yeniSurum], $ozet[$yeniSurum]), @("sahte-ozet", $yeniSurum, ("0" * 64), $ozet[$exe]), @("cokme", $bozuk, $ozet[$bozuk], $ozet[$exe])) {
             Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2
@@ -289,6 +289,7 @@ jobs:
           Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           "TEST guncelleme onceki surum saklandi: $(Test-Path "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe")" | Tee-Object -FilePath $yeni -Append
           Panel @("--panel", "kisisel", "9", "guncelle", "--demo") "merkez-guncelle" 7
+          } catch { "TEST guncelleme HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900

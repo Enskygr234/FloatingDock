@@ -287,7 +287,17 @@ jobs:
             if (-not $srv.HasExited) { $srv.Kill() }
           }
           Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
-          "TEST guncelleme onceki surum saklandi: $(Test-Path "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe")" | Tee-Object -FilePath $yeni -Append
+          # kurulan surum eskisini saklar, "onceki surume don" onu geri getirir
+          Remove-Item "$gexe*" -Force; Copy-Item $exe $gexe; Copy-Item $yeniSurum "$gexe.eski"
+          $env:FD_UPDATE_TEST = "http://127.0.0.1:8765/yok.json"; $env:FD_UPDATE_AUTO = "geri"
+          $gp = Start-Process $gexe -ArgumentList "--demo", "--updated", "2.1" -PassThru; Start-Sleep -Seconds 9; Shot "guncelle-kuruldu"
+          Start-Sleep -Seconds 13; Shot "guncelle-geri"
+          $bk = "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe"
+          "TEST guncelleme onceki surum saklandi: $(if ((Test-Path $bk) -and (Get-FileHash $bk -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and -not (Test-Path "$gexe.eski")) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          Start-Sleep -Seconds 22
+          "TEST guncelleme onceki surume donus: $(if ((Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count -eq 1) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          Remove-Item Env:FD_UPDATE_TEST, Env:FD_UPDATE_AUTO
+          Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           Panel @("--panel", "kisisel", "9", "guncelle", "--demo") "merkez-guncelle" 7
           } catch { "TEST guncelleme HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8

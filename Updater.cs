@@ -71,6 +71,11 @@ namespace FloatingDock
                 After(TimeSpan.FromSeconds(7), () => PersonalizationCenter.Open("guncelle"));
                 After(TimeSpan.FromSeconds(13), () => _ = InstallAsync());
             }
+            if (test != null && Environment.GetEnvironmentVariable("FD_UPDATE_AUTO") == "geri")
+            {
+                After(TimeSpan.FromSeconds(16), () => PersonalizationCenter.Open("guncelle"));
+                After(TimeSpan.FromSeconds(26), GoBack);
+            }
             timer = new Timer(_ => { if (Settings.Current.UpdateCheck) _ = CheckAsync(true); }, null, TimeSpan.FromSeconds(test != null ? 3 : 60), TimeSpan.FromHours(12));
         }
 
@@ -264,6 +269,7 @@ namespace FloatingDock
                 if (l.StartsWith("## ", StringComparison.Ordinal) || l.StartsWith("![", StringComparison.Ordinal)) continue;
                 if (l.StartsWith("#", StringComparison.Ordinal)) l = "\n" + l.TrimStart('#', ' ');
                 else if (l.StartsWith("- ", StringComparison.Ordinal)) l = "•  " + l[2..];
+                l = System.Text.RegularExpressions.Regex.Replace(l, @"\[([^\]]+)\]\([^)]+\)", "$1");
                 sb.Append(l.Replace("**", "").Replace("`", "")).Append('\n');
             }
             var s = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "\n{3,}", "\n\n").Trim();

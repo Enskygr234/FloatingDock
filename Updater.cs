@@ -146,6 +146,7 @@ namespace FloatingDock
                 await Task.Run(() =>
                 {
                     File.Delete(OldExe);
+                    Settings.Current.SaveQuiet(); // dosya degisince yuklenmemis parcalar acilamaz: ayar kaydi simdiden hazir olsun
                     File.Move(Exe, OldExe); moved = true; // calisan exe silinemez ama adi degistirilebilir
                     File.Move(NewExe, Exe);
                 });
@@ -240,18 +241,19 @@ namespace FloatingDock
 
         public static void GoBack()
         {
-            bool moved = false;
+            bool moved = false, checks = Settings.Current.UpdateCheck;
             try
             {
                 File.Copy(BackupExe, NewExe, true);
+                Settings.Current.UpdateCheck = false; Settings.Current.SaveQuiet(); // hemen yeniden onermesin. Dosya degismeden once: sonra eksik parcalar yuklenemiyor
                 File.Delete(OldExe); File.Move(Exe, OldExe); moved = true; File.Move(NewExe, Exe);
-                Settings.Current.UpdateCheck = false; Settings.Current.SaveQuiet(); // hemen yeniden onermesin
                 Process.Start(new ProcessStartInfo(OldExe) { UseShellExecute = false, ArgumentList = { "--update-watch", Exe, Environment.ProcessId.ToString(), Short(Current) } });
                 System.Windows.Application.Current.Shutdown();
             }
             catch (Exception ex)
             {
                 if (moved) try { File.Delete(Exe); File.Move(OldExe, Exe); } catch (Exception e2) { Program.Log(e2); }
+                Settings.Current.UpdateCheck = checks; Settings.Current.SaveQuiet();
                 Program.Log(ex); Set(Stage.Error, "Önceki sürüme dönülemedi: " + ex.Message);
             }
         }

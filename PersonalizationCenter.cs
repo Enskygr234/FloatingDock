@@ -602,12 +602,12 @@ namespace FloatingDock
             void Add(string key, Color c, string name)
             {
                 bool on = S.EyeColor == key;
-                var g = new Grid { Width = 28, Height = 28 };
-                g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Theme.Brush(c) });
+                var g = new Grid { Width = 23, Height = 23 };
+                g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Theme.Brush(c), Stroke = Theme.Fg(60), StrokeThickness = 0.6 });
                 if (on) g.Children.Add(new TextBlock { Text = "\uE73E", FontFamily = Theme.Icons, FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x13, 0x17)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
                 var ring = new Border { Padding = new Thickness(3), CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(2.5), BorderBrush = on ? Theme.Fg() : Brushes.Transparent, Child = g };
                 var b = Flyout.Clickable(ring, () => { S.EyeColor = key; Changed(); TopRest(box); }, 20);
-                b.Margin = new Thickness(0, 0, 4, 0); b.ToolTip = name;
+                b.Margin = new Thickness(0, 0, 1, 0); b.ToolTip = name;
                 System.Windows.Automation.AutomationProperties.SetName(b, "Göz rengi: " + name + (on ? ", seçili" : ""));
                 wp.Children.Add(b);
             }

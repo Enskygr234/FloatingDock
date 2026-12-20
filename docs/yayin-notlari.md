@@ -8,7 +8,7 @@
 
 ### Daha akıcı
 - Oyunda, tam ekran videoda ve Windows kilitliyken FloatingDock işlerini seyrekleştirir ve belleği geri verir
-- Dock ikonları büyürken harcanan işlemci yaklaşık dörtte bire indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
+- Dock ikonları büyürken harcanan işlemci dörtte birin altına indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 
 ### Yeni

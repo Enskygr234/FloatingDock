@@ -296,7 +296,7 @@ jobs:
           $bk = "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe"
           "TEST guncelleme onceki surum saklandi: $(if ((Test-Path $bk) -and (Get-FileHash $bk -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and -not (Test-Path "$gexe.eski")) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           Start-Sleep -Seconds 22
-          "TEST guncelleme onceki surume donus: $(if ((Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count -eq 1) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          "TEST guncelleme onceki surume donus (ayar kaydi: $((Get-Content $set -Raw | ConvertFrom-Json).UpdateCheck -eq $false)): $(if ((Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count -eq 1) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           Remove-Item Env:FD_UPDATE_TEST, Env:FD_UPDATE_AUTO
           Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           Panel @("--panel", "kisisel", "9", "guncelle", "--demo") "merkez-guncelle" 7

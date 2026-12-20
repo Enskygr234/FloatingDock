@@ -60,7 +60,7 @@ namespace FloatingDock
         // ---------------- gercek rozetler ----------------
         static void PollSystem()
         {
-            if (!Settings.Current.Badges) return;
+            if (!Settings.Current.Badges || Perf.Away) return;
             var now = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             try
             {

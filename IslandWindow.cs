@@ -126,9 +126,7 @@ namespace FloatingDock
             Sensors.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
             Settings.Current.Changed += () => Dispatcher.BeginInvoke(new Action(() => { ApplyLook(); UpdateStatus(); Place(true); ApplyState(); }));
             Weather.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
-            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000 / Perf.IslandPerSecond) };
-            t.Tick += (s, e) => { var iv = TimeSpan.FromMilliseconds(1000 / Perf.IslandPerSecond); if (t.Interval != iv) t.Interval = iv; Tick(); };
-            t.Start();
+            Perf.Timer(() => 1000 / Perf.IslandPerSecond, Tick);
             ApplyState();
         }
 
@@ -177,6 +175,7 @@ namespace FloatingDock
             transferView = BuildTransfer(); views["transfer"] = transferView;
             statusView = BuildStatus(); statusXView = BuildStatusExpanded();
             views["status"] = statusView; views["statusx"] = statusXView;
+            views["line"] = restView;
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
             views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
@@ -234,11 +233,10 @@ namespace FloatingDock
             if (wave != null) return wave;
             waveFor = Settings.Current.PerfMode + CapsuleStyle.Now;
             wave = new StackPanel { Orientation = Orientation.Horizontal, Height = 14, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
-            double[] secs = { 0.42, 0.58, 0.36, 0.5 };
+            waveOn = false; // Moving() gorununce baslatir
             for (int i = 0; i < 4; i++)
             {
                 var r = new Rectangle { Width = 2.5, Height = 8, RadiusX = 1.2, RadiusY = 1.2, Fill = CapsuleStyle.WaveBrush(CapsuleStyle.Now) ?? accent, Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Center };
-                if (Theme.Motion && !Perf.Saver) r.BeginAnimation(HeightProperty, Perf.Endless(new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) }));
                 wave.Children.Add(r);
             }
             return wave;
@@ -314,7 +312,7 @@ namespace FloatingDock
         void ApplyLook()
         {
             if (wave != null && waveFor != Settings.Current.PerfMode + CapsuleStyle.Now) { wave.Children.Clear(); wave = null; statusText = ""; }
-            if (state == "status") state = ""; // olculer yeniden hesaplansin
+            if (state == "status" || state == "line") state = ""; // olculer yeniden hesaplansin
         }
 
         void UpdateStatus()
@@ -326,6 +324,7 @@ namespace FloatingDock
             {
                 statusText = sig;
                 CapsuleStyle.Build(statusRow, CapsuleStyle.Now, parts, playing ? Wave() : null);
+                Moving();
             }
             void Set(Meter m, double? v, string text, double max, bool hot)
             {
@@ -375,11 +374,18 @@ namespace FloatingDock
         }
 
         /// <summary>Cizgideyken fareyi ust kenara goturunce kapsul geri gelir.</summary>
+        Eyes eyes; string eyesKind;
+        readonly Grid restView = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         void CheckEdge()
         {
             Native.GetCursorPos(out var c);
             double k = VisualTreeHelper.GetDpi(this).DpiScaleX, dx = Math.Abs(c.x / k - (Left + WinW / 2 + pillShift.X));
-            if (state == "line") edge = c.y >= 0 && c.y <= 9 * k && dx < 80;
+            if (state == "line")
+            {
+                bool bar = Eyes.Now == "line";
+                edge = c.y >= 0 && c.y <= (bar ? 9 : 22) * k && dx < (bar ? 80 : 32);
+                if (eyes != null) eyes.Tick((Left + WinW / 2 + pillShift.X) * k, 12 * k, c.x, c.y);
+            }
             else if (edge) edge = c.y >= 0 && c.y <= 52 * k && dx < pillW / 2 + 24;
         }
 
@@ -774,7 +780,12 @@ namespace FloatingDock
                 statusXView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 w = 340; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
             }
-            else if (s == "line") { w = 120; h = 5; r = 2.5; }
+            else if (s == "line")
+            {
+                var kind = Eyes.Now;
+                if (kind != eyesKind) { eyesKind = kind; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
+                (w, h, _) = Eyes.Size(kind); r = h / 2;
+            }
             else if (s == "compact") { w = 330; h = 40; r = 20; }
             else if (s == "expanded") { w = 430; h = 140; r = 20; }
             else if (s == "notif") { w = 430; h = 86; r = 18; }
@@ -785,7 +796,7 @@ namespace FloatingDock
 
             if (w > 0) { pillW = w; Place(true); }
             var dur = TimeSpan.FromMilliseconds(w > 0 ? 300 : 220);
-            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? 3 : 8, 0, 0), dur));
+            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? Eyes.Size(Eyes.Now).top : 8, 0, 0), dur));
             IEasingFunction ease = w > 0 ? new BackEase { Amplitude = s == "line" || s == "status" || s == "statusx" ? 0 : 0.12, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
@@ -796,6 +807,7 @@ namespace FloatingDock
             if (s == "status" || s == "line")
             {
                 var (back, line, width, effect) = CapsuleStyle.Look(CapsuleStyle.Now, shade);
+                if (s == "line" && eyes != null) { back = new SolidColorBrush(Color.FromArgb(252, 0x15, 0x18, 0x1C)); line = Theme.OnDark(40); }
                 pillBack.Background = back; pillBack.BorderBrush = line; pillBack.BorderThickness = new Thickness(s == "line" ? Math.Min(width, 1) : width);
                 if (pillBack.Effect != effect) pillBack.Effect = effect;
             }
@@ -809,6 +821,7 @@ namespace FloatingDock
             pill.IsHitTestVisible = w > 0;
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == s);
+            Moving();
         }
 
         static void Fade(FrameworkElement v, bool on)
@@ -831,6 +844,7 @@ namespace FloatingDock
         void Tick()
         {
             fullscreen = IsForegroundFullscreen();
+            Perf.Covered(fullscreen || GameMode.Active);
             if (placedFor != SystemParameters.PrimaryScreenWidth) Place(); // cozunurluk degisti
             if (note != null && !hovering && DateTime.Now > noteUntil) { note = null; NextNote(); }
             UpdateProgress();
@@ -879,6 +893,7 @@ namespace FloatingDock
         }
 
         // ---------------- Medya ----------------
+        byte[] artNow; bool artSet;
         void OnMedia(MediaInfo m)
         {
             bool wasPlaying = cur != null && cur.Playing;
@@ -892,12 +907,16 @@ namespace FloatingDock
                 eSource.Text = FriendlySource(m.SourceId);
                 ePlay.Text = m.Playing ? "" : "";
 
-                var img = Decode(m.Art, 168);
-                SetArt(cArt, img, 13);
-                SetArt(eArt, img, 34);
-                var c = img != null ? Dominant(m.Art) : DefaultAccent;
-                accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, TimeSpan.FromMilliseconds(500)));
-                SetEqualizer(m.Playing);
+                if (!artSet || !ReferenceEquals(artNow, m.Art)) // sarki ilerledikce kapagi yeniden cozme
+                {
+                    artSet = true; artNow = m.Art;
+                    var img = Decode(m.Art, 168);
+                    SetArt(cArt, img, 13);
+                    SetArt(eArt, img, 34);
+                    var c = img != null ? Dominant(m.Art) : DefaultAccent;
+                    accent.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(c, TimeSpan.FromMilliseconds(500)));
+                }
+                Moving();
                 eProgress.Visibility = m.Duration.TotalSeconds > 1 ? Visibility.Visible : Visibility.Collapsed;
             }
             UpdateProgress();
@@ -918,6 +937,22 @@ namespace FloatingDock
                 box.Background = Theme.OnDark(24);
                 box.Child = new TextBlock { Text = "", FontFamily = IconFont, FontSize = glyphSize * 0.5, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             }
+        }
+
+        /// <summary>Surekli donen ses dalgalari yalniz gorunurken doner: gizliyken de her karede is cikariyorlardi.</summary>
+        bool waveOn, eqOn;
+        void Moving()
+        {
+            bool playing = cur?.Playing == true, w = playing && state == "status", q = playing && (state == "compact" || state == "expanded");
+            if (wave != null && w != waveOn) { waveOn = w; AnimateWave(w); }
+            if (q != eqOn) { eqOn = q; SetEqualizer(q); }
+        }
+
+        void AnimateWave(bool on)
+        {
+            double[] secs = { 0.42, 0.58, 0.36, 0.5 };
+            for (int i = 0; i < wave.Children.Count; i++)
+                wave.Children[i].BeginAnimation(HeightProperty, !on || !Theme.Motion || Perf.Saver ? null : Perf.Endless(new DoubleAnimation(3, 13, TimeSpan.FromSeconds(secs[i])) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, BeginTime = TimeSpan.FromMilliseconds(i * 90) }));
         }
 
         void SetEqualizer(bool playing)

@@ -39,6 +39,10 @@ namespace FloatingDock
         public bool TopWeather { get; set; }
         public bool TopClock { get; set; }
         public bool TopShrink { get; set; } = true;
+        /// <summary>v2.2: kuculunce ne kalsin: "eyes" (iki goz) | "eye" (tek goz) | "line"; gozun rengi (Eyes.Palette ya da "accent"); fareye baksin.</summary>
+        public string TopRest { get; set; } = "eyes";
+        public string EyeColor { get; set; } = "ice";
+        public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>
         public int TopScale { get; set; } = 100;
         /// <summary>"classic" | "snow" | "rings" | "neon" | "clock" (CapsuleStyle)</summary>

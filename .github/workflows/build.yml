@@ -303,6 +303,41 @@ jobs:
           } catch { "TEST guncelleme HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
+          # 5h) v2.2: kuculen kapsulde goz; arka plan yuku (onceki deneme surumuyle karsilastirma)
+          try {
+          [W.A]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null
+          function Kirp($ad) { $b = New-Object System.Drawing.Bitmap 420, 120; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2 - 210)), 0), [System.Drawing.Point]::Empty, $b.Size); $b.Save("$shots\$ad.png"); $g.Dispose(); $b.Dispose() }
+          foreach ($e in @("eyes", "ice", 20, 400), @("eyes", "green", 1000, 500), @("eye", "amber", 900, 600), @("eye", "violet", 20, 100), @("line", "ice", 20, 400)) {
+            $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopRest = $e[0]; EyeColor = $e[1]; IslandX = 0.5; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 2
+            $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $e[2], $e[3]; [M]::mouse_event(1, 2, 2, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 1300
+            Kirp "goz-$($e[0])-$($e[1])"
+            if ($e[1] -eq "green") { Shot "goz-tam"; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)), 8; Start-Sleep -Milliseconds 1500; Kirp "goz-ustune-gelince" }
+            "TEST goz $($e[0]): $(if ($p.HasExited) { 'HATA kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          $once = "$env:TEMP\fd-once.exe"; Invoke-WebRequest -UseBasicParsing "https://github.com/$env:GITHUB_REPOSITORY/raw/d4c4ac9a51de35d71f1036c359e4eb1cab939aa0/FloatingDock.exe" -OutFile $once
+          $env:FD_GAME_TEST = "1"
+          foreach ($o in @("once", $once), @("simdi", $exe)) {
+            foreach ($d in "bos masaustu", "tam boy pencere", "oyun") {
+              $orj | Set-Content $set -Encoding utf8
+              (New-Object -ComObject Shell.Application).MinimizeAll(); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+              $p = Start-Process $o[1] -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 20; $x = $null
+              if ($d -eq "tam boy pencere") { $x = Start-Process notepad -WindowStyle Maximized -PassThru }
+              if ($d -eq "oyun") { $x = Start-Process powershell -ArgumentList "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes(($gs -replace "Interval = \d+", "Interval = 60000")))) -PassThru }
+              Start-Sleep -Seconds 14
+              $p.Refresh(); $a = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep -Seconds 20; $p.Refresh()
+              "TEST arka plan $($o[0]), ${d}: islemci %{0:N2} cekirdek, bellek {1:N0} MB (RAM'de {2:N0} MB)" -f (($p.TotalProcessorTime.TotalMilliseconds - $a) / 200), ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB) | Tee-Object -FilePath $yeni -Append
+              if ($d -eq "oyun" -and $o[0] -eq "simdi") { Shot "arka-oyun"; if (-not $x.HasExited) { $x.Kill() }; Start-Sleep -Seconds 4; Shot "arka-oyundan-donus" }
+              if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } else { "TEST arka plan HATA kapandi" | Tee-Object -FilePath $yeni -Append }
+              if ($x -and -not $x.HasExited) { $x.Kill() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+            }
+          }
+          Remove-Item Env:FD_GAME_TEST
+          } catch { "TEST goz/arka plan HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

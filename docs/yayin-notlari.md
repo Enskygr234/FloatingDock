@@ -4,8 +4,10 @@
 - **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
+- **Küçülünce göz:** bir pencere tam boy olunca kapsül iki göze (ya da tek göze) dönüşür, fareye bakar, kırpar. Sekiz renk
 
 ### Daha akıcı
+- Oyunda, tam ekran videoda ve Windows kilitliyken FloatingDock işlerini seyrekleştirir ve belleği geri verir
 - Dock ikonları büyürken harcanan işlemci yaklaşık dörtte bire indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 

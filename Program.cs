@@ -160,6 +160,7 @@ namespace FloatingDock
             try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); }
             try { ClipHistory.Start(); } catch (Exception ex) { Log(ex); }
             GameMode.Start();
+            Perf.Watch();
             Updater.Start(args);
             var dock = DockManager.Start();
             Badges.Start();

@@ -20,6 +20,7 @@ namespace FloatingDock
         static readonly CultureInfo Tr = new CultureInfo("tr-TR");
         readonly DockWindow dock;
         readonly StackPanel stack = new StackPanel();
+        string mediaSig;
         readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         readonly Action weatherHandler;
         readonly Action<MediaInfo> mediaHandler;
@@ -46,12 +47,17 @@ namespace FloatingDock
             Content = stack;
 
             weatherHandler = () => Dispatcher.BeginInvoke(new Action(Build));
-            mediaHandler = m => Dispatcher.BeginInvoke(new Action(Build));
+            // sarki ilerledikce de olay gelir: kartlari yalniz sarki / oynatma degisince yeniden kur
+            mediaHandler = m =>
+            {
+                var sig = m == null ? "" : m.Title + "|" + m.Artist + "|" + m.Playing + "|" + (m.Art?.Length ?? 0);
+                Dispatcher.BeginInvoke(new Action(() => { if (sig == mediaSig) return; mediaSig = sig; Build(); }));
+            };
             timerHandler = () => Dispatcher.BeginInvoke(new Action(UpdateToday));
             Weather.Changed += weatherHandler;
             Hub.MediaChanged += mediaHandler;
             IslandTimer.Changed += timerHandler;
-            tick.Tick += (s, e) => { UpdateProgress(); UpdateToday(); };
+            tick.Tick += (s, e) => { if (Perf.Away) return; UpdateProgress(); UpdateToday(); };
             tick.Start();
             Build();
             settingsHandler = () => Dispatcher.BeginInvoke(new Action(() => { Build(); Place(); }));

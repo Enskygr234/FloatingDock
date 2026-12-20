@@ -14,6 +14,9 @@
     <Description>Windows 11 icin havada duran cam gorev cubugu</Description>
     <RootNamespace>FloatingDock</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- arkada az yer kaplasin -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
     <!-- Windows 10 1809 (17763) ve uzeri -->
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -23,6 +26,9 @@
     <PackageReference Include="System.Management" Version="10.0.14" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="wallpapers\*.jpg" LogicalName="wallpapers/%(Filename)%(Extension)" />

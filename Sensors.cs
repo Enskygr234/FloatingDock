@@ -33,7 +33,8 @@ namespace FloatingDock
             ReadCpu();
             timer = new Timer(_ => Poll(), null, 400, Perf.SensorMs);
             int ms = Perf.SensorMs;
-            Settings.Current.Changed += () => { if (ms != Perf.SensorMs) { ms = Perf.SensorMs; timer.Change(ms, ms); } };
+            void Retime() { if (ms != Perf.SensorMs) { ms = Perf.SensorMs; timer.Change(ms, ms); } }
+            Settings.Current.Changed += Retime; Perf.AwayChanged += Retime;
         }
 
         static void Poll()
@@ -43,9 +44,10 @@ namespace FloatingDock
             {
                 ReadCpu(); ReadRam();
                 if (Settings.Current.TopNet) ReadNet(); else netAt = default;
-                if (DateTime.UtcNow >= tempAt)
+                if (DateTime.UtcNow >= tempAt && (!Perf.Away || GameMode.Active && Settings.Current.GameOverlay))
                 {
-                    tempAt = DateTime.UtcNow.AddMilliseconds(Perf.Saver ? 9000 : 3500); // WMI sorgusu pahali: hiz ayarindan bagimsiz seyrek CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature();
+                    tempAt = DateTime.UtcNow.AddMilliseconds(Perf.Saver ? 9000 : 3500); // WMI sorgusu pahali: hiz ayarindan bagimsiz seyrek
+                    CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature();
                 }
                 if (Program.Demo && CpuTemp == null) { CpuTemp = 54; Source = "Örnek değer"; }
                 round++;

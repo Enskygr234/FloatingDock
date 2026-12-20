@@ -564,6 +564,9 @@ namespace FloatingDock
         void BuildTop()
         {
             Row("Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar", Tog("Üst kapsül", S.TopCapsule, v => S.TopCapsule = v));
+            Group("Küçülünce", "Bir pencere tam boy olunca kapsül çekilir, yerinde bu kalır");
+            var rest = new StackPanel(); pane.Children.Add(rest);
+            TopRest(rest);
             Group("Stil");
             var styles = new StackPanel(); pane.Children.Add(styles);
             CapsuleStyles(styles);
@@ -582,8 +585,36 @@ namespace FloatingDock
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Davranış");
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
-            Row("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye ince bir çizgiye iner", Tog("Tam boy pencerede küçül", S.TopShrink, v => S.TopShrink = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
+        }
+
+        /// <summary>Tam boy pencerede kuculunce kalan goz / cizgi: bicim, renk, bakis.</summary>
+        void TopRest(StackPanel box)
+        {
+            box.Children.Clear();
+            box.Children.Add(RowEl("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye", Tog("Tam boy pencerede küçül", S.TopShrink, v => { S.TopShrink = v; TopRest(box); })));
+            if (!S.TopShrink) return;
+            var view = new Border { Height = 64, CornerRadius = new CornerRadius(Theme.RadiusMd), IsHitTestVisible = false, Background = new LinearGradientBrush(Color.FromRgb(0x0B, 0x12, 0x33), Color.FromRgb(0x24, 0x3A, 0x86), 20), Child = new Viewbox { Height = Eyes.Now == "line" ? 8 : 38, Child = Eyes.Sample(Eyes.Now) } };
+            box.Children.Add(BlockEl("Küçülünce ne kalsın", Eyes.Now == "line" ? "İnce bir çizgi" : "Üstüne gelince kapsül açılır. İşlemci ısınınca göz turuncuya döner", view));
+            box.Children.Add(RowEl("Biçim", null, Flyout.Segmented(new[] { "İki göz", "Tek göz", "Çizgi" }, Math.Max(0, Array.IndexOf(new[] { "eyes", "eye", "line" }, Eyes.Now)), i => { S.TopRest = new[] { "eyes", "eye", "line" }[i]; Changed(); Dispatcher.BeginInvoke(new Action(() => TopRest(box))); })));
+            if (Eyes.Now == "line") return;
+            var wp = new WrapPanel();
+            void Add(string key, Color c, string name)
+            {
+                bool on = S.EyeColor == key;
+                var g = new Grid { Width = 28, Height = 28 };
+                g.Children.Add(new System.Windows.Shapes.Ellipse { Fill = Theme.Brush(c) });
+                if (on) g.Children.Add(new TextBlock { Text = "\uE73E", FontFamily = Theme.Icons, FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x13, 0x17)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+                var ring = new Border { Padding = new Thickness(3), CornerRadius = new CornerRadius(20), BorderThickness = new Thickness(2.5), BorderBrush = on ? Theme.Fg() : Brushes.Transparent, Child = g };
+                var b = Flyout.Clickable(ring, () => { S.EyeColor = key; Changed(); TopRest(box); }, 20);
+                b.Margin = new Thickness(0, 0, 4, 0); b.ToolTip = name;
+                System.Windows.Automation.AutomationProperties.SetName(b, "Göz rengi: " + name + (on ? ", seçili" : ""));
+                wp.Children.Add(b);
+            }
+            foreach (var p in Eyes.Palette) Add(p.key, p.color, p.name);
+            Add("accent", Theme.AccentOnDark, "Vurgu rengi");
+            box.Children.Add(BlockEl("Göz rengi", null, wp));
+            box.Children.Add(RowEl("Fareye baksın", "Arada göz de kırpar, iki dakika dokunmazsan uyur. Tasarruf ayarında durur", Tog("Fareye baksın", S.EyeFollow, v => S.EyeFollow = v)));
         }
 
         /// <summary>Stiller: her biri kendi kucuk ornegiyle.</summary>

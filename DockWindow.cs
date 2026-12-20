@@ -189,10 +189,7 @@ namespace FloatingDock
             PhoneSync.Changed += phoneHandler;
             Hub.MediaChanged += mediaHandler;
 
-            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-            t.Tick += (s, e) => Refresh();
-            t.Start();
-            timers.Add(t);
+            timers.Add(Perf.Timer(() => Perf.WindowsMs, Refresh));
             Refresh();
         }
 
@@ -822,16 +819,25 @@ namespace FloatingDock
                 Child = sp, Background = Theme.Brush(Theme.DockFill), CornerRadius = new CornerRadius(4), Padding = new Thickness(2), Height = 12,
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-11, 0, 0, -10), IsHitTestVisible = false
             };
-            var rnd = new Random();
             for (int i = 0; i < 3; i++)
             {
                 var bar = new Border { Width = 2, Height = 7, Margin = new Thickness(0.5, 0, 0.5, 0), CornerRadius = new CornerRadius(1), Background = Theme.Brush(Theme.Accent), VerticalAlignment = VerticalAlignment.Bottom };
-                if (Theme.Motion && !Perf.Saver)
-                    bar.BeginAnimation(HeightProperty, Perf.Endless(new DoubleAnimation(2.5, 8, TimeSpan.FromMilliseconds(320 + rnd.Next(260)))
-                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
                 sp.Children.Add(bar);
             }
+            playBars = sp;
+            PlayBars(!dockHidden);
             return host;
+        }
+
+        /// <summary>Calan uygulamanin ustundeki minik dalga: dock gizliyken durur.</summary>
+        StackPanel playBars;
+        void PlayBars(bool on)
+        {
+            if (playBars == null) return;
+            int i = 0;
+            foreach (Border bar in playBars.Children)
+                bar.BeginAnimation(HeightProperty, !on || !Theme.Motion || Perf.Saver ? null : Perf.Endless(new DoubleAnimation(2.5, 8, TimeSpan.FromMilliseconds(330 + 90 * i++))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
         }
 
         // ---------------- Uygulamalar ----------------
@@ -1074,6 +1080,8 @@ namespace FloatingDock
 
         void Refresh() => Refresh(false);
 
+        static readonly Dictionary<string, string> exeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         void Refresh(bool force)
         {
             UpdateClock();
@@ -1095,7 +1103,8 @@ namespace FloatingDock
                 if (e == null)
                 {
                     string name = w.title;
-                    try { var d = FileVersionInfo.GetVersionInfo(w.exe).FileDescription; if (!string.IsNullOrWhiteSpace(d)) name = d; } catch { }
+                    if (!exeNames.TryGetValue(w.exe, out var d)) { try { d = FileVersionInfo.GetVersionInfo(w.exe).FileDescription; } catch { } exeNames[w.exe] = d; } // her taramada dosyayi yeniden okuma
+                    if (!string.IsNullOrWhiteSpace(d)) name = d;
                     e = new AppEntry { Key = w.exe, Name = name, LaunchPath = w.exe, IconPath = w.exe };
                     entries.Add(e);
                 }
@@ -1286,10 +1295,7 @@ namespace FloatingDock
             }
             // Not: ekran alani ayrilmiyor (appbar yok) -> buyutulmus pencereler ekranin en altina kadar uzanir.
             Reposition();
-            var ah = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Perf.DockMs) };
-            ah.Tick += (s2, e2) => { if (ah.Interval.TotalMilliseconds != Perf.DockMs) ah.Interval = TimeSpan.FromMilliseconds(Perf.DockMs); AutoHideTick(); };
-            ah.Start();
-            timers.Add(ah);
+            timers.Add(Perf.Timer(() => Perf.DockMs, AutoHideTick));
         }
 
         protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -1467,6 +1473,7 @@ namespace FloatingDock
         void SlideTo(bool hide)
         {
             dockHidden = hide;
+            PlayBars(!hide);
             if (hide) preview.HidePreview();
             var dur = TimeSpan.FromMilliseconds(hide ? 200 : 260);
             var a = new DoubleAnimation(hide ? HiddenTopPx() : ShownTopPx(), dur)

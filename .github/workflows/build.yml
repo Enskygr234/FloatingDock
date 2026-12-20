@@ -288,6 +288,7 @@ jobs:
           }
           Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           # kurulan surum eskisini saklar, "onceki surume don" onu geri getirir
+          Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 3
           Remove-Item "$gexe*" -Force; Copy-Item $exe $gexe; Copy-Item $yeniSurum "$gexe.eski"
           $env:FD_UPDATE_TEST = "http://127.0.0.1:8765/yok.json"; $env:FD_UPDATE_AUTO = "geri"
           $gp = Start-Process $gexe -ArgumentList "--demo", "--updated", "2.1" -PassThru; Start-Sleep -Seconds 9; Shot "guncelle-kuruldu"

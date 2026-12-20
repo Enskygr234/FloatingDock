@@ -811,7 +811,7 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik calan uygulamanin ikonunda sol altta kucuk, oynayan ekolayzer.</summary>
-        static FrameworkElement PlayingView()
+        FrameworkElement PlayingView()
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
             var host = new Border

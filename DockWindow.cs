@@ -535,6 +535,10 @@ namespace FloatingDock
         {
             var m = new ContextMenu();
             void Add(string text, Action a) { var i = new MenuItem { Header = text }; i.Click += (s, e) => a(); m.Items.Add(i); }
+            var upd = new MenuItem { Visibility = Visibility.Collapsed };
+            upd.Click += (s, e) => PersonalizationCenter.Open("guncelle");
+            m.Items.Add(upd);
+            m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = "FloatingDock " + Updater.Latest + " sürümüne güncelle…"; };
             Add("FloatingDock ayarları…", () => Toggle(settingsFly, null));
             Add("Winter Kişiselleştirme Merkezi…", () => PersonalizationCenter.Open("dock"));
             Add("Güvenlik kilidi", SecurityLock.LockOrSetup);

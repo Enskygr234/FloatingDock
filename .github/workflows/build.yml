@@ -263,6 +263,34 @@ jobs:
           $mp = Start-Process $exe -ArgumentList "--panel", "kisisel", "7", "calistir", "--demo" -PassThru; Start-Sleep -Seconds 5; Shot "merkez-calistir"; if (-not $mp.WaitForExit(15000)) { $mp.Kill() }
           $rt = "$shots\calistir.txt"; Start-Process $exe -ArgumentList "--run-test", "`"$rt`"" -Wait; Get-Content $rt | Tee-Object -FilePath $yeni -Append
 
+          # 5g) v2.2 tek tikla guncelleme: sahte sunucu (127.0.0.1) + gercek dosya degisimi
+          $gd = "$env:TEMP\fdg"; New-Item -ItemType Directory -Force $gd | Out-Null
+          $gexe = "$gd\FloatingDock.exe"; $yeniSurum = "$env:TEMP\fd21.exe"; $bozuk = "$gd\cokme.exe"
+          Add-Type -OutputType WindowsApplication -OutputAssembly $bozuk -TypeDefinition 'class P { static int Main() { System.Threading.Thread.Sleep(1500); return 3; } }' -ErrorAction SilentlyContinue
+          if (-not (Test-Path $bozuk)) { powershell -NoProfile -Command "Add-Type -OutputType WindowsApplication -OutputAssembly '$bozuk' -TypeDefinition 'class P { static int Main() { System.Threading.Thread.Sleep(1500); return 3; } }'" }
+          $ozet = @{}; foreach ($f in $exe, $yeniSurum, $bozuk) { $ozet[$f] = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
+          foreach ($g in @("normal", $yeniSurum, $ozet[$yeniSurum], $ozet[$yeniSurum]), @("sahte-ozet", $yeniSurum, ("0" * 64), $ozet[$exe]), @("cokme", $bozuk, $ozet[$bozuk], $ozet[$exe])) {
+            Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2
+            Copy-Item $exe $gexe -Force; Remove-Item "$gexe.*" -Force -ErrorAction SilentlyContinue
+            $www = "$gd\www-$($g[0])"; New-Item -ItemType Directory -Force $www | Out-Null; Copy-Item $g[1] "$www\FloatingDock.exe" -Force
+            @{ tag_name = "v9.9.0"; body = "## FloatingDock 9.9`n`n### Yeni`n- **Deneme:** sahte surum`n`n## Kurulum`nburasi gorunmemeli"; assets = @(@{ name = "FloatingDock.exe"; size = (Get-Item $g[1]).Length; digest = "sha256:$($g[2])"; browser_download_url = "http://127.0.0.1:8765/FloatingDock.exe" }) } | ConvertTo-Json -Depth 5 | Set-Content "$www\son.json" -Encoding utf8
+            $srv = Start-Process python -ArgumentList "-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "`"$www`"" -PassThru -WindowStyle Hidden; Start-Sleep -Seconds 2
+            $env:FD_UPDATE_TEST = "http://127.0.0.1:8765/son.json"; $env:FD_UPDATE_AUTO = "1"
+            $gj = Get-Content $set -Raw | ConvertFrom-Json; $gj | Add-Member -Force UpdateTold ""; $gj | Add-Member -Force UpdateCheck $true; $gj | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            $gp = Start-Process $gexe -ArgumentList "--demo" -PassThru
+            Start-Sleep -Seconds 14; Shot "guncelle-$($g[0])-1"
+            Start-Sleep -Seconds 22; Shot "guncelle-$($g[0])-2"; Start-Sleep -Seconds 14
+            $simdi = (Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower()
+            $calisan = @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count
+            "TEST guncelleme $($g[0]): $(if ($simdi -eq $g[3] -and $calisan -eq 1) { 'TAMAM' } else { 'HATA' }) dogru dosya: $($simdi -eq $g[3]), calisan dock: $calisan, eski surec bitti: $($gp.HasExited)" | Tee-Object -FilePath $yeni -Append
+            Remove-Item Env:FD_UPDATE_TEST, Env:FD_UPDATE_AUTO
+            if (-not $srv.HasExited) { $srv.Kill() }
+          }
+          Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
+          "TEST guncelleme onceki surum saklandi: $(Test-Path "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe")" | Tee-Object -FilePath $yeni -Append
+          Panel @("--panel", "kisisel", "9", "guncelle", "--demo") "merkez-guncelle" 7
+          $orj | Set-Content $set -Encoding utf8
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

@@ -58,6 +58,9 @@ namespace FloatingDock
         public bool RunWindowsHistory { get; set; } = true;
         public List<string> RunHistory { get; set; } = new List<string>();
         public List<string> RunFavorites { get; set; } = new List<string> { "cmd", "notepad", "calc", "taskmgr", "%temp%" };
+        /// <summary>v2.2: yeni surume kendiliginden bak (GitHub); haber verilen son surum.</summary>
+        public bool UpdateCheck { get; set; } = true;
+        public string UpdateTold { get; set; } = "";
         /// <summary>"fluid" | "balanced" | "saver"</summary>
         public string PerfMode { get; set; } = "balanced";
         /// <summary>CPU bu sicakligi gecince kapsuldeki deger uyari rengine doner.</summary>

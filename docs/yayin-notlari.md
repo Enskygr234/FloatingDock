@@ -10,6 +10,7 @@
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 
 ### Yeni
+- **Tek tıkla güncelleme:** yeni sürüm çıkınca üst kapsül haber verir, bir düğmeyle kurulur. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir
 - **Çalıştır (Win+R):** dock'a uyan yeni pencere. Kısayol düğmeleri, geçmiş, yönetici olarak açma; internetten kod indiren şüpheli komutlarda uyarır
 - **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin
 - **Kilit arka planı:** masaüstün, hazır duvar kâğıtları ya da kendi resmin; bulanıklık ve karartma ayarı

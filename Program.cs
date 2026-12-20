@@ -13,6 +13,8 @@ namespace FloatingDock
         [STAThread]
         static void Main(string[] args)
         {
+            // Guncelleme gozcusu: yeni surumu acar, acilmazsa eskisini geri koyar (Updater)
+            if (args.Length >= 4 && args[0] == "--update-watch" && int.TryParse(args[2], out var oldPid)) { Updater.Watch(args[1], oldPid, args[3]); return; }
             Demo = Array.IndexOf(args, "--demo") >= 0;
             if (Demo) args = Array.FindAll(args, a => a != "--demo");
             // Gelistirici testi: --split -> her monitor iki sanal ekran gibi davranir (tek ekranda coklu monitor denemesi)
@@ -158,6 +160,7 @@ namespace FloatingDock
             try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); }
             try { ClipHistory.Start(); } catch (Exception ex) { Log(ex); }
             GameMode.Start();
+            Updater.Start(args);
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);

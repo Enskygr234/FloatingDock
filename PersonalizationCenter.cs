@@ -34,6 +34,7 @@ namespace FloatingDock
             ("alan", "\uE821", "Çalışma Alanları", "Tek tıkla birlikte açılan uygulamalar ve duvar kâğıdı"),
             ("oyun", "\uE7FC", "Oyun Modu", "Tam ekran oyunda rahatsız etme, köşede sıcaklık"),
             ("kilit", "\uE72E", "Güvenlik Kilidi", "PIN ile kilitle, dokunulunca alarm çalsın"),
+            ("guncelle", "\uE895", "Güncelleme", "Yeni sürümü tek tıkla kur"),
             ("bilesen", "", "Masaüstü Kartları", "Hava durumu, müzik ve Bugün kartları"),
         };
 
@@ -249,6 +250,7 @@ namespace FloatingDock
                 case "alan": BuildAreas(); preview.Mode = "start"; previewCaption.Text = "Çalışma alanların Başlat menüsünde ve dock'un sağ tık menüsünde durur."; break;
                 case "oyun": BuildGame(); preview.Mode = "desktop"; previewCaption.Text = "Oyun başlayınca dock ve üst kapsül ekrandan çekilir."; break;
                 case "kilit": BuildLock(); preview.Mode = "dock"; previewCaption.Text = "Kilit düğmesi dock'ta, Wi-Fi simgesinin yanında durur."; break;
+                case "guncelle": BuildUpdate(); preview.Mode = "dock"; previewCaption.Text = "Güncellerken dock birkaç saniye kapanıp yeni sürümle açılır. Ayarların kalır."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
             }
@@ -740,6 +742,73 @@ namespace FloatingDock
                 Row("Yeni ekle", S.RunFavorites.Count >= 8 ? "En çok 8 kısayol olur" : "Program, klasör ya da site", add);
             }
             finally { pane = main; }
+        }
+
+        // ================= Guncelleme =================
+        void BuildUpdate()
+        {
+            var box = new StackPanel(); pane.Children.Add(box);
+            TextBlock pct = null; ColumnDefinition done = null, left = null; Updater.Stage? shown = null;
+            void Render()
+            {
+                var st = Updater.State;
+                if (st == Updater.Stage.Downloading && shown == st)
+                {
+                    var p = Math.Clamp(Updater.Progress, 0, 1);
+                    pct.Text = "İndiriliyor: %" + (int)(p * 100); done.Width = new GridLength(p, GridUnitType.Star); left.Width = new GridLength(1 - p, GridUnitType.Star);
+                    return;
+                }
+                shown = st; box.Children.Clear();
+                string title = st switch
+                {
+                    Updater.Stage.Checking => "Bakılıyor…",
+                    Updater.Stage.UpToDate => "En yeni sürümü kullanıyorsun",
+                    Updater.Stage.Available => "FloatingDock " + Updater.Latest + " hazır",
+                    Updater.Stage.Downloading => "FloatingDock " + Updater.Latest + " indiriliyor",
+                    Updater.Stage.Installing => "Kuruluyor, dock birazdan yeniden açılacak…",
+                    Updater.Stage.Error => "Olmadı",
+                    _ => "FloatingDock " + Updater.Short(Updater.Current)
+                };
+                string desc = st == Updater.Stage.Error ? Updater.Error : "Sendeki sürüm: " + Updater.Short(Updater.Current) + (Updater.CheckedAt > DateTime.MinValue ? "  ·  Son bakılan: " + Updater.CheckedAt.ToString("HH:mm") : "");
+                if (st == Updater.Stage.Downloading)
+                {
+                    var sp = new StackPanel();
+                    pct = T("İndiriliyor: %0", Theme.Body, Theme.TextSecondary); pct.Margin = new Thickness(0, 0, 0, 8); sp.Children.Add(pct);
+                    var bar = new Grid { Height = 6 };
+                    done = new ColumnDefinition { Width = new GridLength(0, GridUnitType.Star) }; left = new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) };
+                    bar.ColumnDefinitions.Add(done); bar.ColumnDefinitions.Add(left);
+                    var track = new Border { CornerRadius = new CornerRadius(3), Background = Theme.Ink(Theme.SurfaceSelected) }; Grid.SetColumnSpan(track, 2);
+                    bar.Children.Add(track); bar.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Theme.Brush(Theme.Accent) });
+                    sp.Children.Add(bar);
+                    var stop = Flyout.SecondaryButton("Vazgeç", Updater.Cancel); stop.HorizontalAlignment = HorizontalAlignment.Left; stop.Margin = new Thickness(0, 12, 0, 0); sp.Children.Add(stop);
+                    box.Children.Add(BlockEl(title, desc, sp));
+                    return;
+                }
+                UIElement act = st == Updater.Stage.Available ? Flyout.PrimaryButton("Şimdi güncelle", () => _ = Updater.InstallAsync())
+                    : st is Updater.Stage.Checking or Updater.Stage.Installing ? new Border()
+                    : Flyout.SecondaryButton(st == Updater.Stage.Error ? "Tekrar dene" : "Yeni sürüme bak", () => _ = Updater.CheckAsync(false));
+                box.Children.Add(RowEl(title, desc, act));
+                if (st == Updater.Stage.Error) box.Children.Add(Buttons(Flyout.SecondaryButton("İndirme sayfasını aç", Updater.OpenPage)));
+                if (Updater.Notes.Length > 0 && st is Updater.Stage.Available or Updater.Stage.UpToDate)
+                {
+                    var n = T(Updater.Notes, Theme.Body, Theme.TextSecondary); n.TextWrapping = TextWrapping.Wrap; n.LineHeight = 20;
+                    box.Children.Add(BlockEl(Updater.Latest + " sürümündeki yenilikler", null, n));
+                }
+            }
+            Action ch = () => Dispatcher.BeginInvoke(new Action(Render));
+            box.Loaded += (s, e) => { Updater.Changed -= ch; Updater.Changed += ch; Render(); if (Updater.State == Updater.Stage.Idle) _ = Updater.CheckAsync(false); };
+            box.Unloaded += (s, e) => Updater.Changed -= ch;
+            Render();
+            Row("Yeni sürüm çıkınca haber ver", "Günde iki kez GitHub'a bakar, kendiliğinden kurmaz", Tog("Yeni sürüm çıkınca haber ver", S.UpdateCheck, v => S.UpdateCheck = v));
+            var prev = Updater.Previous;
+            if (prev != null && prev != Updater.Short(Updater.Current))
+            {
+                bool sure = false; ContentControl host = new ContentControl();
+                void Btn() => host.Content = Flyout.SecondaryButton(sure ? "Eminim, dön" : prev + " sürümüne dön", () => { if (sure) Updater.GoBack(); else { sure = true; Btn(); } });
+                Btn();
+                Row("Yenisinde sorun mu var?", "Bir önceki sürüm bilgisayarında saklı. Dönünce haber verme kapanır", host);
+            }
+            Note("İnen dosyanın parmak izi GitHub'daki asıl dosyayla karşılaştırılır, tutmazsa kurulmaz. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir.");
         }
 
         // ================= Performans =================

@@ -77,7 +77,7 @@ namespace FloatingDock
             if (pokes.Count >= 5) { pokes.Clear(); Event("angry", 3200); }
             else if (now > eventUntil || eventMood == "giggle") Event("giggle", 750); // kizginken ya da basi donerken gulmesin
         }
-        public void Dizzy() { if (pokes.Count > 3) return; pokes.Clear(); Event("dizzy", 2200); }
+        public void Dizzy() { if (pokes.Count > 3 || (eventMood == "angry" && DateTime.Now < eventUntil)) return; pokes.Clear(); Event("dizzy", 2200); }
         public void Surprise() => Event("surprised", 1200);
 
         void Event(string m, int ms)

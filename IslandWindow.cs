@@ -175,7 +175,10 @@ namespace FloatingDock
             {
                 if (state != "line" || eyes == null) return;
                 dizzyWait?.Stop();
-                if (e.ClickCount != 2) return;
+                var now = DateTime.Now; var before = lastDowns.Count >= 2 ? lastDowns[^2] : DateTime.MinValue;
+                lastDowns.Add(now); if (lastDowns.Count > 4) lastDowns.RemoveAt(0);
+                // cift tik ancak oncesinde tiklama yoksa: hizli hizli durtmenin son iki tiki sayilmaz
+                if (e.ClickCount != 2 || (now - before).TotalMilliseconds < 900) return;
                 dizzyWait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(360) };
                 dizzyWait.Tick += (s2, e2) => { dizzyWait.Stop(); if (eyes == null) return; eyes.Dizzy(); restHoverAt = DateTime.Now; restDwell = 2400; };
                 dizzyWait.Start();
@@ -396,6 +399,7 @@ namespace FloatingDock
         /// <summary>Surat varken ustune gelince kapsul hemen acilmaz: durtebilesin diye biraz bekler.</summary>
         DateTime restHoverAt; double restDwell = 600;
         System.Windows.Threading.DispatcherTimer dizzyWait;
+        readonly List<DateTime> lastDowns = new List<DateTime>();
         bool FaceHold() => state == "line" && eyes != null && !dragging && Settings.Current.TopShrink && (hovering || edge)
             && (DateTime.Now - restHoverAt).TotalMilliseconds < restDwell && DockWindow.AnyMaximized(Screens.Primary);
         readonly Grid restView = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };

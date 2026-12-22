@@ -224,7 +224,8 @@ namespace FloatingDock
                         hat.Children.Add(new Path { Data = G("M0,8 L5,-1 L11,8 Z"), Fill = Br(0xE53950) });
                         var brim = new Rectangle { Width = 13, Height = 3.2, RadiusX = 1.6, RadiusY = 1.6, Fill = Br(0xFFFFFF) }; Canvas.SetLeft(brim, -1); Canvas.SetTop(brim, 7); hat.Children.Add(brim);
                         var pom = new Ellipse { Width = 3.4, Height = 3.4, Fill = Br(0xFFFFFF) }; Canvas.SetLeft(pom, 3.3); Canvas.SetTop(pom, -2.6); hat.Children.Add(pom);
-                        Canvas.SetLeft(hat, 4); Canvas.SetTop(hat, face ? 9 : 7); extra.Children.Add(hat);
+                        hat.RenderTransform = new TransformGroup { Children = { new ScaleTransform(0.85, 0.85), new RotateTransform(-28) } };
+                        Canvas.SetLeft(hat, 1.5); Canvas.SetTop(hat, face ? 10.5 : 8); extra.Children.Add(hat); // gozun ustune binmesin
                         break;
                     }
                 case "neon":

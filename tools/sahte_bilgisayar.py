@@ -59,7 +59,11 @@ try:
     if m:
         c.send({"t": "reply", "key": m["key"], "text": "Tamam, 8'de oradayim"})
         r = c.wait(lambda x: x["t"] == "reply_ok"); say(r is not None and r.get("ok") is True, "telefon cevabi gonderdi")
-        time.sleep(1); say("CEVAP Tamam, 8'de oradayim" in sh("logcat -d -s YARDIMCI"), "mesaj uygulamasina cevap ulasti")
+        got = ""
+        for _ in range(10):
+            time.sleep(1); got = sh("logcat -d -s YARDIMCI ActivityManager:W BroadcastQueue:W")
+            if "CEVAP Tamam, 8'de oradayim" in got: break
+        say("CEVAP Tamam, 8'de oradayim" in got, "mesaj uygulamasina cevap ulasti" + ("" if "CEVAP" in got else " | " + got[-300:].replace("\n", " ")))
         c.send({"t": "reply", "key": "yok-boyle-bir-bildirim", "text": "x"})
         r = c.wait(lambda x: x["t"] == "reply_ok"); say(r is not None and r.get("ok") is False, "kapanmis bildirime cevap 'gonderilemedi' dondu")
     # v2.2: telefonumu bul

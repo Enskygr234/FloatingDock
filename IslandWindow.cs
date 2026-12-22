@@ -170,7 +170,16 @@ namespace FloatingDock
             pill.MouseEnter += (s, e) => { if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); };
             // suratla oynamak: tikla = durt (cok durtersen kizar), cift tikla = basi doner
             pill.MouseLeftButtonUp += (s, e) => { if (state != "line" || eyes == null || dragging) return; e.Handled = true; eyes.Poke(); restHoverAt = DateTime.Now; restDwell = 1600; };
-            pill.MouseLeftButtonDown += (s, e) => { if (state == "line" && eyes != null && e.ClickCount == 2) { e.Handled = true; eyes.Dizzy(); restHoverAt = DateTime.Now; restDwell = 2400; } };
+            // cift tiklama: ucuncu tik gelmezse; ust uste hizli tiklamak durtmek sayilir
+            pill.MouseLeftButtonDown += (s, e) =>
+            {
+                if (state != "line" || eyes == null) return;
+                dizzyWait?.Stop();
+                if (e.ClickCount != 2) return;
+                dizzyWait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(360) };
+                dizzyWait.Tick += (s2, e2) => { dizzyWait.Stop(); if (eyes == null) return; eyes.Dizzy(); restHoverAt = DateTime.Now; restDwell = 2400; };
+                dizzyWait.Start();
+            };
             pill.MouseLeave += (s, e) => { hovering = false; ApplyState(); };
 
             var host = new Grid { ClipToBounds = true }; // hapin kendisi kirpilmaz: golgesi koselerde kesilmesin
@@ -386,6 +395,7 @@ namespace FloatingDock
         Eyes eyes; string eyesKind;
         /// <summary>Surat varken ustune gelince kapsul hemen acilmaz: durtebilesin diye biraz bekler.</summary>
         DateTime restHoverAt; double restDwell = 600;
+        System.Windows.Threading.DispatcherTimer dizzyWait;
         bool FaceHold() => state == "line" && eyes != null && !dragging && Settings.Current.TopShrink && (hovering || edge)
             && (DateTime.Now - restHoverAt).TotalMilliseconds < restDwell && DockWindow.AnyMaximized(Screens.Primary);
         readonly Grid restView = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };

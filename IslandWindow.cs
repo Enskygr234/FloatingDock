@@ -856,6 +856,7 @@ namespace FloatingDock
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pillTargetH = h;
+            if (s != "status" && s != "statusx") petals.Children.Clear(); // kuculen kapsulde yaprak kalmasin
             if (s == "status" && !same) Dispatcher.BeginInvoke(new Action(() => Petals(4)), System.Windows.Threading.DispatcherPriority.Background); // kapsul belirince
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
             pillBack.CornerRadius = new CornerRadius(r);

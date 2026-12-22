@@ -45,7 +45,7 @@ namespace FloatingDock
         readonly string kind, style;
         readonly bool sample;
         readonly SolidColorBrush ink = new SolidColorBrush(Pick);
-        readonly TranslateTransform look = new TranslateTransform();
+        readonly TranslateTransform look = new TranslateTransform(), lookFace = new TranslateTransform();
         readonly ScaleTransform lid = new ScaleTransform(1, 1), pop = new ScaleTransform(1, 1);
         readonly Canvas eyesLayer = new Canvas(), extra = new Canvas();
         string mood = "", eventMood; DateTime eventUntil, blinkAt = DateTime.Now.AddSeconds(3), yawnAt = DateTime.Now.AddSeconds(40);
@@ -60,6 +60,7 @@ namespace FloatingDock
             RenderTransform = pop; RenderTransformOrigin = new Point(0.5, 0.5);
             if (kind == "eye") { BuildRealEye(w, h); return; }
             eyesLayer.RenderTransform = new TransformGroup { Children = { lid, look } };
+            extra.RenderTransform = lookFace; // agiz ve kaslar da gozle birlikte (daha az) doner: surat yamulmasin
             Children.Add(eyesLayer); Children.Add(extra);
             Show(forceMood ?? "normal", false);
         }
@@ -138,9 +139,10 @@ namespace FloatingDock
         {
             if (g == gaze) return;
             gaze = g;
-            double kx = kind == "eye" ? 3.4 : kind == "face" ? 2.6 : 3.1, ky = kind == "eye" ? 1.3 : 1.2;
-            void Go(DependencyProperty p, double to) { var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(150)) { EasingFunction = Theme.EaseOut }; Timeline.SetDesiredFrameRate(a, 30); look.BeginAnimation(p, a); }
-            Go(TranslateTransform.XProperty, g.x * kx); Go(TranslateTransform.YProperty, g.y * ky);
+            double kx = kind == "eye" ? 3.4 : kind == "face" ? 1.7 : 3.1, ky = kind == "eye" ? 1.3 : kind == "face" ? 0.9 : 1.2;
+            void Go(TranslateTransform t, DependencyProperty p, double to) { var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(150)) { EasingFunction = Theme.EaseOut }; Timeline.SetDesiredFrameRate(a, 30); t.BeginAnimation(p, a); }
+            Go(look, TranslateTransform.XProperty, g.x * kx); Go(look, TranslateTransform.YProperty, g.y * ky);
+            if (kind == "face") { Go(lookFace, TranslateTransform.XProperty, g.x * kx * 0.7); Go(lookFace, TranslateTransform.YProperty, g.y * ky * 0.6); }
         }
 
         // ---------------- cizim ----------------

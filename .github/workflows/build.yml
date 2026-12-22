@@ -390,7 +390,7 @@ jobs:
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_NY_TEST
           Start-Sleep -Seconds 10; Kirp2 "ek-yilbasi-sayim" 520 80
           Start-Sleep -Seconds 6.5; Kirp2 "ek-yilbasi-son" 520 100
-          Start-Sleep -Seconds 6.5; Kirp2 "ek-yilbasi-mutlu" 520 100
+          Start-Sleep -Seconds 10; Kirp2 "ek-yilbasi-mutlu" 520 100
           Start-Sleep -Milliseconds 700; Kirp2 "ek-yilbasi-mutlu2" 520 100
           "TEST yilbasi geri sayimi: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }

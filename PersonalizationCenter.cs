@@ -585,6 +585,9 @@ namespace FloatingDock
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Davranış");
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
+            Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));
+            Row("Kamera ve mikrofon ışığı", "Bir uygulama kamerayı kullanınca yeşil, mikrofonu kullanınca turuncu nokta yanar", Tog("Kamera ve mikrofon ışığı", S.PrivacyDot, v => S.PrivacyDot = v));
+            Row("Yılbaşı geri sayımı", "31 Aralık'ın son saatinde kapsül sayar, gece yarısı havai fişek", Tog("Yılbaşı geri sayımı", S.NewYearCountdown, v => S.NewYearCountdown = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
         }
 

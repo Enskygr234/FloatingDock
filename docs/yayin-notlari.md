@@ -5,6 +5,11 @@
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
 - **Yeni kapsül stilleri:** Sakura (kiraz çiçekleri, süzülen yapraklar), Yıldızlı Gece (ay, parlayan yıldızlar), Yılbaşı (süs topu, yağan kar)
+- **Ekran görüntüsü önizlemesi:** ekran görüntüsü alınca kapsülde küçük bir önizleme çıkar: kaydet, klasörde göster ya da telefona gönder
+- **Kapsüle dosya bırak:** dosyayı üst kapsülün üstüne sürükleyip bırakınca telefona gider
+- **Kamera ve mikrofon ışığı:** bir uygulama kamerayı kullanınca kapsülde yeşil, mikrofonu kullanınca turuncu nokta yanar
+- **Yılbaşı geri sayımı:** 31 Aralık'ın son saatinde kapsül sayar, son 10 saniye büyür, gece yarısı havai fişek patlar
+- **Caps Lock göstergesi:** büyük harf kilidi açılınca kapsülde görünür
 - **Stile göre surat:** surat da stili giyer: Sakura'da kızarık yanak ve çiçek, Yılbaşı'nda Noel Baba şapkası, Neon'da parlayan gözler
 - **Küçülünce surat:** bir pencere tam boy olunca kapsül minik bir surata dönüşür. Fareye bakar, müzikte keyiflenir, bildirim gelince şaşırır, ısınınca terler, gece uykusu gelir. Tıklarsan güler, çok dürtersen kızar. Dört göz stili (robot, kedi, kalp, piksel), sekiz renk
 

@@ -357,6 +357,46 @@ jobs:
           } catch { "TEST goz/arka plan HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
+          # 5i) v2.2: ekran goruntusu onizlemesi, kamera/mikrofon isigi, Caps Lock, yilbasi geri sayimi
+          try {
+          function Kirp2($ad, $w, $hh) { $b = New-Object System.Drawing.Bitmap $w, $hh; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2 - $w / 2)), 0), [System.Drawing.Point]::Empty, $b.Size); $b.Save("$shots\$ad.png"); $g.Dispose(); $b.Dispose() }
+          if (-not ("K" -as [type])) { Add-Type 'using System.Runtime.InteropServices; public static class K { [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, System.UIntPtr e); [DllImport("user32.dll")] public static extern short GetKeyState(int k); }' }
+          $orj | Set-Content $set -Encoding utf8
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+          $env:FD_NY_TEST = "70"
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12
+          Remove-Item Env:FD_NY_TEST
+          # ekran goruntusu: ekran boyunda resim panoya (Print Screen gibi)
+          $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object System.Drawing.Bitmap $sb.Width, $sb.Height; $gg = [System.Drawing.Graphics]::FromImage($bm); $gg.CopyFromScreen(0, 0, 0, 0, $bm.Size); $gg.Dispose()
+          [System.Windows.Forms.Clipboard]::SetImage($bm); Start-Sleep -Milliseconds 1500; Kirp2 "ek-ekran-goruntusu" 520 130
+          [System.Windows.Forms.Clipboard]::SetImage((New-Object System.Drawing.Bitmap 300, 200)); Start-Sleep -Milliseconds 1500
+          "TEST ekran goruntusu: kucuk (tarayicidan kopyalanmis gibi) resim onizleme acmadi (goruntuye bak)" | Tee-Object -FilePath $yeni -Append
+          Start-Sleep -Seconds 6
+          # kamera isigi: Windows'un gizlilik kaydinda "su an kullaniyor" izi
+          $ck = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam\NonPackaged\C:#Windows#System32#notepad.exe"
+          New-Item -Path $ck -Force | Out-Null; Set-ItemProperty $ck LastUsedTimeStart ([long]133800000000000000) -Type QWord; Set-ItemProperty $ck LastUsedTimeStop ([long]0) -Type QWord
+          Start-Sleep -Milliseconds 2600; Kirp2 "ek-kamera" 520 70
+          Start-Sleep -Seconds 4; Kirp2 "ek-kamera-nokta" 520 70
+          Set-ItemProperty $ck LastUsedTimeStop ([long]133800000100000000) -Type QWord; Start-Sleep -Seconds 3; Remove-Item $ck -Force
+          # Caps Lock
+          [K]::keybd_event(0x14, 0x3a, 0, [UIntPtr]::Zero); [K]::keybd_event(0x14, 0x3a, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 600; Kirp2 "ek-capslock" 520 70
+          [K]::keybd_event(0x14, 0x3a, 0, [UIntPtr]::Zero); [K]::keybd_event(0x14, 0x3a, 2, [UIntPtr]::Zero); Start-Sleep -Seconds 2
+          # yilbasi: 70 sn kala baslatildi
+          for ($i = 0; $i -lt 90 -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500 }
+          "TEST ek ozellikler: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM dock calisiyor' })" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          # geri sayimin anlari icin ayri calistirma: 25 sn kala
+          $env:FD_NY_TEST = "22"
+          $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_NY_TEST
+          Start-Sleep -Seconds 10; Kirp2 "ek-yilbasi-sayim" 520 80
+          Start-Sleep -Seconds 6.5; Kirp2 "ek-yilbasi-son" 520 100
+          Start-Sleep -Seconds 6.5; Kirp2 "ek-yilbasi-mutlu" 520 100
+          Start-Sleep -Milliseconds 700; Kirp2 "ek-yilbasi-mutlu2" 520 100
+          "TEST yilbasi geri sayimi: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          } catch { "TEST ek ozellikler HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

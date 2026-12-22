@@ -50,6 +50,10 @@ namespace FloatingDock
         public bool FaceTheme { get; set; } = true;
         /// <summary>Gecici Yilbasi stilinden once secili olan stil (Ocak ortasinda geri doner).</summary>
         public string TopStyleBefore { get; set; } = "classic";
+        /// <summary>v2.2 kapsul eklentileri.</summary>
+        public bool ShotPreview { get; set; } = true;
+        public bool PrivacyDot { get; set; } = true;
+        public bool NewYearCountdown { get; set; } = true;
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>

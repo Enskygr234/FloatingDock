@@ -17,7 +17,7 @@ using System.Windows.Threading;
 namespace FloatingDock
 {
     /// <summary>Ekranin ust ortasinda: calan medya ve gelen bildirimler (Dynamic Island tarzi).</summary>
-    class IslandWindow : Window
+    partial class IslandWindow : Window
     {
         const double WinW = 680, WinH = 190;
         static readonly Color DefaultAccent = Theme.AccentOnDark;
@@ -241,9 +241,10 @@ namespace FloatingDock
             views["line"] = restView;
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
             views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
+            BuildExtras(host);
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
-            pill.Child = new Grid { Children = { pillCache, petals, host } };
+            pill.Child = new Grid { Children = { pillCache, petals, host, privDot } };
             return new Grid { Children = { pill } };
         }
 
@@ -814,7 +815,9 @@ namespace FloatingDock
             string s;
             var now = DateTime.Now;
             if (fullscreen || GameMode.Active) s = "none";
+            else if (ExtraState(true) is string ex1) s = ex1;
             else if (note != null) s = "notif";
+            else if (ExtraState(false) is string ex2) s = ex2;
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
             else if (Settings.Current.TopSmart && PhoneSync.Transfer != null) s = "transfer";
@@ -862,6 +865,7 @@ namespace FloatingDock
             else if (s == "compact") { w = 330; h = 40; r = 20; }
             else if (s == "expanded") { w = 430; h = 140; r = 20; }
             else if (s == "notif") { w = 430; h = 86; r = 18; }
+            else if (ExtraSize(s, ref w, ref h, ref r)) { }
             else if (s == "osd" || s == "battery") { w = 300; h = 44; r = 22; }
             else if (s == "transfer") { w = 340; h = 58; r = 18; }
             else if (s == "timer") { w = 250; h = 40; r = 20; }
@@ -874,7 +878,7 @@ namespace FloatingDock
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
             pillTargetH = h;
-            if (s != "status" && s != "statusx") petals.Children.Clear(); // kuculen kapsulde yaprak kalmasin
+            if (!(s is "status" or "statusx" or "ny" or "nyf" or "nyp")) petals.Children.Clear(); // kuculen kapsulde yaprak kalmasin
             if (s == "status" && !same) Dispatcher.BeginInvoke(new Action(() => Petals(4)), System.Windows.Threading.DispatcherPriority.Background); // kapsul belirince
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
             pillBack.CornerRadius = new CornerRadius(r);
@@ -896,7 +900,8 @@ namespace FloatingDock
             }
             pill.IsHitTestVisible = w > 0;
 
-            foreach (var kv in views) Fade(kv.Value, kv.Key == s);
+            foreach (var kv in views) Fade(kv.Value, kv.Key == (s is "nyf" or "nyp" ? "ny" : s));
+            privDot.Opacity = s is "status" or "line" ? 1 : 0;
             Moving();
         }
 
@@ -931,6 +936,7 @@ namespace FloatingDock
             if (tickNo % (30 * Perf.IslandPerSecond) == 0) Petals(3); // arada bir kendiliginden de
             if (tickNo % Perf.IslandPerSecond == 0) CheckBattery();
             CheckEdge();
+            TickExtras();
             if ((Settings.Current.TopClock || CapsuleStyle.Now == "clock") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
             ApplyState();
         }

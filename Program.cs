@@ -159,6 +159,7 @@ namespace FloatingDock
             Sensors.Start();
             try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); }
             try { ClipHistory.Start(); } catch (Exception ex) { Log(ex); }
+            try { Shots.Start(); } catch (Exception ex) { Log(ex); }
             GameMode.Start();
             Perf.Watch();
             Updater.Start(args);

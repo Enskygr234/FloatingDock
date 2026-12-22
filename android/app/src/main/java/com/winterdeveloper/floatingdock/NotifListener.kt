@@ -65,7 +65,6 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
 
     /** Cevaptan sonra uygulama bildirimi "Sen: ..." diye gunceller: bunu bilgisayara yeni mesaj gibi gonderme. */
     private val replied = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    }
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedState = SavedStateRegistryController.create(this)

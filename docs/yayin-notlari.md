@@ -18,6 +18,8 @@
 - **Ses karıştırıcı:** hızlı ayarlarda her uygulamanın sesini ayrı ayarlarsın, tek tek sessize alırsın
 
 ### Daha akıcı
+- Üst kapsülün paneli küçüldü; fareyle üstünden geçerken kendiliğinden açılmıyor, biraz bekleyince açılıyor
+- Windows gerçek CPU ısısını vermiyorsa uydurma bir sayı yerine nedeni yazılıyor (LibreHardwareMonitor açıkken gerçek ısı okunur)
 - Oyunda, tam ekran videoda ve Windows kilitliyken FloatingDock işlerini seyrekleştirir ve belleği geri verir
 - Dock ikonları büyürken harcanan işlemci dörtte birin altına indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir

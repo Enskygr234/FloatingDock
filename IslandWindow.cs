@@ -209,7 +209,7 @@ namespace FloatingDock
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
-            pill.MouseEnter += (s, e) => { if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
+            pill.MouseEnter += (s, e) => { if (!hovering) hoverAt = DateTime.Now; if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
             // suratla oynamak: tikla = durt (cok durtersen kizar), cift tikla = basi doner
             pill.MouseLeftButtonUp += (s, e) => { if (state != "line" || eyes == null || dragging) return; e.Handled = true; eyes.Poke(); restHoverAt = DateTime.Now; restDwell = 1600; };
             // cift tiklama: ucuncu tik gelmezse; ust uste hizli tiklamak durtmek sayilir
@@ -394,37 +394,38 @@ namespace FloatingDock
             {
                 m.Root.Visibility = v == null && m != mTemp ? Visibility.Collapsed : Visibility.Visible;
                 m.Value.Text = text;
-                m.Fill.Width = v == null ? 0 : 296 * Math.Clamp(v.Value / max, 0, 1);
+                m.Fill.Width = v == null ? 0 : 258 * Math.Clamp(v.Value / max, 0, 1);
                 m.Fill.Background = new SolidColorBrush(hot ? Hot : DefaultAccent);
             }
-            Set(mTemp, Sensors.CpuTemp, Sensors.CpuTemp == null ? "Okunamıyor" : Deg(Sensors.CpuTemp) + "C", 100, IsHot);
+            Set(mTemp, Sensors.CpuTemp, Sensors.CpuTemp == null ? "Windows vermiyor" : Deg(Sensors.CpuTemp) + "C", 100, IsHot);
             Set(mCpu, Sensors.Cpu, "%" + Sensors.Cpu, 100, false);
             Set(mRam, Sensors.Ram, Sensors.RamUsedGb.ToString("0.0") + " / " + Math.Round(Sensors.RamTotalGb) + " GB", 100, false);
             Set(mGpu, Sensors.GpuTemp, Deg(Sensors.GpuTemp) + "C", 100, Sensors.GpuTemp >= Settings.Current.TopHot);
-            sourceText.Text = Sensors.CpuTemp == null ? "Sıcaklık için LibreHardwareMonitor'ı açık tut" : "Kaynak: " + Sensors.Source;
+            sourceText.Text = Sensors.CpuTemp == null ? "Gerçek ısı: LibreHardwareMonitor açıkken" : "Kaynak: " + Sensors.Source;
+            sourceText.ToolTip = Sensors.CpuTemp == null ? "Windows çoğu bilgisayarda gerçek CPU ısısını vermiyor. Ücretsiz LibreHardwareMonitor açıkken dock oradan okur." : null;
             ApplyState();
         }
 
         FrameworkElement BuildStatusExpanded()
         {
-            var sp = new StackPanel { Width = 340, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
-            var box = new StackPanel { Margin = new Thickness(22, 14, 22, 8) };
+            var sp = new StackPanel { Width = 290, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+            var box = new StackPanel { Margin = new Thickness(16, 10, 16, 4) };
             Meter Add(string name)
             {
                 var head = new Grid();
-                var n = Text(13, Dim); n.Text = name; head.Children.Add(n);
-                var v = Text(13, Brushes.White); v.FontWeight = Theme.Bold; v.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(v);
+                var n = Text(12, Dim); n.Text = name; head.Children.Add(n);
+                var v = Text(12, Brushes.White); v.FontWeight = Theme.Bold; v.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(v);
                 System.Windows.Documents.Typography.SetNumeralAlignment(v, FontNumeralAlignment.Tabular);
-                var fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
-                var root = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+                var fill = new Border { Height = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, Width = 0 };
+                var root = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
                 root.Children.Add(head);
-                root.Children.Add(new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = Theme.OnDark(34), Margin = new Thickness(0, 6, 0, 0), Child = fill });
+                root.Children.Add(new Border { Height = 3, CornerRadius = new CornerRadius(1.5), Background = Theme.OnDark(34), Margin = new Thickness(0, 4, 0, 0), Child = fill });
                 box.Children.Add(root);
                 return new Meter { Value = v, Fill = fill, Root = root };
             }
             mTemp = Add("CPU sıcaklığı"); mCpu = Add("CPU kullanımı"); mRam = Add("Bellek"); mGpu = Add("GPU sıcaklığı");
             var foot = new Grid();
-            sourceText = Text(11.5, Dim); sourceText.MaxWidth = 210; sourceText.HorizontalAlignment = HorizontalAlignment.Left;
+            sourceText = Text(11, Dim); sourceText.MaxWidth = 180; sourceText.HorizontalAlignment = HorizontalAlignment.Left;
             foot.Children.Add(sourceText);
             var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -8, 0) };
             var tm = IconButton("\uE9D9", 15, () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch { } }, out _);
@@ -440,7 +441,7 @@ namespace FloatingDock
         /// <summary>Cizgideyken fareyi ust kenara goturunce kapsul geri gelir.</summary>
         Eyes eyes; string eyesKind;
         /// <summary>Surat varken ustune gelince kapsul hemen acilmaz: durtebilesin diye biraz bekler.</summary>
-        DateTime restHoverAt; double restDwell = 600;
+        DateTime restHoverAt, hoverAt; double restDwell = 600;
         System.Windows.Threading.DispatcherTimer dizzyWait;
         readonly List<DateTime> lastDowns = new List<DateTime>();
         bool FaceHold() => state == "line" && eyes != null && !dragging && Settings.Current.TopShrink && (hovering || edge)
@@ -825,7 +826,8 @@ namespace FloatingDock
             else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";
             else if (FaceHold()) s = "line";
-            else if (hovering && !dragging) s = "statusx";
+            else if (hovering && !dragging && (state != "status" || (now - hoverAt).TotalMilliseconds > 450)) s = "statusx"; // sekmelere giderken yanlislikla acilmasin
+            else if (hovering && !dragging) s = "status";
             else if (Settings.Current.TopShrink && !hovering && !edge && !dragging && DockWindow.AnyMaximized(Screens.Primary)) s = "line";
             else s = "status";
             bool same = s == state;
@@ -854,7 +856,7 @@ namespace FloatingDock
             {
                 statusXView.Visibility = Visibility.Visible;
                 statusXView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                w = 340; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
+                w = 290; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
             }
             else if (s == "line")
             {

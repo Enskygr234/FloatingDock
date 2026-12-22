@@ -585,6 +585,7 @@ namespace FloatingDock
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Davranış");
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
+            Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
             Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));
             Row("Kamera ve mikrofon ışığı", "Bir uygulama kamerayı kullanınca yeşil, mikrofonu kullanınca turuncu nokta yanar", Tog("Kamera ve mikrofon ışığı", S.PrivacyDot, v => S.PrivacyDot = v));
             Row("Yılbaşı geri sayımı", "31 Aralık'ın son saatinde kapsül sayar, gece yarısı havai fişek", Tog("Yılbaşı geri sayımı", S.NewYearCountdown, v => S.NewYearCountdown = v));
@@ -681,7 +682,7 @@ namespace FloatingDock
                     {
                         case "cpu":
                             r.Children.Add(Tog("İşlemci", S.TopCpu || S.TopTemp, v => { S.TopCpu = v; S.TopTemp = v; }));
-                            Row("İşlemci", Sensors.CpuTemp == null ? "Kullanım. Bu bilgisayar sıcaklığı bildirmiyor, LibreHardwareMonitor açıkken okunur" : "Sıcaklık ve kullanım. Kaynak: " + Sensors.Source, r); break;
+                            Row("İşlemci", Sensors.CpuTemp == null ? "Kullanım. Windows gerçek CPU ısısını vermiyor; ücretsiz LibreHardwareMonitor açıkken okunur" : "Sıcaklık ve kullanım. Kaynak: " + Sensors.Source, r); break;
                         case "ram": r.Children.Add(Tog("Bellek", S.TopRam, v => S.TopRam = v)); Row("Bellek (RAM)", null, r); break;
                         case "gpu": r.Children.Add(Tog("GPU sıcaklığı", S.TopGpu, v => S.TopGpu = v)); Row("GPU sıcaklığı", Sensors.GpuTemp == null ? "Yalnız NVIDIA kartlarda okunur; bu bilgisayarda bulunamadı" : "NVIDIA", r); break;
                         case "net": r.Children.Add(Tog("İnternet hızı", S.TopNet, v => S.TopNet = v)); Row("İnternet hızı", "O anki indirme hızı", r); break;

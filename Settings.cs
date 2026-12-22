@@ -54,6 +54,8 @@ namespace FloatingDock
         public bool ShotPreview { get; set; } = true;
         public bool PrivacyDot { get; set; } = true;
         public bool NewYearCountdown { get; set; } = true;
+        /// <summary>Windows isi bolgesi CPU isisi degildir (cogu bilgisayarda sabit, uydurma bir deger): istenmedikce gosterme.</summary>
+        public bool ApproxTemp { get; set; } = false;
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>

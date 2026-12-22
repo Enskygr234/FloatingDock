@@ -148,6 +148,7 @@ namespace FloatingDock
                         if (a == null) continue;
                         long start = Convert.ToInt64(a.GetValue("LastUsedTimeStart") ?? 0L), stop = Convert.ToInt64(a.GetValue("LastUsedTimeStop") ?? 0L);
                         if (start == 0 || stop != 0) continue;
+                        if (!packaged && !Running(n.Replace('#', '\\'))) continue; // uygulama coktu ya da kapandi ama Windows kaydi silmedi
                         return packaged ? Packaged(n) : Exe(n.Replace('#', '\\'));
                     }
                     return null;
@@ -157,6 +158,17 @@ namespace FloatingDock
                 return r;
             }
             catch { return null; }
+        }
+
+        static bool Running(string path)
+        {
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
+                    using (p) { try { if (string.Equals(p.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase)) return true; } catch { return true; } } // yonetici sureci: adi tutuyorsa calisiyor say
+            }
+            catch { }
+            return false;
         }
 
         static string Packaged(string family)

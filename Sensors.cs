@@ -67,8 +67,9 @@ namespace FloatingDock
                     if (t != null) { monitorNs = ns; Source = ns.EndsWith("LibreHardwareMonitor") ? "LibreHardwareMonitor" : "OpenHardwareMonitor"; return t; }
                 }
             monitorNs = null;
-            var z = FromThermalZone();
-            Source = z != null ? "Windows ısı bölgesi (yaklaşık)" : "";
+            // anakartin isi bolgesi CPU isisi degil: yuk %60 iken 30° gibi yanlis gosterir. Yalniz kullanici isterse
+            var z = Settings.Current.ApproxTemp ? FromThermalZone() : null;
+            Source = z != null ? "Windows ısı bölgesi (yaklaşık, CPU değil)" : "";
             return z;
         }
 

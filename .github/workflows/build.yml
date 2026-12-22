@@ -374,10 +374,14 @@ jobs:
           Start-Sleep -Seconds 6
           # kamera isigi: Windows'un gizlilik kaydinda "su an kullaniyor" izi
           $ck = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam\NonPackaged\C:#Windows#System32#notepad.exe"
+          $np = Start-Process notepad -PassThru; Start-Sleep -Seconds 1
           New-Item -Path $ck -Force | Out-Null; Set-ItemProperty $ck LastUsedTimeStart ([long]133800000000000000) -Type QWord; Set-ItemProperty $ck LastUsedTimeStop ([long]0) -Type QWord
           Start-Sleep -Milliseconds 2600; Kirp2 "ek-kamera" 520 70
           Start-Sleep -Seconds 4; Kirp2 "ek-kamera-nokta" 520 70
           Set-ItemProperty $ck LastUsedTimeStop ([long]133800000100000000) -Type QWord; Start-Sleep -Seconds 3; Remove-Item $ck -Force
+          # hayalet kayit: uygulama kapali ama Windows "kullaniyor" diyor -> isik yanmamali
+          Stop-Process -Id $np.Id -Force; New-Item -Path $ck -Force | Out-Null; Set-ItemProperty $ck LastUsedTimeStart ([long]133800000000000000) -Type QWord; Set-ItemProperty $ck LastUsedTimeStop ([long]0) -Type QWord
+          Start-Sleep -Milliseconds 2600; Kirp2 "ek-kamera-hayalet" 520 70; Remove-Item $ck -Force
           # Caps Lock
           [K]::keybd_event(0x14, 0x3a, 0, [UIntPtr]::Zero); [K]::keybd_event(0x14, 0x3a, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 600; Kirp2 "ek-capslock" 520 70
           [K]::keybd_event(0x14, 0x3a, 0, [UIntPtr]::Zero); [K]::keybd_event(0x14, 0x3a, 2, [UIntPtr]::Zero); Start-Sleep -Seconds 2

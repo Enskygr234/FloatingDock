@@ -35,19 +35,18 @@ namespace FloatingDock
         Grid pillCache;
         /// <summary>Sakura stilinde suzulen yapraklar (yalniz arada bir, kisa sure).</summary>
         readonly Canvas petals = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
-        DateTime petalsAt;
+        DateTime petalsAt; double pillTargetH = 34;
         static readonly Random petalRnd = new Random();
         void Petals(int count = 5)
         {
             if (CapsuleStyle.Now != "sakura" || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
             if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
             petalsAt = DateTime.Now;
-            double w = pill.ActualWidth, h = pill.ActualHeight;
-            if (w < 40) { w = pillW; h = 34; }
+            double w = Math.Max(pill.ActualWidth, 60), h = Math.Max(pillTargetH, 34); // panel aciliyorsa yapraklar sonuna kadar dussun
             for (int i = 0; i < count; i++)
             {
                 var p = CapsuleStyle.Petal();
-                double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = 2.2 + 1.4 * petalRnd.NextDouble();
+                double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = (2.2 + 1.4 * petalRnd.NextDouble()) * Math.Clamp(h / 60, 1, 2.2);
                 var rot = new RotateTransform(petalRnd.Next(360), 3.5, 0); p.RenderTransform = rot;
                 Canvas.SetLeft(p, x); Canvas.SetTop(p, -6); petals.Children.Add(p);
                 var begin = TimeSpan.FromMilliseconds(i * 260 + petalRnd.Next(120));
@@ -856,6 +855,8 @@ namespace FloatingDock
             IEasingFunction ease = w > 0 ? new BackEase { Amplitude = s == "line" || s == "status" || s == "statusx" ? 0 : 0.12, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
+            pillTargetH = h;
+            if (s == "status" && !same) Dispatcher.BeginInvoke(new Action(() => Petals(4)), System.Windows.Threading.DispatcherPriority.Background); // kapsul belirince
             pill.BeginAnimation(OpacityProperty, new DoubleAnimation(w > 0 ? 1 : 0, TimeSpan.FromMilliseconds(w > 0 ? 160 : 280)));
             pillBack.CornerRadius = new CornerRadius(r);
             // stil ve saydamlik yalniz kucuk kapsulde: bildirim ve paneller hep koyu ve okunakli

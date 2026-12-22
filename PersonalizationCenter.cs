@@ -614,6 +614,7 @@ namespace FloatingDock
                     box.Children.Add(BlockEl("İfadeleri", "Müzik çalınca keyiflenir, bildirim gelince şaşırır, işlemci ısınınca terler, gece uykusu gelir", moods));
                 }
                 box.Children.Add(RowEl("Tepki versin", "Kapalıyken hep aynı ifadede durur", Tog("Tepki versin", S.FaceMoods, v => { S.FaceMoods = v; TopRest(box); })));
+                box.Children.Add(RowEl("Stile göre giyinsin", "Sakura, Kar Cam, Neon, Yıldızlı Gece ve Yılbaşı stillerinde suratın kendi rengi ve süsü olur", Tog("Stile göre giyinsin", S.FaceTheme, v => { S.FaceTheme = v; Changed(); TopRest(box); })));
             }
             var wp = new WrapPanel();
             void Add(string key, Color c, string name)

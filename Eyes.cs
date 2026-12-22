@@ -25,10 +25,37 @@ namespace FloatingDock
         /// <summary>Ayarlardaki ornek satiri icin.</summary>
         public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın") };
 
+        /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
+        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" ? CapsuleStyle.Now : "classic";
+
+        static SolidColorBrush Br(uint rgb, byte a = 255) { var b = new SolidColorBrush(Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); b.Freeze(); return b; }
+
+        /// <summary>Kucuk kapsulun zemini, kenari ve isigi (temaya gore).</summary>
+        public static (Brush back, Brush line, double width, System.Windows.Media.Effects.Effect fx) Look()
+        {
+            switch (ThemeKey)
+            {
+                case "sakura": return (new LinearGradientBrush(Color.FromRgb(0xFF, 0xEA, 0xF1), Color.FromRgb(0xF7, 0xC3, 0xD6), 90), Br(0xFFFFFF, 220), 1, null);
+                case "snow": return (new LinearGradientBrush(Color.FromRgb(0xF7, 0xFC, 0xFF), Color.FromRgb(0xDC, 0xEE, 0xF7), 90), Br(0xFFFFFF, 235), 1, null);
+                case "night": return (new LinearGradientBrush(Color.FromRgb(0x0E, 0x1A, 0x3A), Color.FromRgb(0x22, 0x30, 0x6A), 0), Br(0x9FB4FF, 90), 1, null);
+                case "newyear": return (new LinearGradientBrush(Color.FromRgb(0xB3, 0x26, 0x3A), Color.FromRgb(0x7E, 0x16, 0x26), 90), Br(0xFFD98A, 170), 1, null);
+                case "neon": return (Br(0x07090F, 252), new LinearGradientBrush(Color.FromRgb(0x3F, 0xB6, 0xFF), Color.FromRgb(0x8A, 0x6B, 0xFF), 0), 1.5, Perf.Saver ? null : new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.7, Color = Color.FromRgb(0x5A, 0x8B, 0xFF) });
+                default: return (Br(0x15181C, 252), Theme.OnDark(40), 0.7, null);
+            }
+        }
+
         public static Color Pick
         {
             get
             {
+                switch (ThemeKey)
+                {
+                    case "sakura": return Color.FromRgb(0x8E, 0x2F, 0x5E);
+                    case "snow": return Color.FromRgb(0x2F, 0x7E, 0xA8);
+                    case "night": return Color.FromRgb(0xFF, 0xE9, 0xA8);
+                    case "newyear": return Color.FromRgb(0xFF, 0xFF, 0xFF);
+                    case "neon": return Color.FromRgb(0x6F, 0xD8, 0xFF);
+                }
                 if (Settings.Current.EyeColor == "accent") return Theme.AccentOnDark;
                 foreach (var p in Palette) if (p.key == Settings.Current.EyeColor) return p.color;
                 return Palette[0].color;
@@ -42,7 +69,7 @@ namespace FloatingDock
         static readonly Color Hot = Color.FromRgb(0xFF, 0x7A, 0x55), Mad = Color.FromRgb(0xFF, 0x5A, 0x5A), Dark = Color.FromRgb(0x10, 0x13, 0x17);
         static readonly Random rnd = new Random();
 
-        readonly string kind, style;
+        readonly string kind, style, theme;
         readonly bool sample;
         readonly SolidColorBrush ink = new SolidColorBrush(Pick);
         readonly TranslateTransform look = new TranslateTransform(), lookFace = new TranslateTransform();
@@ -54,7 +81,7 @@ namespace FloatingDock
 
         public Eyes(string kind, string forceMood = null)
         {
-            this.kind = kind; style = Style; sample = forceMood != null;
+            this.kind = kind; style = Style; theme = ThemeKey; sample = forceMood != null;
             var (w, h, _) = Size(kind);
             Width = w; Height = h; IsHitTestVisible = false; ClipToBounds = false;
             RenderTransform = pop; RenderTransformOrigin = new Point(0.5, 0.5);
@@ -163,11 +190,46 @@ namespace FloatingDock
             if (m == "hot") Place(extra, new Path { Data = G("M0,-3.2 C1.9,-0.4 2,2.2 0,2.2 C-2,2.2 -1.9,-0.4 0,-3.2 Z"), Fill = new SolidColorBrush(Color.FromRgb(0x8F, 0xD8, 0xFF)) }, cx + EyeGap + 7.5, EyeY - 4);
             if (m == "asleep") { var z = new TextBlock { Text = "z", FontSize = 8, FontWeight = FontWeights.Bold, Foreground = ink, Opacity = 0.8 }; Canvas.SetLeft(z, Width - 9); Canvas.SetTop(z, -2); extra.Children.Add(z); }
             if (kind == "face") Place(extra, Mouth(m), cx, 21.5);
+            Dress(cx);
             if (animate && Theme.Motion && !Perf.Saver)
             {
                 var a = new DoubleAnimation(m is "surprised" or "angry" ? 1.12 : 0.9, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };
                 Timeline.SetDesiredFrameRate(a, 30);
                 pop.BeginAnimation(ScaleTransform.ScaleXProperty, a); pop.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+            }
+        }
+
+        /// <summary>Temaya ozel susler: yanak, cicek, ay, kar tanesi, Noel Baba sapkasi, neon isik.</summary>
+        void Dress(double cx)
+        {
+            bool face = kind == "face";
+            if (face && theme is "sakura" or "snow" or "newyear" && mood is not "angry" and not "asleep")
+                foreach (int side in new[] { -1, 1 })
+                    Place(extra, new Ellipse { Width = 5.5, Height = 3.2, Fill = Br(theme == "newyear" ? 0xFF9AA8u : 0xFF7FA8u, 150) }, cx + side * (EyeGap + 5.5) - 2.75, EyeY + 4.4);
+            switch (theme)
+            {
+                case "sakura": { var f = CapsuleStyle.Blossom(9, 18); Canvas.SetLeft(f, Width - 15); Canvas.SetTop(f, 1.5); extra.Children.Add(f); break; }
+                case "snow": { var f = CapsuleStyle.Flake(7, 0x7FB8D8); Canvas.SetLeft(f, Width - 13); Canvas.SetTop(f, 3); extra.Children.Add(f); break; }
+                case "night":
+                    {
+                        var mo = CapsuleStyle.Moon(7); Canvas.SetLeft(mo, Width - 13); Canvas.SetTop(mo, 3); extra.Children.Add(mo);
+                        var a = CapsuleStyle.Star(1.6); Canvas.SetLeft(a, 9); Canvas.SetTop(a, 6); extra.Children.Add(a);
+                        var b = CapsuleStyle.Star(1.1); Canvas.SetLeft(b, 13); Canvas.SetTop(b, Height - 6); extra.Children.Add(b);
+                        break;
+                    }
+                case "newyear":
+                    {
+                        // sol ustte yan yatmis Noel Baba sapkasi
+                        var hat = new Canvas { RenderTransform = new RotateTransform(-24) };
+                        hat.Children.Add(new Path { Data = G("M0,8 L5,-1 L11,8 Z"), Fill = Br(0xE53950) });
+                        var brim = new Rectangle { Width = 13, Height = 3.2, RadiusX = 1.6, RadiusY = 1.6, Fill = Br(0xFFFFFF) }; Canvas.SetLeft(brim, -1); Canvas.SetTop(brim, 7); hat.Children.Add(brim);
+                        var pom = new Ellipse { Width = 3.4, Height = 3.4, Fill = Br(0xFFFFFF) }; Canvas.SetLeft(pom, 3.3); Canvas.SetTop(pom, -2.6); hat.Children.Add(pom);
+                        Canvas.SetLeft(hat, 4); Canvas.SetTop(hat, face ? 9 : 7); extra.Children.Add(hat);
+                        break;
+                    }
+                case "neon":
+                    if (!Perf.Saver) eyesLayer.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9, Color = Color.FromRgb(0x5A, 0xB8, 0xFF) };
+                    break;
             }
         }
 
@@ -264,7 +326,8 @@ namespace FloatingDock
         public static FrameworkElement Sample(string kind, string mood = "normal")
         {
             var (w, h, _) = Size(kind);
-            var back = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(h / 2), Background = new SolidColorBrush(Color.FromRgb(0x15, 0x18, 0x1C)), BorderBrush = Theme.OnDark(40), BorderThickness = new Thickness(0.7) };
+            var (bg, ln, lw, fx) = kind == "line" || kind == "eye" ? (Br(0x15181C), (Brush)Theme.OnDark(40), 0.7, null) : Look();
+            var back = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(h / 2), Background = bg, BorderBrush = ln, BorderThickness = new Thickness(lw), Effect = fx };
             if (kind != "line") back.Child = new Eyes(kind, mood);
             return back;
         }

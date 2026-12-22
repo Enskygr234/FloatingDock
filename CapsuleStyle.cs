@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -20,6 +20,8 @@ namespace FloatingDock
             ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
             ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
+            ("night", "Yıldızlı Gece", "Lacivert gökyüzü, ay ve parlayan yıldızlar"),
+            ("newyear", "Yılbaşı", "Kırmızı, süslü, üstüne gelince kar yağar"),
         };
 
         public static string Now { get { var s = Settings.Current.TopStyle; return All.Any(a => a.key == s) ? s : "classic"; } }
@@ -38,6 +40,10 @@ namespace FloatingDock
             double o = Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
             if (st == "snow")
                 return (Freeze(new LinearGradientBrush(C(0xF7FCFF, (byte)(250 * o)), C(0xDCEEF7, (byte)(242 * o)), 90)), B(0xFFFFFF, (byte)(235 * o)), 1, shade);
+            if (st == "night")
+                return (Freeze(new LinearGradientBrush(C(0x0E1A3A, (byte)(252 * o)), C(0x22306A, (byte)(250 * o)), 0)), B(0x9FB4FF, (byte)(90 * o)), 1, shade);
+            if (st == "newyear")
+                return (Freeze(new LinearGradientBrush(C(0xB3263A, (byte)(252 * o)), C(0x7E1626, (byte)(252 * o)), 90)), B(0xFFD98A, (byte)(170 * o)), 1, shade);
             if (st == "sakura")
                 return (Freeze(new LinearGradientBrush(C(0xFFEAF1, (byte)(250 * o)), C(0xF7C3D6, (byte)(245 * o)), 90)), B(0xFFFFFF, (byte)(220 * o)), 1, shade);
             var f = IslandWindow.Fill();
@@ -47,7 +53,7 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : null;
+        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : null;
 
         /// <summary>Bes yaprakli kiraz cicegi.</summary>
         public static FrameworkElement Blossom(double size, double turn = 0)
@@ -61,6 +67,44 @@ namespace FloatingDock
             }
             var d = size * 0.26; var dot = new Ellipse { Width = d, Height = d, Fill = B(0xFFD36E) };
             Canvas.SetLeft(dot, m - d / 2); Canvas.SetTop(dot, m - d / 2); c.Children.Add(dot);
+            return c;
+        }
+
+        /// <summary>Dort koseli kucuk yildiz.</summary>
+        public static Path Star(double s, uint rgb = 0xFFF1C2) => new Path { Data = Freeze(Geometry.Parse(StarData(s))), Fill = B(rgb), VerticalAlignment = VerticalAlignment.Center };
+        static string StarData(double s)
+        {
+            string P(double x, double y) => x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "," + y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            double k = s * 0.2;
+            return $"M{P(0, -s)} Q{P(k, -k)} {P(s, 0)} Q{P(k, k)} {P(0, s)} Q{P(-k, k)} {P(-s, 0)} Q{P(-k, -k)} {P(0, -s)} Z";
+        }
+
+        /// <summary>Hilal ay.</summary>
+        public static FrameworkElement Moon(double s)
+        {
+            var g = new CombinedGeometry(GeometryCombineMode.Exclude, new EllipseGeometry(new Point(s / 2, s / 2), s / 2, s / 2), new EllipseGeometry(new Point(s * 0.72, s * 0.38), s * 0.42, s * 0.42));
+            g.Freeze();
+            return new Path { Data = g, Fill = B(0xFFE08A), Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center };
+        }
+
+        /// <summary>Kucuk kar tanesi (alti kolu).</summary>
+        public static FrameworkElement Flake(double s, uint rgb = 0xFFFFFF)
+        {
+            var c = new Canvas { Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center };
+            for (int k = 0; k < 3; k++)
+            {
+                double a = k * Math.PI / 3, r = s / 2;
+                c.Children.Add(new Line { X1 = r - r * Math.Cos(a), Y1 = r - r * Math.Sin(a), X2 = r + r * Math.Cos(a), Y2 = r + r * Math.Sin(a), Stroke = B(rgb), StrokeThickness = Math.Max(1, s / 9), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            }
+            return c;
+        }
+
+        /// <summary>Yilbasi susu: top.</summary>
+        public static FrameworkElement Bauble(double s)
+        {
+            var c = new Canvas { Width = s, Height = s * 1.2, VerticalAlignment = VerticalAlignment.Center };
+            var cap = new Rectangle { Width = s * 0.36, Height = s * 0.22, Fill = B(0xFFD36E) }; Canvas.SetLeft(cap, s * 0.32); c.Children.Add(cap);
+            var ball = new Ellipse { Width = s, Height = s, Fill = new RadialGradientBrush(C(0x7FE0A8), C(0x1E8A55)) { GradientOrigin = new Point(0.35, 0.3) } }; Canvas.SetTop(ball, s * 0.2); c.Children.Add(ball);
             return c;
         }
 
@@ -81,9 +125,13 @@ namespace FloatingDock
             row.Children.Clear();
             if (wave is FrameworkElement { Parent: Panel old }) old.Children.Remove(wave); // dalga tek oge: onceki yerinden (saat stilinde ic panel) ayir
             row.Height = Height(st);
-            Brush ink = st == "snow" ? B(0x14304A) : st == "sakura" ? B(0x5A2140) : Brushes.White, dim = st == "snow" ? B(0x4B6B80) : st == "sakura" ? B(0xA0587A) : B(0xB4BCC6), hot = st == "snow" ? B(0xB3382B) : st == "sakura" ? B(0xC2334D) : B(0xFF8A6B);
+            Brush ink = st == "snow" ? B(0x14304A) : st == "sakura" ? B(0x5A2140) : st == "night" ? B(0xFFF4D6) : Brushes.White,
+                dim = st == "snow" ? B(0x4B6B80) : st == "sakura" ? B(0xA0587A) : st == "night" ? B(0x9FB0D8) : st == "newyear" ? B(0xFFD6DA) : B(0xB4BCC6),
+                hot = st == "snow" ? B(0xB3382B) : st == "sakura" ? B(0xC2334D) : st == "newyear" ? B(0xFFE08A) : B(0xFF8A6B);
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(15, 12); f.Margin = new Thickness(-4, 0, 9, 0); row.Children.Add(f); }
+            if (st == "night" && parts.Count > 0) { var f = Moon(14); f.Margin = new Thickness(-3, 0, 10, 0); row.Children.Add(f); }
+            if (st == "newyear" && parts.Count > 0) { var f = Bauble(12); f.Margin = new Thickness(-3, -2, 10, 0); row.Children.Add(f); }
             if (wave != null && parts.Count > 0) row.Children.Add(wave);
             bool ringBefore = false;
             for (int i = 0; i < parts.Count; i++)
@@ -101,6 +149,8 @@ namespace FloatingDock
                 row.Children.Add(Segment(p, first, st == "rings" ? 14.5 : 13, ink, dim, hot));
             }
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(11, -20); f.Margin = new Thickness(9, 0, -4, 0); f.Opacity = 0.85; row.Children.Add(f); }
+            if (st == "night" && parts.Count > 0) { var f = new Canvas { Width = 14, Height = 16, Margin = new Thickness(9, 0, -4, 0), VerticalAlignment = VerticalAlignment.Center }; var a = Star(4); Canvas.SetLeft(a, 4); Canvas.SetTop(a, 5); var b = Star(2.4); Canvas.SetLeft(b, 11); Canvas.SetTop(b, 12); f.Children.Add(a); f.Children.Add(b); row.Children.Add(f); }
+            if (st == "newyear" && parts.Count > 0) { var f = Flake(12); f.Margin = new Thickness(9, 0, -4, 0); row.Children.Add(f); }
         }
 
         static StackPanel Segment((string key, string label, string value, bool hot) p, bool first, double size, Brush ink, Brush dim, Brush hot)

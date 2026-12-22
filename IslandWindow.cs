@@ -37,15 +37,33 @@ namespace FloatingDock
         readonly Canvas petals = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
         DateTime petalsAt; double pillTargetH = 34;
         static readonly Random petalRnd = new Random();
+        /// <summary>Gece stili: rastgele yerlerde yildizlar belirip soner.</summary>
+        void Twinkle(double w, double h, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var s = CapsuleStyle.Star(1.6 + petalRnd.NextDouble() * 1.8);
+                s.Opacity = 0; Canvas.SetLeft(s, w * (0.06 + 0.88 * petalRnd.NextDouble())); Canvas.SetTop(s, 4 + (h - 8) * petalRnd.NextDouble());
+                petals.Children.Add(s);
+                var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700)) { AutoReverse = true, BeginTime = TimeSpan.FromMilliseconds(i * 230 + petalRnd.Next(150)) };
+                Timeline.SetDesiredFrameRate(a, 24);
+                a.Completed += (o, e) => petals.Children.Remove(s);
+                s.BeginAnimation(OpacityProperty, a);
+            }
+        }
+
         void Petals(int count = 5)
         {
-            if (CapsuleStyle.Now != "sakura" || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
+            var st = CapsuleStyle.Now;
+            if (!(st is "sakura" or "newyear" or "snow" or "night") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
             if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
             petalsAt = DateTime.Now;
             double w = Math.Max(pill.ActualWidth, 60), h = Math.Max(pillTargetH, 34); // panel aciliyorsa yapraklar sonuna kadar dussun
+            if (st == "night") { Twinkle(w, h, count + 2); return; }
             for (int i = 0; i < count; i++)
             {
-                var p = CapsuleStyle.Petal();
+                FrameworkElement p = st == "sakura" ? CapsuleStyle.Petal() : new Ellipse { Width = 2.4 + petalRnd.NextDouble() * 2, Height = 2.4 + petalRnd.NextDouble() * 2, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)) };
+                if (st == "snow") ((Shape)p).Fill = new SolidColorBrush(Color.FromArgb(220, 0x8F, 0xC8, 0xE8));
                 double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = (2.2 + 1.4 * petalRnd.NextDouble()) * Math.Clamp(h / 60, 1, 2.2);
                 var rot = new RotateTransform(petalRnd.Next(360), 3.5, 0); p.RenderTransform = rot;
                 Canvas.SetLeft(p, x); Canvas.SetTop(p, -6); petals.Children.Add(p);
@@ -838,7 +856,7 @@ namespace FloatingDock
             else if (s == "line")
             {
                 var kind = Eyes.Now;
-                if (kind + Eyes.Style != eyesKind) { eyesKind = kind + Eyes.Style; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
+                if (kind + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor != eyesKind) { eyesKind = kind + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
                 (w, h, _) = Eyes.Size(kind); r = h / 2;
             }
             else if (s == "compact") { w = 330; h = 40; r = 20; }
@@ -865,8 +883,8 @@ namespace FloatingDock
             if (s == "status" || s == "line")
             {
                 var (back, line, width, effect) = CapsuleStyle.Look(CapsuleStyle.Now, shade);
-                if (s == "line" && eyes != null) { back = new SolidColorBrush(Color.FromArgb(252, 0x15, 0x18, 0x1C)); line = Theme.OnDark(40); }
-                pillBack.Background = back; pillBack.BorderBrush = line; pillBack.BorderThickness = new Thickness(s == "line" ? Math.Min(width, 1) : width);
+                if (s == "line" && eyes != null) { var fl = Eyes.Look(); back = fl.back; line = fl.line; width = fl.width; effect = fl.fx ?? shade; }
+                pillBack.Background = back; pillBack.BorderBrush = line; pillBack.BorderThickness = new Thickness(s == "line" && eyes == null ? Math.Min(width, 1) : width);
                 if (pillBack.Effect != effect) pillBack.Effect = effect;
             }
             else

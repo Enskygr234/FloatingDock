@@ -46,6 +46,8 @@ namespace FloatingDock
         /// <summary>v2.2: goz stili (robot, cat, heart, pixel) ve suratin tepki vermesi.</summary>
         public string EyeStyle { get; set; } = "robot";
         public bool FaceMoods { get; set; } = true;
+        /// <summary>v2.2: surat, kapsul stiline gore giyinsin (sakura, gece, yilbasi...).</summary>
+        public bool FaceTheme { get; set; } = true;
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>

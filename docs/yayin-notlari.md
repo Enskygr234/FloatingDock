@@ -4,7 +4,8 @@
 - **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
-- **Sakura stili:** üst kapsül pembe ve kiraz çiçekli olur, üstüne gelince yapraklar süzülür
+- **Yeni kapsül stilleri:** Sakura (kiraz çiçekleri, süzülen yapraklar), Yıldızlı Gece (ay, parlayan yıldızlar), Yılbaşı (süs topu, yağan kar)
+- **Stile göre surat:** surat da stili giyer: Sakura'da kızarık yanak ve çiçek, Yılbaşı'nda Noel Baba şapkası, Neon'da parlayan gözler
 - **Küçülünce surat:** bir pencere tam boy olunca kapsül minik bir surata dönüşür. Fareye bakar, müzikte keyiflenir, bildirim gelince şaşırır, ısınınca terler, gece uykusu gelir. Tıklarsan güler, çok dürtersen kızar. Dört göz stili (robot, kedi, kalp, piksel), sekiz renk
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider

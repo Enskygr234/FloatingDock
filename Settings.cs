@@ -39,6 +39,8 @@ namespace FloatingDock
         public bool TopWeather { get; set; }
         public bool TopClock { get; set; }
         public bool TopShrink { get; set; } = true;
+        /// <summary>v2.2: hizli ayarlarda uygulama sesleri acik mi.</summary>
+        public bool MixerOpen { get; set; } = true;
         /// <summary>v2.2: kuculunce ne kalsin: "eyes" (iki goz) | "eye" (tek goz) | "line"; gozun rengi (Eyes.Palette ya da "accent"); fareye baksin.</summary>
         public string TopRest { get; set; } = "eyes";
         public string EyeColor { get; set; } = "ice";

@@ -44,6 +44,24 @@ namespace FloatingDock
         /// <summary>Dosya aktarimi: (ad, gelen mi, 0..1); bitince null.</summary>
         public static (string name, bool incoming, double progress)? Transfer { get; private set; }
         public static string LastError { get; private set; }
+
+        /// <summary>v2.2: bagli telefon uygulamasinin bildirdigi yetenekler ("reply", "ring"). Eski uygulama hicbirini soylemez.</summary>
+        static HashSet<string> features = new HashSet<string>();
+        public static bool Can(string f) => Connected && features.Contains(f);
+
+        /// <summary>Telefondan gelen, cevaplanabilen son mesajlar (yalniz bellekte).</summary>
+        public sealed class Message
+        {
+            public string Key, App, Title, Text, Pkg, Replied; public System.Windows.Media.ImageSource Icon; public DateTime Time; public bool CanReply;
+        }
+        static readonly List<Message> messages = new List<Message>();
+        public static IReadOnlyList<Message> Messages => messages;
+        public static Message FindMessage(string key) => messages.FirstOrDefault(x => x.Key == key);
+
+        /// <summary>Telefon caliyor mu ("Telefonumu bul").</summary>
+        public static bool Ringing { get; private set; }
+        static DateTime ringAskedAt; static bool ringAnswered;
+        static readonly Dictionary<string, string> sentReplies = new Dictionary<string, string>();
         /// <summary>Herhangi bir durum degisti. Her is parcacigindan gelebilir.</summary>
         public static event Action Changed;
         static void Fire() { try { Changed?.Invoke(); } catch (Exception ex) { Program.Log(ex); } }
@@ -332,6 +350,9 @@ namespace FloatingDock
                 c.WriteJson(key, new JsonObject { ["t"] = "welcome", ["v"] = Version, ["name"] = Environment.MachineName, ["nonce"] = Convert.ToBase64String(pcNonce) });
                 c.Session = Derive(key, phoneNonce, pcNonce);
                 string name = hello["dev"]?.GetValue<string>() ?? "Telefon";
+                var f = new HashSet<string>();
+                if (hello["f"] is JsonArray fa) foreach (var x in fa) { var v = x?.GetValue<string>(); if (v != null) f.Add(v); }
+                features = f;
                 if (name.Length == 0) name = "Telefon";
                 string host = (tc.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv4().ToString() ?? "";
                 Conn old;
@@ -356,7 +377,7 @@ namespace FloatingDock
                 c.Close();
                 bool was;
                 lock (gate) { was = conn == c; if (was) conn = null; }
-                if (was) { incoming.Values.ToList().ForEach(f => f.Abort()); incoming.Clear(); if (Transfer?.incoming == true) Transfer = null; Fire(); }
+                if (was) { incoming.Values.ToList().ForEach(f => f.Abort()); incoming.Clear(); if (Transfer?.incoming == true) Transfer = null; Ringing = false; Fire(); }
             }
         }
 
@@ -388,7 +409,32 @@ namespace FloatingDock
                 case "notif":
                     System.Windows.Media.ImageSource img = null;
                     try { if (S("icon").Length > 0) img = IslandWindow.Decode(Convert.FromBase64String(S("icon")), 64); } catch { }
-                    Hub.ShowPhoneNote(new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : "Telefon"), Title = S("title"), Body = S("text"), Image = img });
+                    var info = new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : "Telefon"), Title = S("title"), Body = S("text"), Image = img };
+                    var key = S("key");
+                    if (key.Length > 0 && m["reply"]?.GetValue<bool>() == true)
+                    {
+                        messages.RemoveAll(x => x.Key == key);
+                        messages.Insert(0, new Message { Key = key, App = S("app"), Pkg = S("pkg"), Title = S("title"), Text = S("text"), Icon = img, Time = DateTime.Now, CanReply = true });
+                        if (messages.Count > 12) messages.RemoveRange(12, messages.Count - 12);
+                        info.Hint = "Cevapla";
+                        info.OnClick = () => Hub.OpenPhoneReply?.Invoke(key);
+                        Fire();
+                        ReplyTest(key);
+                    }
+                    Hub.ShowPhoneNote(info);
+                    break;
+                case "reply_ok":
+                    {
+                        var k = S("key"); bool ok = m["ok"]?.GetValue<bool>() == true;
+                        sentReplies.Remove(k, out var said);
+                        var msg = FindMessage(k);
+                        if (ok) { if (msg != null) msg.Replied = said; Hub.Toast("Cevap gönderildi", (msg?.Title ?? "") + (said != null ? ": " + Short(said) : ""), null, "\uE724"); }
+                        else Hub.Toast("Cevap gönderilemedi", "Bildirim telefonda kapanmış olabilir. Telefondan cevap ver.", null, "\uE783");
+                        Fire();
+                        break;
+                    }
+                case "ring_state":
+                    Ringing = m["on"]?.GetValue<bool>() == true; ringAnswered = true; Fire();
                     break;
                 case "clip":
                     if (!Settings.Current.PhoneClipboard) break;
@@ -444,10 +490,55 @@ namespace FloatingDock
             Send(o);
         }
 
+        static string Short(string s) => s.Length > 50 ? s[..50] + "…" : s;
+
+        /// <summary>Telefondaki bildirime cevap: telefon, uygulamanin kendi "Cevapla" dugmesiyle gonderir.</summary>
+        public static bool Reply(string key, string text)
+        {
+            text = (text ?? "").Trim();
+            if (text.Length == 0 || !Can("reply")) return false;
+            if (!Send(new JsonObject { ["t"] = "reply", ["key"] = key, ["text"] = text })) return false;
+            sentReplies[key] = text;
+            return true;
+        }
+
+        public static bool Ring()
+        {
+            if (!Can("ring") || !Send(new JsonObject { ["t"] = "ring" })) return false;
+            ringAskedAt = DateTime.Now; ringAnswered = false; Ringing = true; Fire();
+            return true;
+        }
+
+        public static void StopRing() { Send(new JsonObject { ["t"] = "ring_stop" }); Ringing = false; Fire(); }
+
+        /// <summary>CI: FD_REPLY_TEST ortam degiskeni varsa cevap kutusunu acip yazar ve gonderir, sonra telefonu caldirip susturur.</summary>
+        static void ReplyTest(string key)
+        {
+            var text = Environment.GetEnvironmentVariable("FD_REPLY_TEST");
+            if (string.IsNullOrEmpty(text)) return;
+            var d = Application.Current.Dispatcher;
+            async void Run()
+            {
+                await Task.Delay(1200); Hub.OpenPhoneReply?.Invoke(key);
+                await Task.Delay(1300); Hub.PhoneReplyTyped?.Invoke(text);
+                await Task.Delay(2500); Hub.PhoneReplySend?.Invoke();
+                await Task.Delay(3000); Ring();
+                await Task.Delay(1500); Hub.OpenPhonePanel?.Invoke();
+                await Task.Delay(3500); StopRing();
+            }
+            d.BeginInvoke(new Action(Run));
+        }
+
         static int tickNo;
         static void Tick()
         {
             tickNo++;
+            if (Ringing && !ringAnswered && (DateTime.Now - ringAskedAt).TotalSeconds > 6)
+            {
+                // telefon "caliyorum" demedi: uygulama eski ya da bildirim izni yok
+                Ringing = false; ringAnswered = true; Fire();
+                Hub.Toast("Telefon çalmadı", "Telefondaki FloatingDock uygulamasını güncelle.", null, "\uE783");
+            }
             if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
             if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });
             try { Application.Current?.Dispatcher.BeginInvoke(new Action(SendMedia)); } catch { }

@@ -2,6 +2,7 @@
 # Deneme APK'sini sanal telefona kurar, acar, sahte bilgisayarla baglantiyi dener. Kullanim: apk_testi.sh <apk>
 mkdir -p cikti; P=$("$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"/aapt2 dump packagename "$1"); echo "TEST paket $P"
 echo "TEST kurulum: $(adb install "$1" 2>&1 | tail -1)"
+adb install -r yardimci.apk >/dev/null 2>&1 && adb shell pm grant com.fd.yardimci android.permission.POST_NOTIFICATIONS
 adb logcat -c
 timeout 60 adb shell am start -n $P/com.winterdeveloper.floatingdock.LinkActivity </dev/null | grep -E "Status|Error" | sed 's/^/TEST ac: /'
 sleep 5

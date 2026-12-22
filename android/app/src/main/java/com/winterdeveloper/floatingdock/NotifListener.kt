@@ -41,6 +41,30 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
             val flat = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: return false
             return flat.split(':').any { ComponentName.unflattenFromString(it)?.packageName == c.packageName }
         }
+
+        /** Mesaj uygulamasinin "Cevapla" dugmesi (serbest yazi alan). */
+        fun replyAction(n: Notification): Notification.Action? =
+            n.actions?.firstOrNull { a -> a.actionIntent != null && a.remoteInputs?.any { it.allowFreeFormInput } == true }
+    }
+
+    /** Bilgisayardan yazilan cevabi, bildirimin kendi "Cevapla" dugmesiyle gonderir. */
+    fun reply(key: String, text: String): Boolean {
+        val sbn = try { activeNotifications?.firstOrNull { it.key == key } } catch (_: Exception) { null } ?: return false
+        val a = replyAction(sbn.notification) ?: return false
+        val inputs = a.remoteInputs.filter { it.allowFreeFormInput }.toTypedArray()
+        val results = android.os.Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+        val intent = android.content.Intent()
+        android.app.RemoteInput.addResultsToIntent(inputs, intent, results)
+        if (Build.VERSION.SDK_INT >= 28) android.app.RemoteInput.setResultsSource(intent, android.app.RemoteInput.SOURCE_FREE_FORM_INPUT)
+        return try {
+            replied[key] = System.currentTimeMillis()
+            a.actionIntent.send(this, 0, intent)
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Cevaptan sonra uygulama bildirimi "Sen: ..." diye gunceller: bunu bilgisayara yeni mesaj gibi gonderme. */
+    private val replied = java.util.concurrent.ConcurrentHashMap<String, Long>()
     }
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -203,6 +227,9 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
         if (title.isNullOrEmpty()) return
         val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim() ?: ""
         val pkg = sbn.packageName
+        if ((replied[sbn.key] ?: 0L) > System.currentTimeMillis() - 6000) return
+        val key = sbn.key
+        val canReply = replyAction(n) != null
         Thread {
             val icon = try {
                 val bmp = packageManager.getApplicationIcon(pkg).toBitmap(64, 64)
@@ -210,7 +237,7 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
                 bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
                 android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
             } catch (_: Exception) { "" }
-            Link.send(org.json.JSONObject().put("t", "notif").put("pkg", pkg).put("app", appLabel(pkg)).put("title", title.take(200)).put("text", text.take(600)).put("icon", icon))
+            Link.send(org.json.JSONObject().put("t", "notif").put("pkg", pkg).put("app", appLabel(pkg)).put("title", title.take(200)).put("text", text.take(600)).put("icon", icon).put("key", key).put("reply", canReply))
         }.start()
     }
 

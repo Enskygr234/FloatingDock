@@ -144,7 +144,7 @@ object Link {
             val nonce = LinkCore.random(16)
             seq.set(0)
             val hello = JSONObject().put("t", "hello").put("v", LinkCore.VERSION).put("id", pcId(c))
-                .put("dev", deviceName()).put("nonce", Base64.encodeToString(nonce, Base64.NO_WRAP)).put("q", seq.incrementAndGet())
+                .put("dev", deviceName()).put("f", org.json.JSONArray(listOf("reply", "ring"))).put("nonce", Base64.encodeToString(nonce, Base64.NO_WRAP)).put("q", seq.incrementAndGet())
             LinkCore.writeFrame(s.getOutputStream(), key, hello.toString().toByteArray())
             val w = JSONObject(String(LinkCore.readFrame(input, key) ?: throw Exception("cevap yok")))
             if (w.optString("t") != "welcome") throw Exception("el sıkışma")

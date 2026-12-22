@@ -108,6 +108,7 @@ namespace FloatingDock
             Hub.AppVolumeShown += (app, v) => Dispatcher.BeginInvoke(new Action(() =>
                 ShowOsd(v <= 0.001f ? "" : "", v, app + " %" + (int)Math.Round(v * 100))));
             Hub.PhoneNote += n => Dispatcher.BeginInvoke(new Action(() => Enqueue(n)));
+            Hub.NoteDismissed += () => Dispatcher.BeginInvoke(new Action(() => { if (note == null) return; note = null; NextNote(); ApplyState(); }));
             Hub.ToastShown += n => Dispatcher.BeginInvoke(new Action(() =>
             {
                 queue.Enqueue(n);
@@ -519,6 +520,7 @@ namespace FloatingDock
             return g;
         }
 
+        TextBlock nNow;
         FrameworkElement BuildNotif()
         {
             var g = new Grid { Width = 430, Height = 86, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
@@ -533,9 +535,9 @@ namespace FloatingDock
 
             var right = new StackPanel { Margin = new Thickness(14, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
             var head = new DockPanel();
-            var now = Text(11, Dim); now.Text = "şimdi";
-            DockPanel.SetDock(now, Dock.Right);
-            head.Children.Add(now);
+            nNow = Text(11, Dim); nNow.Text = "şimdi";
+            DockPanel.SetDock(nNow, Dock.Right);
+            head.Children.Add(nNow);
             nApp = Text(11, Dim);
             head.Children.Add(nApp);
             nTitle = Text(13.5, Brushes.White); nTitle.FontWeight = FontWeights.SemiBold; nTitle.Margin = new Thickness(0, 1, 0, 0);
@@ -1120,6 +1122,9 @@ namespace FloatingDock
             nBody.Text = note.Body;
             nBody.Visibility = string.IsNullOrEmpty(note.Body) ? Visibility.Collapsed : Visibility.Visible;
             nApp.Text = NoteAppName(note);
+            nNow.Text = note.Hint != null ? note.Hint + "  \uE97A" : "şimdi";
+            nNow.FontFamily = note.Hint != null ? new FontFamily("Segoe UI Variable Text, Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets") : FontFamily;
+            nNow.Foreground = note.Hint != null ? accent : Dim;
             if (note.Glyph != null)
                 nIconBox.Child = new TextBlock { Text = note.Glyph, FontFamily = IconFont, FontSize = 20, Foreground = accent, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             else
@@ -1127,7 +1132,7 @@ namespace FloatingDock
                 nIconBox.Child = nIcon;
                 nIcon.Source = note.Image ?? (string.IsNullOrEmpty(note.AppId) ? null : icon("shell:AppsFolder\\" + note.AppId));
             }
-            noteUntil = DateTime.Now.AddSeconds(6);
+            noteUntil = DateTime.Now.AddSeconds(note.Hint != null ? 9 : 6); // cevaplanabilen mesaj biraz daha uzun kalsin
             if (state == "notif") { state = ""; } // ayni durumda yeni icerik: animasyonu tazele
         }
 

@@ -1,0 +1,24 @@
+package com.fd.yardimci;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.RemoteInput;
+import android.content.Intent;
+import android.os.Bundle;
+
+public class Gonder extends Activity {
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("m", "Mesajlar", NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(this, Cevap.class), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Action reply = new Notification.Action.Builder(null, "Cevapla", pi)
+            .addRemoteInput(new RemoteInput.Builder("cevap").setLabel("Mesaj").build()).build();
+        nm.notify(5, new Notification.Builder(this, "m").setSmallIcon(android.R.drawable.sym_action_chat)
+            .setContentTitle("Ayşe").setContentText("Akşam geliyor musun?").addAction(reply).build());
+        finish();
+    }
+}

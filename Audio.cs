@@ -193,6 +193,54 @@ namespace FloatingDock
             return -1;
         }
 
+        /// <summary>Ses karistiricisi icin: ses oturumu olan uygulamalar (Windows Ses karistiricisindaki gibi).</summary>
+        public sealed class App { public string Process, Name, Exe; public float Volume; public bool Muted, Playing; }
+        static readonly System.Collections.Generic.Dictionary<string, (string name, string exe)> names = new System.Collections.Generic.Dictionary<string, (string, string)>();
+
+        public static System.Collections.Generic.List<App> Apps()
+        {
+            var map = new System.Collections.Generic.Dictionary<string, App>();
+            int me = Environment.ProcessId;
+            try
+            {
+                var d = Device();
+                if (d == null) return new System.Collections.Generic.List<App>();
+                var iid = typeof(IAudioSessionManager2).GUID;
+                if (d.Activate(ref iid, 1, IntPtr.Zero, out var o) != 0 || !(o is IAudioSessionManager2 mgr) || mgr.GetSessionEnumerator(out var en) != 0) return new System.Collections.Generic.List<App>();
+                en.GetCount(out int n);
+                for (int i = 0; i < n; i++)
+                {
+                    if (en.GetSession(i, out var sess) != 0 || !(sess is IAudioSessionControl2 c2) || !(sess is ISimpleAudioVolume v)) continue;
+                    if (c2.GetProcessId(out uint pid) != 0 || pid == 0 || pid == me) continue;
+                    if (c2.GetState(out int state) != 0 || state == 2) continue; // 2: suresi dolmus oturum
+                    string proc;
+                    try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); proc = p.ProcessName.ToLowerInvariant(); if (!names.ContainsKey(proc)) names[proc] = Describe(p); }
+                    catch { continue; }
+                    v.GetMasterVolume(out float vol); v.GetMute(out bool mute);
+                    if (!map.TryGetValue(proc, out var a)) map[proc] = a = new App { Process = proc, Name = names[proc].name, Exe = names[proc].exe, Volume = vol, Muted = mute };
+                    a.Playing |= state == 1;
+                }
+            }
+            catch { }
+            var l = new System.Collections.Generic.List<App>(map.Values);
+            l.Sort((x, y) => x.Playing != y.Playing ? (x.Playing ? -1 : 1) : string.Compare(x.Name, y.Name, StringComparison.CurrentCultureIgnoreCase));
+            return l;
+        }
+
+        static (string, string) Describe(System.Diagnostics.Process p)
+        {
+            string exe = null, name = null;
+            try { exe = p.MainModule?.FileName; } catch { } // yonetici olarak calisan uygulama okunamayabilir
+            try { if (exe != null) name = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch { }
+            if (string.IsNullOrWhiteSpace(name)) name = p.ProcessName.Length > 0 ? char.ToUpper(p.ProcessName[0]) + p.ProcessName[1..] : "Uygulama";
+            return (name.Trim(), exe);
+        }
+
+        public static void SetAppMute(string process, bool mute)
+        {
+            foreach (var v in AppSessions(process)) v.SetMute(mute, ref ctx);
+        }
+
         public static void SetAppVolume(string process, float level)
         {
             level = Math.Clamp(level, 0f, 1f);

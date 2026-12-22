@@ -37,7 +37,7 @@ class Link:
         return b
     def hello(self):
         pn = os.urandom(16)
-        self.send({"t": "hello", "v": 1, "id": PCID, "dev": "Sahte Telefon", "nonce": base64.b64encode(pn).decode()})
+        self.send({"t": "hello", "v": 1, "id": PCID, "dev": "Sahte Telefon", "f": ["reply", "ring"], "nonce": base64.b64encode(pn).decode()})
         w = self.recv(timeout=8)
         self.session = hmac.new(self.key, b"FD1-session" + pn + base64.b64decode(w["nonce"]), hashlib.sha256).digest()
         self.key = self.session
@@ -73,6 +73,17 @@ L.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.s
 L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Ayşe", "text": "Akşam görüşelim mi?", "icon": ""})
 time.sleep(1.2); open(os.path.join(sys.argv[2] + "_bildirim.flag"), "w").write("1")
 time.sleep(2.5)
+
+# 4b) v2.2: kapsulde "Cevapla", bilgisayardan cevap, telefonumu bul (FD_REPLY_TEST kutuyu acip yazar, gonderir, sonra caldirir)
+L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Mert", "text": "Maç kaçta başlıyor, geliyor musun?", "icon": "", "key": "0|com.whatsapp|7", "reply": True})
+open(sys.argv[2] + "_cevap.flag", "w").write("1")
+m = L.wait("reply", 12)
+say(m is not None and m.get("key") == "0|com.whatsapp|7" and m.get("text") == "Tamam, 8'de oradayım", "bilgisayardan yazılan cevap telefona gitti: %r" % (m or {}).get("text"))
+L.send({"t": "reply_ok", "key": "0|com.whatsapp|7", "ok": True})
+m = L.wait("ring", 10); say(m is not None, "\"Telefonumu bul\" telefonu çaldırdı")
+L.send({"t": "ring_state", "on": True}); open(sys.argv[2] + "_cal.flag", "w").write("1")
+m = L.wait("ring_stop", 12); say(m is not None, "bilgisayardan susturuldu")
+L.send({"t": "ring_state", "on": False}); time.sleep(1)
 
 # 5) telefondan panoya
 L.send({"t": "clip", "text": "FloatingDock pano testi ğüşıöç"}); time.sleep(1.5)

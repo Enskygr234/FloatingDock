@@ -18,3 +18,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "FloatingDock"
 include(":app")
+// yalniz sanal telefon testinde derlenir
+if (System.getenv("FD_YARDIMCI") == "1") include(":yardimci")

@@ -48,6 +48,15 @@ namespace FloatingDock
 
         /// <summary>Dock baglar: "Simdi caliyor" oynatici panelini ac (ada / hizli ayarlar / dock ikonu cagirir).</summary>
         public static Action OpenPlayer;
+        /// <summary>Dock baglar: telefon panelini bu mesaja cevap yazma ekraniyla ac (anahtar).</summary>
+        public static Action<string> OpenPhoneReply;
+        public static Action OpenPhonePanel;
+        /// <summary>Kapsuldeki bildirimi kapat (cevap kutusu acilinca ustune binmesin).</summary>
+        public static event Action NoteDismissed;
+        public static void DismissNote() => NoteDismissed?.Invoke();
+        /// <summary>Yalniz CI testi: cevap kutusuna yaz / gonder.</summary>
+        public static Action<string> PhoneReplyTyped;
+        public static Action PhoneReplySend;
         /// <summary>Uygulama sesi degisti (dock ikonunda tekerlek): ada kisa gosterge gosterir. (uygulama adi, 0..1)</summary>
         public static event Action<string, float> AppVolumeShown;
         public static void ShowAppVolume(string app, float v) => AppVolumeShown?.Invoke(app, v);

@@ -167,10 +167,17 @@ jobs:
           $tf = Join-Path $shots "telefon.txt"
           (New-Object -ComObject Shell.Application).MinimizeAll()
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
+          Remove-Item Env:FD_REPLY_TEST
           $tp = Start-Process python -ArgumentList "tools/sahte_telefon.py", "`"$set`"", "`"$tf`"" -PassThru -NoNewWindow
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_bildirim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-bildirim"
+          for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_cevap.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 900; Shot "telefon-cevapla"
+          Start-Sleep -Milliseconds 2700; Shot "telefon-cevap-yazildi"
+          for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_cal.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 2200; Shot "telefon-caliyor"
           for ($i = 0; $i -lt 160 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-dock"
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_aktarim.flag"); $i++) { Start-Sleep -Milliseconds 250 }

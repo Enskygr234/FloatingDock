@@ -6,6 +6,10 @@
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
 - **Küçülünce göz:** bir pencere tam boy olunca kapsül iki göze (ya da tek göze) dönüşür, fareye bakar, kırpar. Sekiz renk
 
+- **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
+- **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar
+- **Ses karıştırıcı:** hızlı ayarlarda her uygulamanın sesini ayrı ayarlarsın, tek tek sessize alırsın
+
 ### Daha akıcı
 - Oyunda, tam ekran videoda ve Windows kilitliyken FloatingDock işlerini seyrekleştirir ve belleği geri verir
 - Dock ikonları büyürken harcanan işlemci dörtte birin altına indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)

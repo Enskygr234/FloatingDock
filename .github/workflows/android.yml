@@ -67,6 +67,17 @@ jobs:
           name: FloatingDock-apk
           path: android/FloatingDock.apk
 
+      - name: Test yardimcisi (Cevapla dugmeli sahte mesaj)
+        env:
+          FD_YARDIMCI: "1"
+          FD_KEYSTORE_PASSWORD: ${{ secrets.FD_KEYSTORE_PASSWORD || env.GECICI_PW }}
+        run: gradle :yardimci:assembleDebug --no-daemon && cp yardimci/build/outputs/apk/debug/yardimci-debug.apk yardimci.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yardimci-apk
+          path: android/yardimci.apk
+
       # deneme APK'si: giris yapmadan, zip'siz indirilebilsin diye tek commit'lik ci-apk dalina
       - name: Deneme APK'sini ci-apk dalina koy
         if: github.ref != 'refs/heads/main' && github.event_name != 'pull_request'
@@ -123,6 +134,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: FloatingDock-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: yardimci-apk
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

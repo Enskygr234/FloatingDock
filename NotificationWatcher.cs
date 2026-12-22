@@ -15,6 +15,8 @@ namespace FloatingDock
         public string AppName, Glyph;
         public System.Windows.Media.ImageSource Image;
         public Action OnClick;
+        /// <summary>Kapsulde "simdi" yerine yazar, or. "Cevapla".</summary>
+        public string Hint;
     }
 
     /// <summary>Windows bildirim veritabanini (sadece okuma) yoklayip yeni bildirimleri bulur.</summary>

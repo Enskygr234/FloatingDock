@@ -46,6 +46,10 @@ namespace FloatingDock
         readonly GlowSlider volume = new GlowSlider();
         readonly TextBlock volIcon = Icon(GVol3, 17), volText = Text("", Theme.Body, Theme.TextSecondary), deviceText = Text("", Theme.Caption, Theme.TextTertiary);
         readonly TextBlock refreshIcon = Icon(GRefresh, 13, Theme.TextSecondary);
+        // ---- ses karistiricisi: uygulama basina ses ----
+        readonly StackPanel mixer = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        readonly Dictionary<string, (GlowSlider slider, TextBlock pct, TextBlock icon)> mixRows = new Dictionary<string, (GlowSlider, TextBlock, TextBlock)>();
+        string mixSig;
         readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
 
         List<WifiNetwork> nets = new List<WifiNetwork>();
@@ -94,6 +98,7 @@ namespace FloatingDock
             root.Children.Add(volRow);
             deviceText.Margin = new Thickness(44, -2, 0, 0);
             root.Children.Add(deviceText);
+            root.Children.Add(mixer);
 
             // ---- parlaklik (destekleyen ekranlarda) ----
             brightRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -190,7 +195,7 @@ namespace FloatingDock
             root.Children.Add(foot);
 
             SetBody(root);
-            poll.Tick += (s, e) => { SyncAudio(); UpdateBattery(); _ = ReloadAsync(); };
+            poll.Tick += (s, e) => { SyncAudio(); RefreshMixer(); UpdateBattery(); _ = ReloadAsync(); };
         }
 
         /// <summary>Panel kapandiktan sonra calistir (ekran alintisi paneli yakalamasin).</summary>
@@ -315,6 +320,7 @@ namespace FloatingDock
         {
             expanded = TestExpand; errorSsid = null;
             SyncAudio();
+            mixSig = null; RefreshMixer();
             dndTile.Set(Settings.Current.DoNotDisturb);
             UpdateBattery();
             ShowMedia(Hub.CurrentMedia);
@@ -356,6 +362,73 @@ namespace FloatingDock
             volume.Opacity = muted ? 0.45 : 1;
             SetTileActive(soundTile, !muted);
         }
+
+        /// <summary>Ses calan / ses oturumu olan her uygulama icin ayri kaydirici.</summary>
+        void RefreshMixer()
+        {
+            var apps = Audio.Apps();
+            var sig = string.Join("|", apps.Select(a => a.Process)) + Settings.Current.MixerOpen;
+            if (sig != mixSig)
+            {
+                mixSig = sig;
+                mixer.Children.Clear(); mixRows.Clear();
+                if (apps.Count == 0) return;
+                var hg = new Grid();
+                hg.ColumnDefinitions.Add(new ColumnDefinition()); hg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                hg.Children.Add(Text("Uygulama sesleri", Theme.Caption, Theme.TextSecondary, FontWeights.SemiBold));
+                var chev = Icon(Settings.Current.MixerOpen ? "\uE70E" : "\uE70D", 10, Theme.TextTertiary);
+                var cnt = new StackPanel { Orientation = Orientation.Horizontal };
+                cnt.Children.Add(Text(apps.Count + " uygulama  ", Theme.Caption, Theme.TextTertiary)); cnt.Children.Add(chev);
+                Grid.SetColumn(cnt, 1); hg.Children.Add(cnt);
+                var head = Clickable(new Border { Padding = new Thickness(10, 6, 10, 6), Child = hg }, () => { Settings.Current.MixerOpen = !Settings.Current.MixerOpen; Settings.Current.SaveQuiet(); mixSig = null; RefreshMixer(); });
+                System.Windows.Automation.AutomationProperties.SetName(head, "Uygulama sesleri, " + apps.Count + " uygulama");
+                head.Margin = new Thickness(34, 0, 0, 0);
+                mixer.Children.Add(head);
+                if (!Settings.Current.MixerOpen) return;
+                foreach (var a in apps)
+                {
+                    var row = new Grid { Margin = new Thickness(0, 0, 0, 0) };
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition());
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+                    var proc = a.Process; var name = a.Name;
+                    var ic = new Grid { Width = 34, Height = 30 };
+                    var img = new Image { Width = 20, Height = 20 };
+                    var muteMark = Icon(GMute, 10, Theme.TextPrimary); muteMark.HorizontalAlignment = HorizontalAlignment.Right; muteMark.VerticalAlignment = VerticalAlignment.Bottom; muteMark.Margin = new Thickness(0, 0, 2, 2);
+                    ic.Children.Add(img); ic.Children.Add(muteMark);
+                    if (a.Exe != null) _ = SetIcon(img, a.Exe); else ic.Children.Insert(0, Icon(GVol2, 14, Theme.TextSecondary));
+                    var btn = Clickable(ic, () => { bool m = !(Audio.Apps().FirstOrDefault(x => x.Process == proc)?.Muted ?? false); Audio.SetAppMute(proc, m); mixSig = sig; UpdateMixer(); });
+                    btn.ToolTip = name + ": sessize al / aç";
+                    System.Windows.Automation.AutomationProperties.SetName(btn, name + " sessize al");
+                    row.Children.Add(btn);
+                    var label = Text(name, Theme.Caption, Theme.TextSecondary); label.Margin = new Thickness(6, 0, 4, 0); label.ToolTip = name;
+                    Grid.SetColumn(label, 1); row.Children.Add(label);
+                    var sl = new GlowSlider(name + " ses düzeyi") { Margin = new Thickness(4, 0, 8, 0) };
+                    sl.ValueChanged += v => { Audio.SetAppVolume(proc, (float)v); if (mixRows.TryGetValue(proc, out var r)) { r.pct.Text = "%" + (int)Math.Round(v * 100); r.icon.Visibility = Visibility.Collapsed; } };
+                    Grid.SetColumn(sl, 2); row.Children.Add(sl);
+                    var pct = Text("", Theme.Caption, Theme.TextSecondary); pct.HorizontalAlignment = HorizontalAlignment.Right;
+                    Grid.SetColumn(pct, 3); row.Children.Add(pct);
+                    mixRows[proc] = (sl, pct, muteMark);
+                    mixer.Children.Add(row);
+                }
+            }
+            UpdateMixer(apps);
+        }
+
+        void UpdateMixer(List<Audio.App> apps = null)
+        {
+            foreach (var a in apps ?? Audio.Apps())
+            {
+                if (!mixRows.TryGetValue(a.Process, out var r)) continue;
+                if (!r.slider.Dragging) r.slider.Value = a.Volume;
+                r.pct.Text = "%" + (int)Math.Round(a.Volume * 100);
+                r.icon.Visibility = a.Muted ? Visibility.Visible : Visibility.Collapsed;
+                r.slider.Opacity = a.Muted ? 0.45 : 1;
+            }
+        }
+
+        static async Task SetIcon(Image img, string exe) { try { img.Source = await ShellIcons.GetAsync(exe, 40); } catch { } }
 
         // ---------------- Wi-Fi ----------------
         async Task InitRadioAsync()

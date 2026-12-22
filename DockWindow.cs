@@ -177,6 +177,11 @@ namespace FloatingDock
                 CalendarFlyout.OpenWeather = () => { (activeDock ?? this).BarOpen("weather", null); };
                 // ada / hizli ayarlar / dock: oynatici farenin oldugu ekranda acilsin
                 Hub.OpenPlayer = () => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().BarOpen("player", null)));
+                // kapsuldeki telefon mesajina tiklayinca: cevap kutusu kapsulun altinda acilir
+                Hub.OpenPhoneReply = key => Dispatcher.BeginInvoke(new Action(() => { Hub.DismissNote(); phoneFly.StartReply(key); if (!phoneFly.IsOpen) DockManager.AtCursor().BarOpen("phone", null, true); }));
+                Hub.OpenPhonePanel = () => Dispatcher.BeginInvoke(new Action(() => { if (!phoneFly.IsOpen) DockManager.AtCursor().BarOpen("phone", null, true); }));
+                Hub.PhoneReplyTyped = t => Dispatcher.BeginInvoke(new Action(() => phoneFly.TestType(t)));
+                Hub.PhoneReplySend = () => Dispatcher.BeginInvoke(new Action(() => phoneFly.TestSend()));
                 // yeni bildirim / rozet ya da sarki degisti: ikonlari yenile
                 Badges.Changed += () => Dispatcher.BeginInvoke(new Action(() => { foreach (var d in DockManager.All) d.Invalidate(); }));
             }

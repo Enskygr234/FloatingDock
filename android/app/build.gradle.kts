@@ -16,7 +16,7 @@ android {
         targetSdk = 35
         // her derlemede artar: yeni APK eskisinin uzerine kurulabilsin
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "2.1.0"
+        versionName = "2.2.0"
         // deneme APK'si ayri uygulama olarak, kurulu surumun yanina kurulur (imza cakismasi olmaz)
         val deneme = System.getenv("FD_DENEME") == "1"
         if (deneme) { applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme" }

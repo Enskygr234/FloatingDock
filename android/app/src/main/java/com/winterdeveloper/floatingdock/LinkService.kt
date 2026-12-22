@@ -239,6 +239,13 @@ class LinkService : Service() {
             }
             "clip" -> if (Link.syncClip) Link.setClipboard(this, m.optString("text"))
             "file_start", "file_data", "file_end" -> Link.onFile(this, m)
+            "reply" -> {
+                val key = m.optString("key")
+                val ok = m.optString("text").isNotBlank() && NotifListener.instance?.reply(key, m.optString("text").take(2000)) == true
+                Link.send(JSONObject().put("t", "reply_ok").put("key", key).put("ok", ok))
+            }
+            "ring" -> Finder.start(this)
+            "ring_stop" -> Finder.stop(this)
         }
     }
 

@@ -54,6 +54,8 @@ namespace FloatingDock
         /// <summary>Kapsuldeki bildirimi kapat (cevap kutusu acilinca ustune binmesin).</summary>
         public static event Action NoteDismissed;
         public static void DismissNote() => NoteDismissed?.Invoke();
+        /// <summary>Telefon paneli acik: telefon mesajlari kapsulde cikmaz (panelin listesinde zaten gorunur, ustune binmesin).</summary>
+        public static bool PhonePanelOpen;
         /// <summary>Yalniz CI testi: cevap kutusuna yaz / gonder.</summary>
         public static Action<string> PhoneReplyTyped;
         public static Action PhoneReplySend;

@@ -49,12 +49,12 @@ namespace FloatingDock
 
         protected override void OnOpening()
         {
-            confirmUnpair = false; showQr = false; replyKey = keepReply; keepReply = null;
+            confirmUnpair = false; showQr = false; replyKey = keepReply; keepReply = null; Hub.PhonePanelOpen = true;
             PhoneSync.Start(); Render();
             if (replyKey != null) FocusReply();
         }
 
-        protected override void OnClosing() { replyKey = null; }
+        protected override void OnClosing() { replyKey = null; Hub.PhonePanelOpen = false; }
 
         static TextBlock Wrap(TextBlock t) { t.TextWrapping = TextWrapping.Wrap; return t; }
 

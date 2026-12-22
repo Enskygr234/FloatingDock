@@ -108,7 +108,12 @@ namespace FloatingDock
             Hub.AppVolumeShown += (app, v) => Dispatcher.BeginInvoke(new Action(() =>
                 ShowOsd(v <= 0.001f ? "" : "", v, app + " %" + (int)Math.Round(v * 100))));
             Hub.PhoneNote += n => Dispatcher.BeginInvoke(new Action(() => Enqueue(n)));
-            Hub.NoteDismissed += () => Dispatcher.BeginInvoke(new Action(() => { if (note == null) return; note = null; NextNote(); ApplyState(); }));
+            Hub.NoteDismissed += () => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                // telefon mesajlarinin hepsi panelde: kapsulde sirada bekleyenleri de birak
+                var rest = queue.Where(q => !(q.AppId ?? "").StartsWith("fdphone:")).ToList(); queue.Clear(); foreach (var q in rest) queue.Enqueue(q);
+                if (note == null) return; note = null; NextNote(); ApplyState();
+            }));
             Hub.ToastShown += n => Dispatcher.BeginInvoke(new Action(() =>
             {
                 queue.Enqueue(n);
@@ -1078,6 +1083,7 @@ namespace FloatingDock
             if (Settings.Current.DoNotDisturb || GameMode.Active) return;
             // Telefon Baglantisi (Phone Link) bildirimleri: Kisisellestirme Merkezi > Telefon Baglantisi
             if (!Settings.Current.PhoneIsland && PhoneLink.IsPhoneApp(n.AppId)) return;
+            if (Hub.PhonePanelOpen && n.AppId.StartsWith("fdphone:")) return;
             queue.Enqueue(n);
             if (queue.Count > 5) queue.Dequeue();
             if (note == null) NextNote();

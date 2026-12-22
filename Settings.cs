@@ -48,6 +48,8 @@ namespace FloatingDock
         public bool FaceMoods { get; set; } = true;
         /// <summary>v2.2: surat, kapsul stiline gore giyinsin (sakura, gece, yilbasi...).</summary>
         public bool FaceTheme { get; set; } = true;
+        /// <summary>Gecici Yilbasi stilinden once secili olan stil (Ocak ortasinda geri doner).</summary>
+        public string TopStyleBefore { get; set; } = "classic";
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>

@@ -15,16 +15,29 @@ namespace FloatingDock
     /// </summary>
     static class CapsuleStyle
     {
-        public static readonly (string key, string name, string desc)[] All =
+        static readonly (string key, string name, string desc)[] all =
         {
             ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
             ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
             ("night", "Yıldızlı Gece", "Lacivert gökyüzü, ay ve parlayan yıldızlar"),
-            ("newyear", "Yılbaşı", "Kırmızı, süslü, üstüne gelince kar yağar"),
+            ("newyear", "Yılbaşı", "Kırmızı, süslü, kar yağar. 1 Aralık – 10 Ocak arası"),
         };
 
-        public static string Now { get { var s = Settings.Current.TopStyle; return All.Any(a => a.key == s) ? s : "classic"; } }
+        /// <summary>Yilbasi stili gecici: 1 Aralik - 10 Ocak.</summary>
+        public static bool NewYearSeason { get { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 10); } }
+        public static (string key, string name, string desc)[] All => all.Where(a => a.key != "newyear" || NewYearSeason).ToArray();
+
+        /// <summary>Yilbasi bitince kullanicinin onceki stiline doner.</summary>
+        public static string Now
+        {
+            get
+            {
+                var s = Settings.Current.TopStyle;
+                if (s == "newyear" && !NewYearSeason) s = Settings.Current.TopStyleBefore;
+                return all.Any(a => a.key == s) && s != "newyear" || s == "newyear" && NewYearSeason ? s : "classic";
+            }
+        }
         public static double Height(string st) => st == "rings" ? 44 : st == "clock" ? 42 : 34;
         public static double Radius(string st) { double r = Settings.Current.TopRadius; return r > 16.5 ? Height(st) / 2 : r; }
 

@@ -651,7 +651,7 @@ namespace FloatingDock
                 var sample = CapsuleStyle.Sample(k, 4); sample.Margin = new Thickness(14, 10, 14, 10);
                 var view = new Border { CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new LinearGradientBrush(Color.FromRgb(0x0B, 0x12, 0x33), Color.FromRgb(0x24, 0x3A, 0x86), 20), Height = 48, IsHitTestVisible = false, Child = new Viewbox { Child = sample, StretchDirection = StretchDirection.DownOnly } };
                 Grid.SetColumn(view, 1); g.Children.Add(view);
-                var b = Flyout.Clickable(g, () => { S.TopStyle = k; Changed(); CapsuleStyles(box); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                var b = Flyout.Clickable(g, () => { if (k == "newyear" && S.TopStyle != "newyear") S.TopStyleBefore = S.TopStyle; S.TopStyle = k; Changed(); CapsuleStyles(box); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
                 b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 0, 3);
                 System.Windows.Automation.AutomationProperties.SetName(b, "Kapsül stili: " + name + (on ? ", seçili" : ""));
                 box.Children.Add(b);

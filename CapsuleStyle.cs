@@ -19,6 +19,7 @@ namespace FloatingDock
         {
             ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
+            ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
         };
 
         public static string Now { get { var s = Settings.Current.TopStyle; return All.Any(a => a.key == s) ? s : "classic"; } }
@@ -37,6 +38,8 @@ namespace FloatingDock
             double o = Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
             if (st == "snow")
                 return (Freeze(new LinearGradientBrush(C(0xF7FCFF, (byte)(250 * o)), C(0xDCEEF7, (byte)(242 * o)), 90)), B(0xFFFFFF, (byte)(235 * o)), 1, shade);
+            if (st == "sakura")
+                return (Freeze(new LinearGradientBrush(C(0xFFEAF1, (byte)(250 * o)), C(0xF7C3D6, (byte)(245 * o)), 90)), B(0xFFFFFF, (byte)(220 * o)), 1, shade);
             var f = IslandWindow.Fill();
             if (st == "neon" && Settings.Current.TopColor == "dark") f = C(0x07090F);
             var back = Freeze(new SolidColorBrush(Color.FromArgb((byte)(252 * o), f.R, f.G, f.B)));
@@ -44,7 +47,25 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : null;
+        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : null;
+
+        /// <summary>Bes yaprakli kiraz cicegi.</summary>
+        public static FrameworkElement Blossom(double size, double turn = 0)
+        {
+            var c = new Canvas { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new RotateTransform(turn, size / 2, size / 2) };
+            double m = size / 2, pw = size * 0.36, ph = size * 0.5;
+            for (int k = 0; k < 5; k++)
+            {
+                var e = new Ellipse { Width = pw, Height = ph, Fill = B(k % 2 == 0 ? 0xF48FB1u : 0xF7A3C1u), RenderTransform = new RotateTransform(k * 72, pw / 2, ph) };
+                Canvas.SetLeft(e, m - pw / 2); Canvas.SetTop(e, m - ph); c.Children.Add(e);
+            }
+            var d = size * 0.26; var dot = new Ellipse { Width = d, Height = d, Fill = B(0xFFD36E) };
+            Canvas.SetLeft(dot, m - d / 2); Canvas.SetTop(dot, m - d / 2); c.Children.Add(dot);
+            return c;
+        }
+
+        /// <summary>Suzulen yaprak.</summary>
+        public static Path Petal() => new Path { Data = Freeze(Geometry.Parse("M0,0 C1.8,-3.2 6.4,-3 7,0 C6.4,3 1.8,3.2 0,0 Z")), Fill = B(0xF6A0C0, 235) };
 
         static TextBlock T(string text, double size, Brush b, bool bold)
         {
@@ -60,8 +81,9 @@ namespace FloatingDock
             row.Children.Clear();
             if (wave is FrameworkElement { Parent: Panel old }) old.Children.Remove(wave); // dalga tek oge: onceki yerinden (saat stilinde ic panel) ayir
             row.Height = Height(st);
-            Brush ink = st == "snow" ? B(0x14304A) : Brushes.White, dim = st == "snow" ? B(0x4B6B80) : B(0xB4BCC6), hot = st == "snow" ? B(0xB3382B) : B(0xFF8A6B);
+            Brush ink = st == "snow" ? B(0x14304A) : st == "sakura" ? B(0x5A2140) : Brushes.White, dim = st == "snow" ? B(0x4B6B80) : st == "sakura" ? B(0xA0587A) : B(0xB4BCC6), hot = st == "snow" ? B(0xB3382B) : st == "sakura" ? B(0xC2334D) : B(0xFF8A6B);
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
+            if (st == "sakura" && parts.Count > 0) { var f = Blossom(15, 12); f.Margin = new Thickness(-4, 0, 9, 0); row.Children.Add(f); }
             if (wave != null && parts.Count > 0) row.Children.Add(wave);
             bool ringBefore = false;
             for (int i = 0; i < parts.Count; i++)
@@ -78,6 +100,7 @@ namespace FloatingDock
                 ringBefore = false;
                 row.Children.Add(Segment(p, first, st == "rings" ? 14.5 : 13, ink, dim, hot));
             }
+            if (st == "sakura" && parts.Count > 0) { var f = Blossom(11, -20); f.Margin = new Thickness(9, 0, -4, 0); f.Opacity = 0.85; row.Children.Add(f); }
         }
 
         static StackPanel Segment((string key, string label, string value, bool hot) p, bool first, double size, Brush ink, Brush dim, Brush hot)

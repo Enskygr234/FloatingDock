@@ -33,6 +33,31 @@ namespace FloatingDock
 
         Border pill, pillBack;
         Grid pillCache;
+        /// <summary>Sakura stilinde suzulen yapraklar (yalniz arada bir, kisa sure).</summary>
+        readonly Canvas petals = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
+        DateTime petalsAt;
+        static readonly Random petalRnd = new Random();
+        void Petals(int count = 5)
+        {
+            if (CapsuleStyle.Now != "sakura" || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
+            if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
+            petalsAt = DateTime.Now;
+            double w = pill.ActualWidth, h = pill.ActualHeight;
+            if (w < 40) { w = pillW; h = 34; }
+            for (int i = 0; i < count; i++)
+            {
+                var p = CapsuleStyle.Petal();
+                double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = 2.2 + 1.4 * petalRnd.NextDouble();
+                var rot = new RotateTransform(petalRnd.Next(360), 3.5, 0); p.RenderTransform = rot;
+                Canvas.SetLeft(p, x); Canvas.SetTop(p, -6); petals.Children.Add(p);
+                var begin = TimeSpan.FromMilliseconds(i * 260 + petalRnd.Next(120));
+                DoubleAnimation A(double from, double to) { var a = new DoubleAnimation(from, to, TimeSpan.FromSeconds(secs)) { BeginTime = begin }; Timeline.SetDesiredFrameRate(a, 24); return a; }
+                var fall = A(-6, h + 6); fall.Completed += (s, e) => petals.Children.Remove(p);
+                p.BeginAnimation(Canvas.TopProperty, fall);
+                p.BeginAnimation(Canvas.LeftProperty, A(x, x - drift));
+                rot.BeginAnimation(RotateTransform.AngleProperty, A(rot.Angle, rot.Angle + 200 + petalRnd.Next(160)));
+            }
+        }
         FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView, transferView;
         readonly Dictionary<string, FrameworkElement> views = new Dictionary<string, FrameworkElement>();
         // ses / parlaklik gostergesi
@@ -167,7 +192,7 @@ namespace FloatingDock
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
-            pill.MouseEnter += (s, e) => { if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); };
+            pill.MouseEnter += (s, e) => { if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
             // suratla oynamak: tikla = durt (cok durtersen kizar), cift tikla = basi doner
             pill.MouseLeftButtonUp += (s, e) => { if (state != "line" || eyes == null || dragging) return; e.Handled = true; eyes.Poke(); restHoverAt = DateTime.Now; restDwell = 1600; };
             // cift tiklama: ucuncu tik gelmezse; ust uste hizli tiklamak durtmek sayilir
@@ -201,7 +226,7 @@ namespace FloatingDock
             views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
-            pill.Child = new Grid { Children = { pillCache, host } };
+            pill.Child = new Grid { Children = { pillCache, petals, host } };
             return new Grid { Children = { pill } };
         }
 
@@ -883,6 +908,7 @@ namespace FloatingDock
             if (state == "timer" || state == "timerx") UpdateTimer();
             tickNo++;
             if (Settings.Current.IslandOsd) CheckOsd();
+            if (tickNo % (30 * Perf.IslandPerSecond) == 0) Petals(3); // arada bir kendiliginden de
             if (tickNo % Perf.IslandPerSecond == 0) CheckBattery();
             CheckEdge();
             if ((Settings.Current.TopClock || CapsuleStyle.Now == "clock") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();

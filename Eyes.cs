@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,7 +10,8 @@ using System.Windows.Shapes;
 namespace FloatingDock
 {
     /// <summary>
-    /// Kuculmus ust kapsul: cizgi yerine goz(ler). Bakisi yalniz fare belirgin yer degistirince oynar, arada kirpar; dururken hicbir sey cizdirmez.
+    /// Kuculmus ust kapsul: cizgi yerine surat, goz(ler). Ifadeler olaylarla degisir (muzik, sicaklik, gece, durtme...),
+    /// bakis yalniz fare belirgin yer degistirince oynar. Dururken hicbir sey cizdirmez.
     /// </summary>
     sealed class Eyes : Grid
     {
@@ -19,6 +21,9 @@ namespace FloatingDock
             ("pink", "Pembe", Color.FromRgb(0xFF, 0x8F, 0xC7)), ("red", "Kırmızı", Color.FromRgb(0xFF, 0x5C, 0x5C)), ("amber", "Turuncu", Color.FromRgb(0xFF, 0xB0, 0x4A)),
             ("yellow", "Sarı", Color.FromRgb(0xFF, 0xE3, 0x6B)), ("white", "Beyaz", Color.FromRgb(0xF4, 0xF7, 0xFA))
         };
+        public static readonly (string key, string name)[] Styles = { ("robot", "Robot"), ("cat", "Kedi"), ("heart", "Kalp"), ("pixel", "Piksel") };
+        /// <summary>Ayarlardaki ornek satiri icin.</summary>
+        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın") };
 
         public static Color Pick
         {
@@ -29,63 +34,102 @@ namespace FloatingDock
                 return Palette[0].color;
             }
         }
-        /// <summary>"eyes" | "eye" | "line"</summary>
-        public static string Now => Settings.Current.TopRest == "line" ? "line" : Settings.Current.TopRest == "eye" ? "eye" : "eyes";
-        public static (double w, double h, double top) Size(string kind) => kind == "line" ? (120, 5, 3) : kind == "eye" ? (46, 20, 2) : (52, 18, 2);
+        /// <summary>"face" | "eyes" | "eye" | "line"</summary>
+        public static string Now => Settings.Current.TopRest switch { "line" => "line", "eye" => "eye", "eyes" => "eyes", _ => "face" };
+        public static string Style => Settings.Current.EyeStyle is "cat" or "heart" or "pixel" ? Settings.Current.EyeStyle : "robot";
+        public static (double w, double h, double top) Size(string kind) => kind switch { "line" => (120, 5, 3), "eye" => (46, 20, 2), "eyes" => (52, 18, 2), _ => (62, 28, 1) };
 
-        readonly string kind;
+        static readonly Color Hot = Color.FromRgb(0xFF, 0x7A, 0x55), Mad = Color.FromRgb(0xFF, 0x5A, 0x5A), Dark = Color.FromRgb(0x10, 0x13, 0x17);
+        static readonly Random rnd = new Random();
+
+        readonly string kind, style;
+        readonly bool sample;
         readonly SolidColorBrush ink = new SolidColorBrush(Pick);
         readonly TranslateTransform look = new TranslateTransform();
-        readonly ScaleTransform lid = new ScaleTransform(1, 1);
-        static readonly Random rnd = new Random();
-        (int x, int y) gaze; bool asleep; DateTime blinkAt = DateTime.Now.AddSeconds(3);
+        readonly ScaleTransform lid = new ScaleTransform(1, 1), pop = new ScaleTransform(1, 1);
+        readonly Canvas eyesLayer = new Canvas(), extra = new Canvas();
+        string mood = "", eventMood; DateTime eventUntil, blinkAt = DateTime.Now.AddSeconds(3), yawnAt = DateTime.Now.AddSeconds(40);
+        (int x, int y) gaze; bool wasAsleep;
+        readonly List<DateTime> pokes = new List<DateTime>();
 
-        public Eyes(string kind)
+        public Eyes(string kind, string forceMood = null)
         {
-            this.kind = kind;
+            this.kind = kind; style = Style; sample = forceMood != null;
             var (w, h, _) = Size(kind);
-            Width = w; Height = h; IsHitTestVisible = false;
-            var dark = new SolidColorBrush(Color.FromRgb(0x10, 0x13, 0x17));
-            if (kind == "eye")
-            {
-                // badem bicimli goz: ak, renkli iris, bebek, isik
-                var shape = Geometry.Parse("M 5,10 C 12,0.5 34,0.5 41,10 C 34,19.5 12,19.5 5,10 Z"); shape.Freeze();
-                var ball = new Canvas { Width = w, Height = h, Clip = shape };
-                ball.Children.Add(new Path { Data = shape, Fill = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF8)) });
-                var iris = new Canvas { RenderTransform = look };
-                void Dot(double x, double y, double d, Brush b) { var e = new Ellipse { Width = d, Height = d, Fill = b }; Canvas.SetLeft(e, x - d / 2); Canvas.SetTop(e, y - d / 2); iris.Children.Add(e); }
-                Dot(23, 10, 13, ink); Dot(23, 10, 6.4, dark); Dot(25.4, 7.6, 2.6, Brushes.White);
-                ball.Children.Add(iris);
-                ball.RenderTransform = lid; lid.CenterY = h / 2;
-                Children.Add(ball);
-            }
-            else
-            {
-                // iki parlak goz
-                var both = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, RenderTransform = look };
-                for (int i = 0; i < 2; i++) both.Children.Add(new Rectangle { Width = 8.5, Height = 10.5, RadiusX = 4.2, RadiusY = 4.2, Fill = ink, Margin = new Thickness(3.2, 0, 3.2, 0), RenderTransform = lid, RenderTransformOrigin = new Point(0.5, 0.5) });
-                Children.Add(both);
-            }
+            Width = w; Height = h; IsHitTestVisible = false; ClipToBounds = false;
+            RenderTransform = pop; RenderTransformOrigin = new Point(0.5, 0.5);
+            if (kind == "eye") { BuildRealEye(w, h); return; }
+            eyesLayer.RenderTransform = new TransformGroup { Children = { lid, look } };
+            Children.Add(eyesLayer); Children.Add(extra);
+            Show(forceMood ?? "normal", false);
+        }
+
+        double EyeY => kind == "face" ? 10.5 : Height / 2;
+        double EyeGap => kind == "face" ? 9.5 : 7.45;
+
+        // ---------------- ifadeler ----------------
+
+        /// <summary>Durtme: bir iki kez gulumser, ust uste cok durtersen kizar.</summary>
+        public void Poke()
+        {
+            var now = DateTime.Now;
+            pokes.Add(now); pokes.RemoveAll(t => (now - t).TotalSeconds > 2.5);
+            if (pokes.Count >= 5) { pokes.Clear(); Event("angry", 3200); }
+            else if (eventMood != "angry" || now > eventUntil) Event("giggle", 750);
+        }
+        public void Dizzy() { pokes.Clear(); Event("dizzy", 2200); }
+        public void Surprise() => Event("surprised", 1200);
+
+        void Event(string m, int ms)
+        {
+            if (!Settings.Current.FaceMoods) { if (m == "giggle") Blink(); return; }
+            eventMood = m; eventUntil = DateTime.Now.AddMilliseconds(ms);
+            Show(m, true);
         }
 
         /// <summary>Kapsul saniyede birkac kez cagirir. cx, cy: gozun ekrandaki yeri; px, py: fare.</summary>
-        public void Tick(double cx, double cy, double px, double py)
+        public void Tick(double cx, double cy, double px, double py, bool playing)
         {
-            Tint(Sensors.CpuTemp >= Settings.Current.TopHot ? Color.FromRgb(0xFF, 0x7A, 0x55) : Pick);
-            if (Perf.Saver || !Theme.Motion || !Settings.Current.EyeFollow) { if (asleep) Wake(); Turn((0, 0)); return; }
-            if (IdleSeconds() > 120) { if (!asleep) { asleep = true; Turn((0, 1)); Lid(kind == "eye" ? 0.12 : 0.22, 260); } return; } // kimse yok: uyu
-            if (asleep) Wake();
-            double dx = px - cx, dy = py - cy, d = Math.Sqrt(dx * dx + dy * dy);
-            Turn(d < 60 ? (0, 0) : ((int)Math.Round(2 * dx / d), (int)Math.Round(2 * Math.Max(0, dy) / d)));
-            if (DateTime.Now < blinkAt) return;
-            blinkAt = DateTime.Now.AddSeconds(4 + rnd.NextDouble() * 5);
-            var b = new DoubleAnimation(1, 0.1, TimeSpan.FromMilliseconds(80)) { AutoReverse = true, FillBehavior = FillBehavior.Stop };
-            Timeline.SetDesiredFrameRate(b, 30);
-            lid.BeginAnimation(ScaleTransform.ScaleYProperty, b);
+            if (sample) return;
+            var now = DateTime.Now;
+            bool hot = Sensors.CpuTemp >= Settings.Current.TopHot, moods = Settings.Current.FaceMoods;
+            if (kind == "eye") { TickRealEye(cx, cy, px, py, hot); return; }
+            double idle = IdleSeconds();
+            bool asleep = idle > 120 && (Settings.Current.EyeFollow || moods);
+            string m;
+            if (now < eventUntil) m = eventMood;
+            else if (asleep) m = "asleep";
+            else if (!moods) m = "normal";
+            else if (hot) m = "hot";
+            else if (playing) m = "happy";
+            else if (now.Hour < 6) m = "sleepy";
+            else m = "normal";
+            if (wasAsleep && !asleep && moods && now.Hour >= 6 && now.Hour < 11) { wasAsleep = false; Event("yawn", 1700); return; } // gunaydin
+            wasAsleep = asleep;
+            if (m == "sleepy" && now > yawnAt) { yawnAt = now.AddSeconds(35 + rnd.Next(30)); Event("yawn", 1500); return; }
+            if (m != mood) Show(m, true);
+            if (!moods || m != "angry") Tint(hot && moods ? Hot : Pick);
+
+            bool still = Perf.Saver || !Theme.Motion;
+            if (still || !Settings.Current.EyeFollow || m == "asleep" || m == "dizzy") { Turn((0, 0)); }
+            else
+            {
+                double dx = px - cx, dy = py - cy, d = Math.Sqrt(dx * dx + dy * dy);
+                Turn(d < 60 ? (0, 0) : ((int)Math.Round(2 * dx / d), (int)Math.Round(2 * Math.Max(0, dy) / d)));
+            }
+            if (still || now < blinkAt || m is "happy" or "giggle" or "asleep" or "dizzy" or "yawn") return;
+            blinkAt = now.AddSeconds(4 + rnd.NextDouble() * 5);
+            Blink();
         }
 
-        void Wake() { asleep = false; blinkAt = DateTime.Now.AddSeconds(2); Lid(1, 160); }
-        void Lid(double to, int ms) { var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms)); Timeline.SetDesiredFrameRate(a, 30); a.Completed += (s, e) => { lid.BeginAnimation(ScaleTransform.ScaleYProperty, null); lid.ScaleY = asleep ? to : 1; }; lid.BeginAnimation(ScaleTransform.ScaleYProperty, a); }
+        void Blink()
+        {
+            if (!Theme.Motion) return;
+            double b = mood == "sleepy" ? 0.5 : 1;
+            var a = new DoubleAnimation(b, 0.1, TimeSpan.FromMilliseconds(80)) { AutoReverse = true, FillBehavior = FillBehavior.Stop };
+            Timeline.SetDesiredFrameRate(a, 30);
+            lid.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+        }
 
         void Tint(Color c) { if (ink.Color != c) ink.Color = c; }
 
@@ -94,17 +138,132 @@ namespace FloatingDock
         {
             if (g == gaze) return;
             gaze = g;
-            double kx = kind == "eye" ? 4.2 : 4.4, ky = kind == "eye" ? 1.3 : 1.1;
+            double kx = kind == "eye" ? 3.4 : kind == "face" ? 2.6 : 3.1, ky = kind == "eye" ? 1.3 : 1.2;
             void Go(DependencyProperty p, double to) { var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(150)) { EasingFunction = Theme.EaseOut }; Timeline.SetDesiredFrameRate(a, 30); look.BeginAnimation(p, a); }
-            Go(TranslateTransform.XProperty, g.x * kx / 2 * (kind == "eye" ? 1.6 : 1.4)); Go(TranslateTransform.YProperty, g.y * ky);
+            Go(TranslateTransform.XProperty, g.x * kx); Go(TranslateTransform.YProperty, g.y * ky);
         }
 
-        /// <summary>Ayarlarda ornek: kapsulun zemini uzerinde, buyutulmus.</summary>
-        public static FrameworkElement Sample(string kind)
+        // ---------------- cizim ----------------
+
+        void Show(string m, bool animate)
+        {
+            mood = m;
+            eyesLayer.Children.Clear(); extra.Children.Clear();
+            lid.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            lid.CenterY = EyeY;
+            lid.ScaleY = m == "sleepy" ? 0.5 : 1;
+            Tint(m == "angry" ? Mad : m == "hot" ? Hot : Pick);
+            double cx = Width / 2;
+            foreach (int side in new[] { -1, 1 }) Place(eyesLayer, EyeFor(m, side), cx + side * EyeGap, EyeY);
+            if (m == "angry")
+                foreach (int side in new[] { -1, 1 })
+                    extra.Children.Add(new Line { X1 = cx + side * (EyeGap + 5), Y1 = EyeY - 7.6, X2 = cx + side * (EyeGap - 3.5), Y2 = EyeY - 5.2, Stroke = ink, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            if (m == "hot") Place(extra, new Path { Data = G("M0,-3.2 C1.9,-0.4 2,2.2 0,2.2 C-2,2.2 -1.9,-0.4 0,-3.2 Z"), Fill = new SolidColorBrush(Color.FromRgb(0x8F, 0xD8, 0xFF)) }, cx + EyeGap + 7.5, EyeY - 4);
+            if (m == "asleep") { var z = new TextBlock { Text = "z", FontSize = 8, FontWeight = FontWeights.Bold, Foreground = ink, Opacity = 0.8 }; Canvas.SetLeft(z, Width - 9); Canvas.SetTop(z, -2); extra.Children.Add(z); }
+            if (kind == "face") Place(extra, Mouth(m), cx, 21.5);
+            if (animate && Theme.Motion && !Perf.Saver)
+            {
+                var a = new DoubleAnimation(m is "surprised" or "angry" ? 1.12 : 0.9, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };
+                Timeline.SetDesiredFrameRate(a, 30);
+                pop.BeginAnimation(ScaleTransform.ScaleXProperty, a); pop.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+            }
+        }
+
+        static Geometry G(string d) { var g = Geometry.Parse(d); g.Freeze(); return g; }
+        static void Place(Canvas c, UIElement e, double x, double y) { Canvas.SetLeft(e, x); Canvas.SetTop(e, y); c.Children.Add(e); }
+        Path Stroke(string d, double t = 2.1) => new Path { Data = G(d), Stroke = ink, StrokeThickness = t, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+
+        /// <summary>Gozun merkezi (0,0) olacak sekilde cizilir.</summary>
+        UIElement EyeFor(string m, int side)
+        {
+            switch (m)
+            {
+                case "happy": case "giggle": return Stroke("M-4,1.8 Q0,-3.6 4,1.8");
+                case "asleep": return Stroke("M-4,-0.6 Q0,3 4,-0.6");
+                case "yawn": return Stroke(side < 0 ? "M-4,0.4 L4,-1" : "M-4,-1 L4,0.4", 1.9);
+                case "dizzy":
+                    {
+                        var p = Stroke("M0,0 m0.9,0 a0.9,0.9 0 1 1 -1.8,0 a2,2 0 1 1 4,0.3 a3.2,3.2 0 1 1 -6.2,-0.6", 1.3);
+                        var r = new RotateTransform(); p.RenderTransform = r;
+                        if (Theme.Motion && !Perf.Saver) { var a = new DoubleAnimation(0, 360 * side, TimeSpan.FromMilliseconds(700)) { RepeatBehavior = new RepeatBehavior(3) }; Timeline.SetDesiredFrameRate(a, 30); r.BeginAnimation(RotateTransform.AngleProperty, a); }
+                        return p;
+                    }
+            }
+            double s = m == "surprised" ? 1.25 : 1;
+            UIElement e;
+            switch (style)
+            {
+                case "cat":
+                    {
+                        var c = new Canvas();
+                        c.Children.Add(new Path { Data = G("M-5,0 C-2.6,-5.2 2.6,-5.2 5,0 C2.6,5.2 -2.6,5.2 -5,0 Z"), Fill = ink });
+                        Place(c, new Ellipse { Width = m == "surprised" ? 3.4 : 1.8, Height = 7, Fill = new SolidColorBrush(Dark) }, m == "surprised" ? -1.7 : -0.9, -3.5);
+                        e = c; break;
+                    }
+                case "heart": e = new Path { Data = G("M0,4.6 C-6.2,0.6 -5.4,-4.7 -2.5,-4.7 C-1.1,-4.7 -0.2,-3.7 0,-2.9 C0.2,-3.7 1.1,-4.7 2.5,-4.7 C5.4,-4.7 6.2,0.6 0,4.6 Z"), Fill = ink }; break;
+                case "pixel":
+                    {
+                        var c = new Canvas();
+                        for (int i = -1; i <= 1; i++)
+                            for (int j = -1; j <= 1; j++)
+                                Place(c, new Rectangle { Width = 2.6, Height = 2.6, RadiusX = 0.5, RadiusY = 0.5, Fill = ink, Opacity = i != 0 && j != 0 ? 0.35 : 1 }, i * 3.3 - 1.3, j * 3.3 - 1.3);
+                        e = c; break;
+                    }
+                default: { var c = new Canvas(); Place(c, new Rectangle { Width = 8.5, Height = 10.5, RadiusX = 4.2, RadiusY = 4.2, Fill = ink }, -4.25, -5.25); e = c; break; }
+            }
+            if (s != 1) e.RenderTransform = new ScaleTransform(s, s);
+            return e;
+        }
+
+        /// <summary>Agzin merkezi (0,0).</summary>
+        UIElement Mouth(string m) => m switch
+        {
+            "happy" or "giggle" => new Path { Data = G("M-6,-1.6 Q0,6.4 6,-1.6 Z"), Fill = ink },
+            "surprised" => new Ellipse { Width = 4.2, Height = 5.2, Stroke = ink, StrokeThickness = 1.6, Margin = new Thickness(-2.1, -2.6, 0, 0) },
+            "yawn" => new Ellipse { Width = 5.4, Height = 6.6, Fill = new SolidColorBrush(Dark), Stroke = ink, StrokeThickness = 1.6, Margin = new Thickness(-2.7, -3.3, 0, 0) },
+            "hot" or "dizzy" => Stroke("M-6,0.8 Q-4.5,-1 -3,0.8 T0,0.8 T3,0.8 T6,0.8", 1.5),
+            "sleepy" or "asleep" => Stroke("M-2.4,0.8 L2.4,0.8", 1.6),
+            "angry" => Stroke("M-5,2.4 Q0,-1.6 5,2.4", 1.8),
+            _ => Stroke("M-5,-1 Q0,3.6 5,-1", 1.8)
+        };
+
+        // ---------------- tek, gercekci goz ----------------
+        readonly ScaleTransform realLid = new ScaleTransform(1, 1);
+        bool realAsleep;
+        void BuildRealEye(double w, double h)
+        {
+            var dark = new SolidColorBrush(Dark);
+            var shape = G("M 5,10 C 12,0.5 34,0.5 41,10 C 34,19.5 12,19.5 5,10 Z");
+            var ball = new Canvas { Width = w, Height = h, Clip = shape };
+            ball.Children.Add(new Path { Data = shape, Fill = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF8)) });
+            var iris = new Canvas { RenderTransform = look };
+            void Dot(double x, double y, double d, Brush b) { var e = new Ellipse { Width = d, Height = d, Fill = b }; Canvas.SetLeft(e, x - d / 2); Canvas.SetTop(e, y - d / 2); iris.Children.Add(e); }
+            Dot(23, 10, 13, ink); Dot(23, 10, 6.4, dark); Dot(25.4, 7.6, 2.6, Brushes.White);
+            ball.Children.Add(iris);
+            ball.RenderTransform = realLid; realLid.CenterY = h / 2;
+            Children.Add(ball);
+        }
+        void TickRealEye(double cx, double cy, double px, double py, bool hot)
+        {
+            Tint(hot ? Hot : Pick);
+            if (IdleSeconds() > 120) { if (!realAsleep) { realAsleep = true; Turn((0, 1)); realLid.ScaleY = 0.12; } return; }
+            if (realAsleep) { realAsleep = false; realLid.ScaleY = 1; }
+            if (Perf.Saver || !Theme.Motion || !Settings.Current.EyeFollow) { Turn((0, 0)); return; }
+            double dx = px - cx, dy = py - cy, d = Math.Sqrt(dx * dx + dy * dy);
+            Turn(d < 60 ? (0, 0) : ((int)Math.Round(2 * dx / d), (int)Math.Round(2 * Math.Max(0, dy) / d)));
+            if (DateTime.Now < blinkAt) return;
+            blinkAt = DateTime.Now.AddSeconds(4 + rnd.NextDouble() * 5);
+            var b = new DoubleAnimation(1, 0.1, TimeSpan.FromMilliseconds(80)) { AutoReverse = true, FillBehavior = FillBehavior.Stop };
+            Timeline.SetDesiredFrameRate(b, 30);
+            realLid.BeginAnimation(ScaleTransform.ScaleYProperty, b);
+        }
+
+        /// <summary>Ayarlarda ornek: kapsulun zemini uzerinde.</summary>
+        public static FrameworkElement Sample(string kind, string mood = "normal")
         {
             var (w, h, _) = Size(kind);
             var back = new Border { Width = w, Height = h, CornerRadius = new CornerRadius(h / 2), Background = new SolidColorBrush(Color.FromRgb(0x15, 0x18, 0x1C)), BorderBrush = Theme.OnDark(40), BorderThickness = new Thickness(0.7) };
-            if (kind != "line") back.Child = new Eyes(kind);
+            if (kind != "line") back.Child = new Eyes(kind, mood);
             return back;
         }
 

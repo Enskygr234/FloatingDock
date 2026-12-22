@@ -4,7 +4,7 @@
 - **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
-- **Küçülünce göz:** bir pencere tam boy olunca kapsül iki göze (ya da tek göze) dönüşür, fareye bakar, kırpar. Sekiz renk
+- **Küçülünce surat:** bir pencere tam boy olunca kapsül minik bir surata dönüşür. Fareye bakar, müzikte keyiflenir, bildirim gelince şaşırır, ısınınca terler, gece uykusu gelir. Tıklarsan güler, çok dürtersen kızar. Dört göz stili (robot, kedi, kalp, piksel), sekiz renk
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
 - **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar

@@ -167,7 +167,10 @@ namespace FloatingDock
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
-            pill.MouseEnter += (s, e) => { hovering = true; ApplyState(); };
+            pill.MouseEnter += (s, e) => { if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); };
+            // suratla oynamak: tikla = durt (cok durtersen kizar), cift tikla = basi doner
+            pill.MouseLeftButtonUp += (s, e) => { if (state != "line" || eyes == null || dragging) return; e.Handled = true; eyes.Poke(); restHoverAt = DateTime.Now; restDwell = 1600; };
+            pill.MouseLeftButtonDown += (s, e) => { if (state == "line" && eyes != null && e.ClickCount == 2) { e.Handled = true; eyes.Dizzy(); restHoverAt = DateTime.Now; restDwell = 2400; } };
             pill.MouseLeave += (s, e) => { hovering = false; ApplyState(); };
 
             var host = new Grid { ClipToBounds = true }; // hapin kendisi kirpilmaz: golgesi koselerde kesilmesin
@@ -381,6 +384,10 @@ namespace FloatingDock
 
         /// <summary>Cizgideyken fareyi ust kenara goturunce kapsul geri gelir.</summary>
         Eyes eyes; string eyesKind;
+        /// <summary>Surat varken ustune gelince kapsul hemen acilmaz: durtebilesin diye biraz bekler.</summary>
+        DateTime restHoverAt; double restDwell = 600;
+        bool FaceHold() => state == "line" && eyes != null && !dragging && Settings.Current.TopShrink && (hovering || edge)
+            && (DateTime.Now - restHoverAt).TotalMilliseconds < restDwell && DockWindow.AnyMaximized(Screens.Primary);
         readonly Grid restView = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         void CheckEdge()
         {
@@ -388,9 +395,11 @@ namespace FloatingDock
             double k = VisualTreeHelper.GetDpi(this).DpiScaleX, dx = Math.Abs(c.x / k - (Left + WinW / 2 + pillShift.X));
             if (state == "line")
             {
-                bool bar = Eyes.Now == "line";
-                edge = c.y >= 0 && c.y <= (bar ? 9 : 22) * k && dx < (bar ? 80 : 32);
-                if (eyes != null) eyes.Tick((Left + WinW / 2 + pillShift.X) * k, 12 * k, c.x, c.y);
+                var (ew, eh, et) = Eyes.Size(Eyes.Now);
+                bool was = edge;
+                edge = c.y >= 0 && c.y <= (eh + et + 4) * k && dx < ew / 2 + 6;
+                if (edge && !was) restHoverAt = DateTime.Now;
+                if (eyes != null) eyes.Tick((Left + WinW / 2 + pillShift.X) * k, (et + eh / 2) * k, c.x, c.y, cur?.Playing == true);
             }
             else if (edge) edge = c.y >= 0 && c.y <= 52 * k && dx < pillW / 2 + 24;
         }
@@ -756,6 +765,7 @@ namespace FloatingDock
             else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : "timer";
             else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";
+            else if (FaceHold()) s = "line";
             else if (hovering && !dragging) s = "statusx";
             else if (Settings.Current.TopShrink && !hovering && !edge && !dragging && DockWindow.AnyMaximized(Screens.Primary)) s = "line";
             else s = "status";
@@ -790,7 +800,7 @@ namespace FloatingDock
             else if (s == "line")
             {
                 var kind = Eyes.Now;
-                if (kind != eyesKind) { eyesKind = kind; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
+                if (kind + Eyes.Style != eyesKind) { eyesKind = kind + Eyes.Style; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
                 (w, h, _) = Eyes.Size(kind); r = h / 2;
             }
             else if (s == "compact") { w = 330; h = 40; r = 20; }
@@ -1074,6 +1084,7 @@ namespace FloatingDock
             Closed += (s, e) => timer.Dispose();
         }
 
+        bool holdingNote;
         void Enqueue(NotificationInfo n)
         {
             // her bildirim gecmise yazilir (takvim paneli); rahatsiz etme acikken adada gosterilmez
@@ -1086,7 +1097,16 @@ namespace FloatingDock
             if (Hub.PhonePanelOpen && n.AppId.StartsWith("fdphone:")) return;
             queue.Enqueue(n);
             if (queue.Count > 5) queue.Dequeue();
-            if (note == null) NextNote();
+            if (note == null && state == "line" && eyes != null && Settings.Current.FaceMoods && !holdingNote)
+            {
+                // surat once sasirsin, bildirim sonra acilsin
+                eyes.Surprise(); holdingNote = true;
+                var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
+                t.Tick += (s, e) => { t.Stop(); holdingNote = false; if (note == null) NextNote(); ApplyState(); };
+                t.Start();
+                return;
+            }
+            if (note == null && !holdingNote) NextNote();
             ApplyState();
         }
 

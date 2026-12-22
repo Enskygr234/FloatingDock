@@ -594,10 +594,27 @@ namespace FloatingDock
             box.Children.Clear();
             box.Children.Add(RowEl("Tam boy pencerede küçül", "Sekmeleri kapatmasın diye", Tog("Tam boy pencerede küçül", S.TopShrink, v => { S.TopShrink = v; TopRest(box); })));
             if (!S.TopShrink) return;
-            var view = new Border { Height = 64, CornerRadius = new CornerRadius(Theme.RadiusMd), IsHitTestVisible = false, Background = new LinearGradientBrush(Color.FromRgb(0x0B, 0x12, 0x33), Color.FromRgb(0x24, 0x3A, 0x86), 20), Child = new Viewbox { Height = Eyes.Now == "line" ? 8 : 38, Child = Eyes.Sample(Eyes.Now) } };
-            box.Children.Add(BlockEl("Küçülünce ne kalsın", Eyes.Now == "line" ? "İnce bir çizgi" : "Üstüne gelince kapsül açılır. İşlemci ısınınca göz turuncuya döner", view));
-            box.Children.Add(RowEl("Biçim", null, Flyout.Segmented(new[] { "İki göz", "Tek göz", "Çizgi" }, Math.Max(0, Array.IndexOf(new[] { "eyes", "eye", "line" }, Eyes.Now)), i => { S.TopRest = new[] { "eyes", "eye", "line" }[i]; Changed(); Dispatcher.BeginInvoke(new Action(() => TopRest(box))); })));
+            var view = new Border { Height = 72, CornerRadius = new CornerRadius(Theme.RadiusMd), IsHitTestVisible = false, Background = new LinearGradientBrush(Color.FromRgb(0x0B, 0x12, 0x33), Color.FromRgb(0x24, 0x3A, 0x86), 20), Child = new Viewbox { Height = Eyes.Now == "line" ? 8 : Eyes.Now == "face" ? 50 : 38, Child = Eyes.Sample(Eyes.Now) } };
+            box.Children.Add(BlockEl("Küçülünce ne kalsın", Eyes.Now == "line" ? "İnce bir çizgi" : "Üstünde biraz durunca kapsül açılır. Tıklarsan güler, çok dürtersen kızar, çift tıklarsan başı döner", view));
+            box.Children.Add(RowEl("Biçim", null, Flyout.Segmented(new[] { "Surat", "İki göz", "Tek göz", "Çizgi" }, Math.Max(0, Array.IndexOf(new[] { "face", "eyes", "eye", "line" }, Eyes.Now)), i => { S.TopRest = new[] { "face", "eyes", "eye", "line" }[i]; Changed(); Dispatcher.BeginInvoke(new Action(() => TopRest(box))); })));
             if (Eyes.Now == "line") return;
+            if (Eyes.Now != "eye")
+            {
+                box.Children.Add(RowEl("Göz stili", null, Flyout.Segmented(Array.ConvertAll(Eyes.Styles, x => x.name), Math.Max(0, Array.FindIndex(Eyes.Styles, x => x.key == Eyes.Style)), i => { S.EyeStyle = Eyes.Styles[i].key; Changed(); Dispatcher.BeginInvoke(new Action(() => TopRest(box))); })));
+                if (S.FaceMoods)
+                {
+                    var moods = new WrapPanel();
+                    foreach (var (m, name) in Eyes.Moods)
+                    {
+                        var cell = new StackPanel { Margin = new Thickness(0, 0, 10, 6) };
+                        cell.Children.Add(new Viewbox { Height = Eyes.Now == "face" ? 30 : 20, Child = Eyes.Sample(Eyes.Now, m), HorizontalAlignment = HorizontalAlignment.Center });
+                        cell.Children.Add(new TextBlock { Text = name, FontSize = 11, Foreground = Theme.Fg(150), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) });
+                        moods.Children.Add(cell);
+                    }
+                    box.Children.Add(BlockEl("İfadeleri", "Müzik çalınca keyiflenir, bildirim gelince şaşırır, işlemci ısınınca terler, gece uykusu gelir", moods));
+                }
+                box.Children.Add(RowEl("Tepki versin", "Kapalıyken hep aynı ifadede durur", Tog("Tepki versin", S.FaceMoods, v => { S.FaceMoods = v; TopRest(box); })));
+            }
             var wp = new WrapPanel();
             void Add(string key, Color c, string name)
             {

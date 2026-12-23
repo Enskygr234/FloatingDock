@@ -86,7 +86,7 @@ fun Particles(kind: String, modifier: Modifier) {
             when (kind) {
                 "star" -> { val a = 0.15f + 0.6f * (0.5f + 0.5f * sin((t * 6 + s[3]) * 2 * PI.toFloat() * speed)); star(Offset(x, s[1] * size.height), (2f + 4f * s[4]) * u, (if (s[3] > .5f) c(0xFFF1C2) else Color.White).copy(alpha = a)) }
                 "snow" -> drawCircle(Color.White.copy(alpha = 0.75f), (1.5f + 2.5f * s[3]) * u, Offset(x + sin((k + s[4]) * 6f) * 12 * u, fall))
-                "bubble" -> { val r = (3f + 6f * s[3]) * u; val o = Offset(x + sin((k + s[4]) * 8f) * 8 * u, size.height - fall); drawCircle(c(0xD6F5FF).copy(alpha = 0.55f), r, o, style = Stroke(1.2f * u)); drawCircle(Color.White.copy(alpha = 0.7f), r * 0.18f, o - Offset(r * .35f, r * .35f)) }
+                "bubble" -> { val r = (3f + 6f * s[3]) * u; val o = Offset(x + sin((k + s[4]) * 8f) * 8 * u, size.height - fall); drawCircle(c(0xD6F5FF).copy(alpha = 0.32f), r, o, style = Stroke(1.2f * u)); drawCircle(Color.White.copy(alpha = 0.45f), r * 0.18f, o - Offset(r * .35f, r * .35f)) }
                 "petal", "leaf" -> rotate(k * 360f + s[4] * 360f, Offset(x - k * 40 * u, fall)) {
                     val p = Path().apply { moveTo(0f, 0f); cubicTo(1.8f, -3.2f, 6.4f, -3f, 7f, 0f); cubicTo(6.4f, 3f, 1.8f, 3.2f, 0f, 0f); close() }
                     translate(x - k * 40 * u, fall) { scale(1.5f * u, Offset.Zero) { drawPath(p, if (kind == "petal") c(0xF48FB1) else if (s[3] > .5f) c(0xF29A45) else c(0xD9612B)) } }

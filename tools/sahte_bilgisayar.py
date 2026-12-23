@@ -110,19 +110,19 @@ try:
     c.send(pc("ocean", inp=True)); time.sleep(1.5); shot("kumanda-fare")
     b = tap("Dokunmatik yüzey", "Touchpad"); say(c.wait(lambda m: m["t"] == "click" and m["b"] == "left", 5) is not None, "dokunus sol tik oldu")
     if b:
-        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; sh("input swipe %d %d %d %d 250" % (x - 200, y, x + 200, y)); tx = 0; end = time.time() + 5
+        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; sh("input swipe %d %d %d %d 250" % (x - 90, y, x + 90, y)); tx = 0; end = time.time() + 5
         while time.time() < end:
             m = c.wait(lambda m: m["t"] == "mouse", 1.5)
             if m is None: break
             tx += m["x"]
-        say(tx > 60, "parmak kaydirinca fare saga gitti: %d" % tx)
+        say(tx > 40, "parmak kaydirinca fare saga gitti: %d" % tx)
         sh("input swipe %d %d %d %d 900" % (x, y, x, y)); say(c.wait(lambda m: m["t"] == "click" and m["b"] == "down", 5) is not None and c.wait(lambda m: m["t"] == "click" and m["b"] == "up", 5) is not None, "basili tutma: surukleme basladi ve bitti")
     tap("Klavye", "Keyboard"); time.sleep(.6); tap("Bilgisayara yazılacak metin", "Text for your PC"); sh("input text merhaba"); time.sleep(1); shot("kumanda-klavye")
     tap("Yaz", "Type"); m = c.wait(lambda m: m["t"] == "type", 5); say(m is not None and m["text"] == "merhaba", "yazi bilgisayara gitti: %r" % (m and m["text"]))
     sh("input keyevent 4"); time.sleep(1); tap("Enter"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "enter", 5) is not None, "Enter tusu gitti")
     tap("Sunum", "Slides"); time.sleep(.6); shot("kumanda-sunum"); tap("İleri", "Next"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "right", 5) is not None, "sunumda ileri gitti")
-    tap("Ayarlar", "Settings"); time.sleep(1); shot("ayarlar"); tap("Sakura"); m = c.wait(lambda m: m["t"] == "cmd" and m["c"] == "style", 5); say(m is not None and m["s"] == "sakura", "stil telefondan secildi: %r" % (m and m.get("s")))
-    tap("Hangi uygulamalar?", "Which apps?"); time.sleep(1); shot("ayarlar-uygulamalar")
+    tap("Ayarlar", "Settings"); time.sleep(1); shot("ayarlar"); tap("Kar Cam"); m = c.wait(lambda m: m["t"] == "cmd" and m["c"] == "style", 5); say(m is not None and m["s"] == "snow", "stil telefondan secildi: %r" % (m and m.get("s")))
+    sh("input swipe 160 440 160 200 300"); time.sleep(1); tap("Hangi uygulamalar?", "Which apps?"); time.sleep(1); shot("ayarlar-uygulamalar")
     d = os.urandom(400000); c.send({"t": "file_start", "fid": "z", "name": "deneme.bin", "size": len(d)})
     for i in range(0, len(d), 196608): c.send({"t": "file_data", "fid": "z", "d": base64.b64encode(d[i:i + 196608]).decode()})
     c.send({"t": "file_end", "fid": "z"}); time.sleep(4)

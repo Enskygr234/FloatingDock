@@ -88,6 +88,7 @@ fun LinkTheme(content: @Composable () -> Unit) {
 
 private val Good = Color(0xFF3DBE7A)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LinkScreen() {
     val p = LocalPalette.current
@@ -128,7 +129,7 @@ fun LinkScreen() {
         Box(Modifier.weight(1f)) {
             when (tab) { 0 -> HomeTab(); 1 -> RemoteTab(); 2 -> FilesTab(); else -> SettingsTab(scan) }
         }
-        NavBar(tab) { tab = it }
+        if (!WindowInsets.isImeVisible) NavBar(tab) { tab = it } else Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -280,7 +281,7 @@ fun LinkScreen() {
 @Composable private fun PowerRow(m: PcMedia?) {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf("") }
-    LaunchedEffect(ask) { if (ask.isNotEmpty()) { delay(4000); ask = "" } }
+    LaunchedEffect(ask) { if (ask.isNotEmpty()) { delay(if (ask == "cancel") 28000 else 6000); ask = "" } }
     val sure = L.t("Emin misin?", "Sure?")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(L.t("Kilitle", "Lock"), false, Modifier.weight(1f)) { Link.cmd("lock"); toast(ctx, L.t("Kilitlendi", "Locked")) }
@@ -419,7 +420,7 @@ fun LinkScreen() {
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Big(L.t("Fotoğraf", "Photos"), L.t("Galeriden seç", "From your gallery"), true, Modifier.weight(1f)) { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
-            Big(L.t("Dosya", "Files"), L.t("Herhangi bir dosya", "Any file"), false, Modifier.weight(1f)) { files.launch("*/*") }
+            Big(L.t("Dosya", "Files"), L.t("Ne istersen", "Anything"), false, Modifier.weight(1f)) { files.launch("*/*") }
         }
         Spacer(Modifier.height(10.dp))
         LCard { LAction(L.t("Panoyu gönder", "Send clipboard"), L.t("Telefonda kopyaladığın yazı bilgisayara geçer", "Text you copied goes to your PC")) {

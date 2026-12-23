@@ -162,7 +162,7 @@ private fun DrawScope.face(m: String, skin: Skin, style: String, eyes: String, l
         "hot" -> drawPath(Path().apply { moveTo(25f, my + .8f); quadraticTo(26.5f, my - 1f, 28f, my + .8f); quadraticTo(29.5f, my + 2.6f, 31f, my + .8f); quadraticTo(32.5f, my - 1f, 34f, my + .8f); quadraticTo(35.5f, my + 2.6f, 37f, my + .8f) }, ink, style = Stroke(1.5f, cap = StrokeCap.Round))
         else -> curve(31f, my, 5f, -1f, 3.6f, Stroke(1.8f, cap = StrokeCap.Round))
     }
-    if (m == "hot") for ((x, y) in listOf(51f to 7f, 11f to 9f)) drawPath(Path().apply { moveTo(x, y - 3.2f); cubicTo(x + 1.9f, y - .4f, x + 2f, y + 2.2f, x, y + 2.2f); cubicTo(x - 2f, y + 2.2f, x - 1.9f, y - .4f, x, y - 3.2f); close() }, c(0x8FD8FF))
+    if (m == "hot") for ((x, y) in listOf(51f to 16f, 11f to 9f)) drawPath(Path().apply { moveTo(x, y - 3.2f); cubicTo(x + 1.9f, y - .4f, x + 2f, y + 2.2f, x, y + 2.2f); cubicTo(x - 2f, y + 2.2f, x - 1.9f, y - .4f, x, y - 3.2f); close() }, c(0x8FD8FF))
     when (style) { // stilin susu
         "sakura" -> { for (i in 0..4) { val a = i * 2 * PI.toFloat() / 5; drawCircle(if (i % 2 == 0) c(0xF48FB1) else c(0xF7A3C1), 1.9f, Offset(51.5f + 2.6f * sin(a), 6f - 2.6f * cos(a))) }; drawCircle(c(0xFFD36E), 1.2f, Offset(51.5f, 6f)) }
         "snow" -> for (i in 0..2) { val a = i * PI.toFloat() / 3; drawLine(c(0x7FB8D8), Offset(52.5f - 3.5f * cos(a), 6.5f - 3.5f * sin(a)), Offset(52.5f + 3.5f * cos(a), 6.5f + 3.5f * sin(a)), 0.9f, StrokeCap.Round) }

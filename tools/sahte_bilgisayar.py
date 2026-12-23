@@ -100,7 +100,7 @@ try:
     for st in ("sakura", "ocean", "sunset", "autumn", "terminal", "snow", "night", "newyear", "neon", "classic"): c.send(pc(st)); time.sleep(1.4); shot("ana-" + st)
     c.send(pc("sunset", hot=True, hp=71, cpu=96)); time.sleep(1.5); shot("ana-terli")
     c.send(pc("sakura", pomo={"on": True, "rest": False, "round": 2, "left": 1122, "total": 1500, "paused": False, "today": 3, "work": 25})); time.sleep(1.5); shot("ana-odak")
-    c.send(pc("ocean")); time.sleep(1); sh("input swipe 540 1500 540 500 300"); time.sleep(1); shot("ana-alt")
+    c.send(pc("ocean")); time.sleep(1); sh("input swipe 160 440 160 60 300"); time.sleep(1); shot("ana-alt")
     tap("Başla", "Start"); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "pomo", 6) is not None, "pomodoro telefondan baslatildi")
     tap("Kapat", "Shut down"); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "shutdown", 2) is None, "kapatma tek dokunusla gitmedi")
     tap("Emin misin?", "Sure?", t=3); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "shutdown", 5) is not None, "ikinci dokunusla kapatma gitti")

@@ -8,6 +8,12 @@
 - **Beş yeni stil daha:** Kuzey Işıkları, Okyanus (balık ve baloncuklar), Gün Batımı, Sonbahar (dökülen yapraklar), Terminal (akan 0 ve 1'ler). Her birinin kendi suratı var
 - **Pomodoro arkadaşı:** kapsüle sağ tıkla, başlat. Surat gözlük takıp 25 dakika seninle odaklanır, molada keyiflenir. Süreleri sen seçersin; tam boy pencerede küçülür
 - **Yoran uygulama:** bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler. Panelde en çok yoran uygulama hep yazar
+- **Havaya göre kılık:** yağmurda şemsiye, karda atkı, sıcakta güneş gözlüğü. Surata isim verebilir, doğum gününü girebilirsin: o gün parti şapkası takar, konfeti patlatır
+- **Yeni tepkiler:** internet gidince üzülür, gelince sevinir; pil azalınca uykusu gelir, şarja takınca keyiflenir
+- **Mesajın uygulaması:** WhatsApp gibi bir mesaj gelince uygulamanın simgesi, sen bakana kadar kapsülde kalır
+- **İndirme haberi:** tarayıcıdan inen dosya bitince söyler, tıklayınca klasörü açılır
+- **Renk seçici:** kapsüle sağ tıkla, ekrandaki bir renge tıkla, kodu kopyalansın
+- **Klavye dili:** TR ve EN arasında geçince görünür
 - **Ekran görüntüsü önizlemesi:** ekran görüntüsü alınca kapsülde küçük bir önizleme çıkar: kaydet, klasörde göster ya da telefona gönder
 - **Kapsüle dosya bırak:** dosyayı üst kapsülün üstüne sürükleyip bırakınca telefona gider
 - **Kamera ve mikrofon ışığı:** bir uygulama kamerayı kullanınca kapsülde yeşil, mikrofonu kullanınca turuncu nokta yanar
@@ -21,6 +27,10 @@
 - **Fare ve klavye:** telefon dokunmatik fare, klavye ve sunum kumandası olur. Önce bilgisayarda izin verirsin
 - **Bilgisayarın durumu:** işlemci, bellek, ısı ve en çok yoran uygulama telefonda görünür
 - Pomodoro'yu, kapsülün stilini, uyutmayı ve kapatmayı telefondan yönetirsin
+- **Şarkı aç:** telefona şarkının adını yaz; bilgisayarda Spotify, YouTube Music ya da YouTube'da açılsın
+- **Uygulama aç:** dock'una sabitlediğin uygulamaları telefondan aç
+- **Ana ekran widget'ı:** surat, çalan şarkı, müzik tuşları ve kilit
+- **Arama gelince** bilgisayardaki müzik durur, görüşme bitince devam eder. Telefonun pili azalınca kapsül söyler
 - Galeriden toplu fotoğraf gönderme, son aktarımların listesi, hangi uygulamaların bildiriminin gideceğini seçme
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider

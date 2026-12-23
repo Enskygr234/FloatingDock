@@ -22,8 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
@@ -225,15 +229,15 @@ fun LinkScreen() {
 /** Sarkiyi yaz, bilgisayarda acilsin. */
 @Composable private fun FindMusic() {
     val p = LocalPalette.current; val ctx = LocalContext.current
-    var q by rememberSaveable { mutableStateOf("") }
+    val q = rememberTextFieldState()
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
-    val go = { where: String -> if (q.isBlank()) toast(ctx, L.t("Önce şarkının adını yaz", "Type a song first")) else { Link.cmdS("find", where + "|" + q.trim()); toast(ctx, L.t("Bilgisayarda açılıyor", "Opening on your PC")); q = ""; focus.clearFocus() } }
+    val go = { where: String -> if (q.text.isBlank()) toast(ctx, L.t("Önce şarkının adını yaz", "Type a song first")) else { Link.cmdS("find", where + "|" + q.text.trim()); toast(ctx, L.t("Bilgisayarda açılıyor", "Opening on your PC")); q.clearText(); focus.clearFocus() } }
     Spacer(Modifier.height(10.dp))
     LCard { Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
         val hint = L.t("Bilgisayarda çalınacak şarkı", "Song to play on your PC")
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.ink(0.08f)).padding(horizontal = 14.dp, vertical = 13.dp)) {
-            if (q.isEmpty()) Txt(L.t("Şarkı ya da sanatçı yaz", "Song or artist"), 15, p.text3)
-            BasicTextField(q, { q = it.take(120) }, Modifier.fillMaxWidth().semantics { contentDescription = hint }, singleLine = true, textStyle = TextStyle(p.text, 15.sp), cursorBrush = SolidColor(p.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go("ytmusic") }))
+            if (q.text.isEmpty()) Txt(L.t("Şarkı ya da sanatçı yaz", "Song or artist"), 15, p.text3)
+            BasicTextField(q, Modifier.fillMaxWidth().semantics { contentDescription = hint }, inputTransformation = InputTransformation.maxLength(120), lineLimits = TextFieldLineLimits.SingleLine, textStyle = TextStyle(p.text, 15.sp), cursorBrush = SolidColor(p.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), onKeyboardAction = { go("ytmusic") })
         }
         Spacer(Modifier.height(9.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((n, k) in listOf("YT Music" to "ytmusic", "Spotify" to "spotify", "YouTube" to "youtube")) Btn(n, false) { go(k) } }
@@ -409,14 +413,14 @@ fun LinkScreen() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Keyboard() {
     val p = LocalPalette.current
-    var text by rememberSaveable { mutableStateOf("") }
-    val send = { if (text.isNotEmpty()) { Link.type(text); text = "" } }
+    val text = rememberTextFieldState()
+    val send = { if (text.text.isNotEmpty()) { Link.type(text.text.toString()); text.clearText() } }
     Page0 {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).glass(p, RoundedCornerShape(16.dp), p.ink(0.08f)).padding(horizontal = 16.dp, vertical = 15.dp)) {
-                if (text.isEmpty()) Txt(L.t("Yaz, bilgisayara gitsin", "Type to your PC"), 16, p.text3)
-                BasicTextField(text, { text = it }, Modifier.fillMaxWidth().semantics { contentDescription = L.t("Bilgisayara yazılacak metin", "Text for your PC") }, textStyle = TextStyle(p.text, 16.sp), cursorBrush = SolidColor(p.accent), maxLines = 5,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }))
+                if (text.text.isEmpty()) Txt(L.t("Yaz, bilgisayara gitsin", "Type to your PC"), 16, p.text3)
+                BasicTextField(text, Modifier.fillMaxWidth().semantics { contentDescription = L.t("Bilgisayara yazılacak metin", "Text for your PC") }, textStyle = TextStyle(p.text, 16.sp), cursorBrush = SolidColor(p.accent), lineLimits = TextFieldLineLimits.MultiLine(1, 5),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), onKeyboardAction = { send() })
             }
             Spacer(Modifier.width(8.dp)); Btn(L.t("Yaz", "Type"), true) { send() }
         }

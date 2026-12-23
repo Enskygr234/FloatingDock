@@ -251,9 +251,9 @@ namespace FloatingDock
                     {
                         // kapsulun disina tasmasin
                         var s = new Canvas { Clip = new RectangleGeometry(new Rect(0.6, 0.6, Width - 1.2, Height - 1.2), Height / 2, Height / 2) };
-                        s.Children.Add(new Path { Data = G("M9,24 Q31,27.8 53,24 L53,29 L9,29 Z"), Fill = Br(0xE5484D) });
-                        s.Children.Add(new Path { Data = G("M41,24.6 L46.4,23.8 L48.4,29 L42,29 Z"), Fill = Br(0xB9313A) });
-                        foreach (double x in new[] { 18.0, 25, 36 }) s.Children.Add(new Path { Data = G(FormattableString.Invariant($"M{x},23.500 L{x + 1.5},29")), Stroke = Br(0xFFFFFF, 210), StrokeThickness = 1.4 });
+                        s.Children.Add(new Path { Data = G("M6,22.4 Q31,27 56,22.4 L56,29 L6,29 Z"), Fill = Br(0xE5484D) });
+                        s.Children.Add(new Path { Data = G("M41,23.6 L46.6,22.6 L48.6,29 L42,29 Z"), Fill = Br(0xB9313A) });
+                        foreach (double x in new[] { 18.0, 25, 36 }) s.Children.Add(new Path { Data = G(FormattableString.Invariant($"M{x},22.800 L{x + 1.8},29")), Stroke = Br(0xFFFFFF, 210), StrokeThickness = 1.4 });
                         extra.Children.Add(s); break;
                     }
                 case "sun" when m is "normal" or "happy" or "giggle" or "surprised":
@@ -270,11 +270,11 @@ namespace FloatingDock
                     }
                 case "party":
                     {
-                        var hat = new Canvas { RenderTransform = new TransformGroup { Children = { new ScaleTransform(0.9, 0.9), new RotateTransform(-28) } } };
+                        var hat = new Canvas { RenderTransform = new TransformGroup { Children = { new ScaleTransform(0.75, 0.75), new RotateTransform(-28) } } };
                         hat.Children.Add(new Path { Data = G("M0,10 L5.5,-2 L11,10 Q5.5,12 0,10 Z"), Fill = Br(0x8A6BFF) });
                         hat.Children.Add(new Path { Data = G("M1.6,6.6 L8.6,4.8 L9.700,7.200 L0.600,9.200 Z"), Fill = Br(0xFFD36E) });
                         Place(hat, new Ellipse { Width = 4.2, Height = 4.2, Fill = Br(0xFF6B8B) }, 3.4, -4.2);
-                        Place(extra, hat, 1.8, 9.6); break;
+                        Place(extra, hat, 5, 9.4); break;
                     }
             }
         }

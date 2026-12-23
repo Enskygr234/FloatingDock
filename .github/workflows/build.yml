@@ -184,6 +184,7 @@ jobs:
           Start-Sleep -Milliseconds 1200; Shot "telefon-pil"
           for ($i = 0; $i -lt 400 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-dock"
+          Start-Sleep -Milliseconds 4200; Shot "telefon-rozet"; $rn = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Milliseconds 2800; Shot "telefon-rozet-surat"; Stop-Process -Id $rn.Id -Force
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_aktarim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Seconds 1; Shot "telefon-aktarim"
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_sarj.flag"); $i++) { Start-Sleep -Milliseconds 250 }
@@ -444,18 +445,22 @@ jobs:
           foreach ($o in @("rain", "classic"), @("cold", "snow"), @("sun", "sunset"), @("low", "ocean"), @("sun", "classic"), @("cold", "newyear"), @("rain", "sakura")) {
             $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopStyle = $o[1]; FaceTheme = $true; IslandX = 0.5; TopShrink = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = ($o[0] -eq "low") }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
             $n = Start-Process notepad -WindowStyle Maximized -PassThru; $env:FD_LIFE_TEST = $o[0]; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
-            Start-Sleep -Seconds 9; Kirp2 "kiyafet-$($o[0])-$($o[1])" 200 50
+            Start-Sleep -Seconds 7; [W5]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1500; Kirp2 "kiyafet-$($o[0])-$($o[1])" 200 50
             "TEST kiyafet $($o[0]) $($o[1]): $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
           }
           $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopStyle = "classic"; IslandX = 0.5; TopShrink = $true; TopRest = "face"; FaceMoods = $true; FaceName = "Duman" }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
-          $n = Start-Process notepad -WindowStyle Maximized -PassThru; $env:FD_LIFE_TEST = "net,party"; $sw = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
-          for ($i = 1; $i -le 32; $i++) { while ($sw.Elapsed.TotalSeconds -lt 5 + $i) { Start-Sleep -Milliseconds 50 }; Kirp2 "internet-$('{0:00}' -f $i)" 380 74 }
+          $n = Start-Process notepad -WindowStyle Maximized -PassThru; $env:FD_LIFE_TEST = "net"; $sw = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
+          for ($i = 1; $i -le 32; $i++) { while ($sw.Elapsed.TotalSeconds -lt 5 + $i) { Start-Sleep -Milliseconds 50 }; [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); Kirp2 "internet-$('{0:00}' -f $i)" 380 74 }
           "TEST internet ve dogum gunu: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' }) kutlandi=$((Get-Content $set -Raw | ConvertFrom-Json).BirthdayDone)" | Tee-Object -FilePath $yeni -Append
           # indirme: tarayici gibi gecici addan asil ada
           $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
           [IO.File]::WriteAllBytes("$dl\odev.crdownload", (New-Object byte[] 5242880)); Rename-Item "$dl\odev.crdownload" "Matematik odevi son hali.pdf"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-indirme" 520 70
           Start-Sleep -Seconds 7; "x" | Set-Content "$dl\not.txt"; Start-Sleep -Milliseconds 1200; Kirp2 "haber-indirme-yok" 520 70
+          # dogum gunu
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; $env:FD_LIFE_TEST = "party"; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
+          Start-Sleep -Seconds 13; Kirp2 "dogum-gunu" 380 74; Start-Sleep -Seconds 13; [W5]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1500; Kirp2 "dogum-gunu-surat" 200 50
+          "TEST dogum gunu kutlandi: $((Get-Content $set -Raw | ConvertFrom-Json).BirthdayDone)" | Tee-Object -FilePath $yeni -Append
           # klavye dili
           $hkl = [W5]::LoadKeyboardLayout("0000041F", 1); [void][W5]::PostMessage([W5]::GetForegroundWindow(), 0x50, [IntPtr]::Zero, $hkl); Start-Sleep -Milliseconds 1000; Kirp2 "haber-klavye" 520 70
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force

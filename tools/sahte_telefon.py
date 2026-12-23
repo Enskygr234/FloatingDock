@@ -208,6 +208,13 @@ try:
     c, _ = t.accept(); L3 = Link(sock=c); w = L3.hello()
     say(w and w.get("t") == "welcome", "ters bağlantı: bilgisayar telefona kendisi bağlandı")
     say(L3.wait("media") is not None, "ters bağlantıda bilgi akıyor")
+    # dock'a sabitli uygulama telefondan acilsin, listede olmayan acilmasin
+    ex = next((a["k"] for a in al if "xplorer" in a["n"] or "Gezgin" in a["n"]), None)
+    say_n = lambda: int(ps("(New-Object -ComObject Shell.Application).Windows().Count") or 0)
+    n0 = say_n(); L3.send({"t": "cmd", "c": "open", "s": "C:\\Windows"}); time.sleep(4); n1 = say_n()
+    L3.send({"t": "cmd", "c": "open", "s": ex or ""}); time.sleep(6); n2 = say_n()
+    say(n1 == n0 and n2 > n1, "dock uygulaması telefondan açıldı, listede olmayan açılmadı (%d, %d, %d)" % (n0, n1, n2))
+    ps("(New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.Quit() }")
 except Exception as e: say(False, "ters bağlantı: %r" % e)
 out.append("SONUC: " + ("hepsi geçti" if ok_all else "hata var"))
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out))

@@ -147,9 +147,9 @@ private fun DrawScope.wear(m: String, w: String, skin: Skin) {
             drawPath(Path().apply { moveTo(0f, 6f); cubicTo(0f, -2f, 12f, -2f, 12f, 6f); quadraticTo(10f, 4.5f, 8f, 6f); quadraticTo(6f, 4.5f, 4f, 6f); quadraticTo(2f, 4.5f, 0f, 6f); close() }, c(0xFF6B6B))
         } }
         "cold" -> clipPath(Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0.6f, 0.6f, 61.4f, 27.4f, CornerRadius(13.4f))) }) {
-            drawPath(Path().apply { moveTo(9f, 24f); quadraticTo(31f, 27.8f, 53f, 24f); lineTo(53f, 29f); lineTo(9f, 29f); close() }, c(0xE5484D))
-            drawPath(Path().apply { moveTo(41f, 24.6f); lineTo(46.4f, 23.8f); lineTo(48.4f, 29f); lineTo(42f, 29f); close() }, c(0xB9313A))
-            for (x in listOf(18f, 25f, 36f)) drawLine(Color.White.copy(alpha = .82f), Offset(x, 23.5f), Offset(x + 1.5f, 29f), 1.4f)
+            drawPath(Path().apply { moveTo(6f, 22.4f); quadraticTo(31f, 27f, 56f, 22.4f); lineTo(56f, 29f); lineTo(6f, 29f); close() }, c(0xE5484D))
+            drawPath(Path().apply { moveTo(41f, 23.6f); lineTo(46.6f, 22.6f); lineTo(48.6f, 29f); lineTo(42f, 29f); close() }, c(0xB9313A))
+            for (x in listOf(18f, 25f, 36f)) drawLine(Color.White.copy(alpha = .82f), Offset(x, 22.8f), Offset(x + 1.8f, 29f), 1.4f)
         }
         "sun" -> if (m == "normal" || m == "happy") {
             val f = if (skin.dark) c(0xF4F7FA) else c(0x15181C)

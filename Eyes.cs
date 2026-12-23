@@ -23,7 +23,8 @@ namespace FloatingDock
         };
         public static readonly (string key, string name)[] Styles = { ("robot", "Robot"), ("cat", "Kedi"), ("heart", "Kalp"), ("pixel", "Piksel") };
         /// <summary>Ayarlardaki ornek satiri icin.</summary>
-        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın"), ("focus", "Odakta") };
+        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın"), ("focus", "Odakta"), ("sad", "Üzgün") };
+        public static readonly (string wear, string name)[] Outfits = { ("rain", "Yağmur"), ("cold", "Kar, soğuk"), ("sun", "Sıcak"), ("party", "Doğum günü") };
 
         /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
         public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" ? CapsuleStyle.Now : "classic";
@@ -75,7 +76,7 @@ namespace FloatingDock
         static readonly Color Hot = Color.FromRgb(0xFF, 0x7A, 0x55), Mad = Color.FromRgb(0xFF, 0x5A, 0x5A), Dark = Color.FromRgb(0x10, 0x13, 0x17);
         static readonly Random rnd = new Random();
 
-        readonly string kind, style, theme;
+        readonly string kind, style, theme, wear;
         readonly bool sample, dark;
         readonly Color? tint;
         readonly SolidColorBrush ink = new SolidColorBrush(Pick);
@@ -88,7 +89,7 @@ namespace FloatingDock
 
         public Eyes(string kind, string forceMood = null, bool onDark = false)
         {
-            this.kind = kind; style = Style; theme = ThemeKey; sample = forceMood != null;
+            this.kind = kind; style = Style; theme = ThemeKey; wear = kind == "face" ? Life.Outfit : ""; sample = forceMood != null;
             if (onDark && ThemeKey is "snow" or "sakura") { tint = ThemeKey == "snow" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); ink.Color = tint.Value; } // koyu zeminde okunan renk
             dark = onDark;
             var (w, h, _) = Size(kind);
@@ -115,6 +116,8 @@ namespace FloatingDock
             else if (now > eventUntil || eventMood == "giggle") Event("giggle", 750); // kizginken ya da basi donerken gulmesin
         }
         public void Dizzy() { if (pokes.Count > 3 || (eventMood == "angry" && DateTime.Now < eventUntil)) return; pokes.Clear(); Event("dizzy", 2200); }
+        /// <summary>Sarj takildi, internet geldi: keyiflenir.</summary>
+        public void Cheer(int ms) => Event("happy", ms);
         public void Surprise() => Event("surprised", 1200);
 
         void Event(string m, int ms)
@@ -138,6 +141,8 @@ namespace FloatingDock
             else if (asleep) m = "asleep";
             else if (!moods) m = "normal";
             else if (hot) m = "hot";
+            else if (Life.Sad) m = "sad";
+            else if (Life.LowBattery) m = "low";
             else if (playing) m = "happy";
             else if (now.Hour < 6) m = "sleepy";
             else m = "normal";
@@ -162,7 +167,7 @@ namespace FloatingDock
         internal void Blink()
         {
             if (!Theme.Motion) return;
-            double b = mood == "sleepy" ? 0.5 : 1;
+            double b = mood is "sleepy" or "low" ? 0.5 : 1;
             var a = new DoubleAnimation(b, 0.1, TimeSpan.FromMilliseconds(80)) { AutoReverse = true, FillBehavior = FillBehavior.Stop };
             Timeline.SetDesiredFrameRate(a, 30);
             lid.BeginAnimation(ScaleTransform.ScaleYProperty, a);
@@ -189,7 +194,7 @@ namespace FloatingDock
             eyesLayer.Children.Clear(); extra.Children.Clear();
             lid.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             lid.CenterY = EyeY;
-            lid.ScaleY = m == "sleepy" ? 0.5 : 1;
+            lid.ScaleY = m is "sleepy" or "low" ? 0.5 : 1;
             Tint(m == "angry" ? Mad : m == "hot" ? Hot : tint ?? Pick);
             double cx = Width / 2;
             foreach (int side in new[] { -1, 1 }) Place(eyesLayer, EyeFor(m, side), cx + side * EyeGap, EyeY);
@@ -197,6 +202,18 @@ namespace FloatingDock
                 foreach (int side in new[] { -1, 1 })
                     extra.Children.Add(new Line { X1 = cx + side * (EyeGap + 5), Y1 = EyeY - 7.6, X2 = cx + side * (EyeGap - 3.5), Y2 = EyeY - 5.2, Stroke = ink, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
             if (m == "hot") Place(extra, new Path { Data = G("M0,-3.2 C1.9,-0.4 2,2.2 0,2.2 C-2,2.2 -1.9,-0.4 0,-3.2 Z"), Fill = new SolidColorBrush(Color.FromRgb(0x8F, 0xD8, 0xFF)) }, cx + EyeGap + 7.5, EyeY - 4);
+            if (m == "sad")
+            {
+                foreach (int side in new[] { -1, 1 })
+                    extra.Children.Add(new Line { X1 = cx + side * (EyeGap + 4.5), Y1 = EyeY - 5.6, X2 = cx + side * (EyeGap - 3), Y2 = EyeY - 7.8, Stroke = ink, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+                Place(extra, new Path { Data = G("M0,-2.8 C1.7,-0.3 1.8,2 0,2 C-1.8,2 -1.7,-0.3 0,-2.8 Z"), Fill = Br(0x6CC4FF) }, cx - EyeGap - 5.6, EyeY + 6);
+            }
+            if (m == "low" && kind == "face")
+            {
+                // bitmek uzere olan pil
+                Place(extra, new Rectangle { Width = 9, Height = 5, RadiusX = 1.4, RadiusY = 1.4, Stroke = Br(0xFF6B6B), StrokeThickness = 1 }, 4.5, 18);
+                Place(extra, new Rectangle { Width = 2, Height = 2.6, Fill = Br(0xFF6B6B) }, 5.9, 19.2); Place(extra, new Rectangle { Width = 1, Height = 2.2, Fill = Br(0xFF6B6B) }, 13.8, 19.4);
+            }
             if (m == "asleep") { var z = new TextBlock { Text = "z", FontSize = 8, FontWeight = FontWeights.Bold, Foreground = ink, Opacity = 0.8 }; Canvas.SetLeft(z, Width - 9); Canvas.SetTop(z, -2); extra.Children.Add(z); }
             if (kind == "face") Place(extra, Mouth(m), cx, 21.5);
             if (m == "focus")
@@ -207,12 +224,58 @@ namespace FloatingDock
                     Place(extra, new Rectangle { Width = EyeGap * 2 - 2.6, Height = 15, RadiusX = 6.5, RadiusY = 6.5, Stroke = frame, StrokeThickness = 1.4, Fill = Br(0xFFFFFF, 22) }, cx + side * EyeGap - EyeGap + 1.3, EyeY - 7.5);
                 extra.Children.Add(new Line { X1 = cx - 1.6, X2 = cx + 1.6, Y1 = EyeY - 1, Y2 = EyeY - 1, Stroke = frame, StrokeThickness = 1.4 });
             }
+            if (!dark) Wear(m, cx);
             if (!dark) Dress(cx); // zamanlayicida sus gozlugun ustune biniyor
             if (animate && Theme.Motion && !Perf.Saver)
             {
                 var a = new DoubleAnimation(m is "surprised" or "angry" ? 1.12 : 0.9, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };
                 Timeline.SetDesiredFrameRate(a, 30);
                 pop.BeginAnimation(ScaleTransform.ScaleXProperty, a); pop.BeginAnimation(ScaleTransform.ScaleYProperty, a);
+            }
+        }
+
+        /// <summary>Havaya ve gune gore: semsiye, atki, gunes gozlugu, dogum gunu sapkasi.</summary>
+        void Wear(string m, double cx)
+        {
+            switch (wear)
+            {
+                case "rain":
+                    {
+                        var u = new Canvas { RenderTransform = new TransformGroup { Children = { new ScaleTransform(0.92, 0.92), new RotateTransform(-14) } } };
+                        u.Children.Add(new Path { Data = G("M6,5 L6,10.6 Q6,12.4 7.5,12.4 Q8.8,12.4 8.8,11"), Stroke = Br(theme is "snow" or "sakura" ? 0x5A4A52u : 0xE8EDF2u), StrokeThickness = 1.1, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+                        u.Children.Add(new Path { Data = G("M0,6 A6,6 0 0 1 12,6 Q10,4.5 8,6 Q6,4.5 4,6 Q2,4.5 0,6 Z"), Fill = Br(0xFF6B6B) });
+                        u.Children.Add(new Path { Data = G("M4,6 Q3.6,2.4 6,0 Q8.4,2.4 8,6 Q6,4.5 4,6 Z"), Fill = Br(0xFFD3D3) });
+                        Place(extra, u, 3.6, 4.6); break;
+                    }
+                case "cold":
+                    {
+                        // kapsulun disina tasmasin
+                        var s = new Canvas { Clip = new RectangleGeometry(new Rect(0.6, 0.6, Width - 1.2, Height - 1.2), Height / 2, Height / 2) };
+                        s.Children.Add(new Path { Data = G("M9,24 Q31,27.8 53,24 L53,29 L9,29 Z"), Fill = Br(0xE5484D) });
+                        s.Children.Add(new Path { Data = G("M41,24.6 L46.4,23.8 L48.4,29 L42,29 Z"), Fill = Br(0xB9313A) });
+                        foreach (double x in new[] { 18.0, 25, 36 }) s.Children.Add(new Path { Data = G(FormattableString.Invariant($"M{x},23.500 L{x + 1.5},29")), Stroke = Br(0xFFFFFF, 210), StrokeThickness = 1.4 });
+                        extra.Children.Add(s); break;
+                    }
+                case "sun" when m is "normal" or "happy" or "giggle" or "surprised":
+                    {
+                        var frame = Br(theme is "snow" or "sakura" ? 0x15181Cu : 0xF4F7FAu);
+                        var lens = new LinearGradientBrush(Color.FromRgb(0x2B, 0x2F, 0x4A), Color.FromRgb(0xC2, 0x5B, 0x3F), 90); lens.Freeze();
+                        foreach (int side in new[] { -1, 1 })
+                        {
+                            Place(extra, new Rectangle { Width = 15.4, Height = 10.4, RadiusX = 4.4, RadiusY = 4.4, Stroke = frame, StrokeThickness = 1, Fill = lens }, cx + side * EyeGap - 7.7, EyeY - 5.2);
+                            Place(extra, new Line { X1 = 0, Y1 = 3, X2 = 2.6, Y2 = 0, Stroke = Br(0xFFFFFF, 150), StrokeThickness = 1.2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round }, cx + side * EyeGap - 4.6, EyeY - 2.8);
+                        }
+                        extra.Children.Add(new Line { X1 = cx - 2, X2 = cx + 2, Y1 = EyeY - 2.4, Y2 = EyeY - 2.4, Stroke = frame, StrokeThickness = 1.3 });
+                        break;
+                    }
+                case "party":
+                    {
+                        var hat = new Canvas { RenderTransform = new TransformGroup { Children = { new ScaleTransform(0.9, 0.9), new RotateTransform(-28) } } };
+                        hat.Children.Add(new Path { Data = G("M0,10 L5.5,-2 L11,10 Q5.5,12 0,10 Z"), Fill = Br(0x8A6BFF) });
+                        hat.Children.Add(new Path { Data = G("M1.6,6.6 L8.6,4.8 L9.700,7.200 L0.600,9.200 Z"), Fill = Br(0xFFD36E) });
+                        Place(hat, new Ellipse { Width = 4.2, Height = 4.2, Fill = Br(0xFF6B8B) }, 3.4, -4.2);
+                        Place(extra, hat, 1.8, 9.6); break;
+                    }
             }
         }
 
@@ -234,6 +297,7 @@ namespace FloatingDock
                         var b = CapsuleStyle.Star(1.1); Canvas.SetLeft(b, 13); Canvas.SetTop(b, Height - 6); extra.Children.Add(b);
                         break;
                     }
+                case "newyear" when wear is "party" or "rain": break; // sapkanin yeri dolu
                 case "newyear":
                     {
                         // sol ustte yan yatmis Noel Baba sapkasi
@@ -309,7 +373,8 @@ namespace FloatingDock
             "surprised" => new Ellipse { Width = 4.2, Height = 5.2, Stroke = ink, StrokeThickness = 1.6, Margin = new Thickness(-2.1, -2.6, 0, 0) },
             "yawn" => new Ellipse { Width = 5.4, Height = 6.6, Fill = new SolidColorBrush(Dark), Stroke = ink, StrokeThickness = 1.6, Margin = new Thickness(-2.7, -3.3, 0, 0) },
             "hot" or "dizzy" => Stroke("M-6,0.8 Q-4.5,-1 -3,0.8 T0,0.8 T3,0.8 T6,0.8", 1.5),
-            "sleepy" or "asleep" => Stroke("M-2.4,0.8 L2.4,0.8", 1.6),
+            "sleepy" or "asleep" or "low" => Stroke("M-2.4,0.8 L2.4,0.8", 1.6),
+            "sad" => Stroke("M-4,1.8 Q0,-1.6 4,1.8", 1.8),
             "angry" => Stroke("M-5,2.4 Q0,-1.6 5,2.4", 1.8),
             _ => Stroke("M-5,-1 Q0,3.6 5,-1", 1.8)
         };
@@ -346,6 +411,10 @@ namespace FloatingDock
         }
 
         /// <summary>Ayarlarda ornek: kapsulun zemini uzerinde.</summary>
+        public static FrameworkElement SampleWear(string wear)
+        {
+            Life.Force = wear; try { return Sample("face"); } finally { Life.Force = null; }
+        }
         public static FrameworkElement Sample(string kind, string mood = "normal")
         {
             var (w, h, _) = Size(kind);

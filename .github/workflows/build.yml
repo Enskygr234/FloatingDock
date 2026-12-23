@@ -167,7 +167,7 @@ jobs:
           $tf = Join-Path $shots "telefon.txt"
           (New-Object -ComObject Shell.Application).MinimizeAll()
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
-          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"; $env:FD_INPUT_TEST = "1"
+          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"; $env:FD_INPUT_TEST = "1"; $env:FD_FIND_TEST = "$env:TEMP\fd_adres.txt"
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
           Remove-Item Env:FD_REPLY_TEST, Env:FD_INPUT_TEST
           $tp = Start-Process python -ArgumentList "tools/sahte_telefon.py", "`"$set`"", "`"$tf`"" -PassThru -NoNewWindow
@@ -178,7 +178,11 @@ jobs:
           Start-Sleep -Milliseconds 2700; Shot "telefon-cevap-yazildi"
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_cal.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Milliseconds 2200; Shot "telefon-caliyor"
-          for ($i = 0; $i -lt 160 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          for ($i = 0; $i -lt 400 -and -not (Test-Path "$($tf)_arama.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 900; Shot "telefon-arama"
+          for ($i = 0; $i -lt 80 -and -not (Test-Path "$($tf)_pil.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 1200; Shot "telefon-pil"
+          for ($i = 0; $i -lt 400 -and -not (Test-Path "$($tf)_bagli.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-dock"
           for ($i = 0; $i -lt 120 -and -not (Test-Path "$($tf)_aktarim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Seconds 1; Shot "telefon-aktarim"
@@ -431,6 +435,39 @@ jobs:
           "TEST yoran uygulama: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
           $yk | Stop-Process -Force -ErrorAction SilentlyContinue; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           } catch { "TEST karsilama/pomodoro HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
+          # 5k) v2.2: kiyafetler, internet, pil, dogum gunu, indirme, klavye dili, renk secici
+          try {
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class W5 { [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadKeyboardLayout(string id, uint f); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+          foreach ($o in @("rain", "classic"), @("cold", "snow"), @("sun", "sunset"), @("low", "ocean"), @("sun", "classic"), @("cold", "newyear"), @("rain", "sakura")) {
+            $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopStyle = $o[1]; FaceTheme = $true; IslandX = 0.5; TopShrink = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = ($o[0] -eq "low") }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            $n = Start-Process notepad -WindowStyle Maximized -PassThru; $env:FD_LIFE_TEST = $o[0]; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
+            Start-Sleep -Seconds 9; Kirp2 "kiyafet-$($o[0])-$($o[1])" 200 50
+            "TEST kiyafet $($o[0]) $($o[1]): $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopStyle = "classic"; IslandX = 0.5; TopShrink = $true; TopRest = "face"; FaceMoods = $true; FaceName = "Duman" }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          $n = Start-Process notepad -WindowStyle Maximized -PassThru; $env:FD_LIFE_TEST = "net,party"; $sw = [Diagnostics.Stopwatch]::StartNew(); $p = Start-Process $exe -PassThru; Remove-Item Env:FD_LIFE_TEST
+          for ($i = 1; $i -le 32; $i++) { while ($sw.Elapsed.TotalSeconds -lt 5 + $i) { Start-Sleep -Milliseconds 50 }; Kirp2 "internet-$('{0:00}' -f $i)" 380 74 }
+          "TEST internet ve dogum gunu: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' }) kutlandi=$((Get-Content $set -Raw | ConvertFrom-Json).BirthdayDone)" | Tee-Object -FilePath $yeni -Append
+          # indirme: tarayici gibi gecici addan asil ada
+          $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+          [IO.File]::WriteAllBytes("$dl\odev.crdownload", (New-Object byte[] 5242880)); Rename-Item "$dl\odev.crdownload" "Matematik odevi son hali.pdf"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-indirme" 520 70
+          Start-Sleep -Seconds 7; "x" | Set-Content "$dl\not.txt"; Start-Sleep -Milliseconds 1200; Kirp2 "haber-indirme-yok" 520 70
+          # klavye dili
+          $hkl = [W5]::LoadKeyboardLayout("0000041F", 1); [void][W5]::PostMessage([W5]::GetForegroundWindow(), 0x50, [IntPtr]::Zero, $hkl); Start-Sleep -Milliseconds 1000; Kirp2 "haber-klavye" 520 70
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          # renk secici: tiklanan noktanin kodu panoya gitmeli
+          $orj | Set-Content $set -Encoding utf8; $env:FD_COLOR_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_COLOR_TEST
+          $cx = 300; $cy = 330; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $cx, $cy
+          Start-Sleep -Seconds 4; $b1 = New-Object System.Drawing.Bitmap 1, 1; $g1 = [System.Drawing.Graphics]::FromImage($b1); $g1.CopyFromScreen($cx, $cy, 0, 0, $b1.Size); $c1 = $b1.GetPixel(0, 0); $bek = "#{0:X2}{1:X2}{2:X2}" -f $c1.R, $c1.G, $c1.B
+          Start-Sleep -Seconds 9; Shot "renk-secici"
+          [W5]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W5]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1300; Kirp2 "renk-kopyalandi" 520 70
+          $pano = [System.Windows.Forms.Clipboard]::GetText(); "TEST renk secici: $(if ($pano -eq $bek) { 'TAMAM' } else { 'HATA' }) panoda $pano, ekranda $bek" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          } catch { "TEST kiyafet/haber HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900

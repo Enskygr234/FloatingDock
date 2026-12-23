@@ -185,11 +185,13 @@ fun LinkScreen() {
     val m = media; val info = pc
     val mood = when { !on -> "asleep"; info?.pomo?.on == true && !info.pomo.rest -> "focus"; info?.hot == true -> "hot"; m?.playing == true || info?.pomo?.rest == true -> "happy"; else -> "normal" }
     Page {
-        Face(mood, info?.style ?: Prefs.lastStyle, info?.eyes ?: "robot", Modifier.fillMaxWidth().height(142.dp).padding(vertical = 8.dp))
+        Face(mood, info?.style ?: Prefs.lastStyle, info?.eyes ?: Prefs.lastEyes, Modifier.fillMaxWidth().height(142.dp).padding(vertical = 8.dp), info?.wear ?: "")
+        if (Prefs.faceName.isNotEmpty()) Txt(Prefs.faceName, 13, p.text2, modifier = Modifier.fillMaxWidth().wrapContentWidth())
         Txt(when {
             !on -> L.t("Uyuyor. Bilgisayarı arıyorum", "Asleep. Looking for your PC")
             mood == "focus" -> L.t("Odaktayız, dikkatini dağıtma", "Focusing. Stay with it")
             mood == "hot" -> if (info!!.heavy.isNotEmpty()) info.heavy + L.t(" bilgisayarı yoruyor", " is working your PC hard") else L.t("Bilgisayar ısındı", "Your PC is running hot")
+            info?.wear == "party" -> L.t("İyi ki doğdun!", "Happy birthday!")
             info?.pomo?.rest == true -> L.t("Mola zamanı, kalk biraz", "Break time, stretch a bit")
             m?.playing == true && m.title.isNotEmpty() -> "♪ " + m.title
             else -> L.t("Her şey yolunda", "All good")
@@ -212,8 +214,43 @@ fun LinkScreen() {
         }
         if (on) {
             LGroup(L.t("Müzik ve ses", "Music and volume")); MediaCard(m)
+            if (Link.can("find")) FindMusic()
+            if (Link.can("apps")) AppsRow()
             if (info != null) { LGroup("Pomodoro"); PomoCard(info.pomo) }
             LGroup(L.t("Bilgisayar", "Computer")); PowerRow(m)
+        }
+    }
+}
+
+/** Sarkiyi yaz, bilgisayarda acilsin. */
+@Composable private fun FindMusic() {
+    val p = LocalPalette.current; val ctx = LocalContext.current
+    var q by rememberSaveable { mutableStateOf("") }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val go = { where: String -> if (q.isBlank()) toast(ctx, L.t("Önce şarkının adını yaz", "Type a song first")) else { Link.cmdS("find", where + "|" + q.trim()); toast(ctx, L.t("Bilgisayarda açılıyor", "Opening on your PC")); q = ""; focus.clearFocus() } }
+    Spacer(Modifier.height(10.dp))
+    LCard { Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        val hint = L.t("Bilgisayarda çalınacak şarkı", "Song to play on your PC")
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.ink(0.08f)).padding(horizontal = 14.dp, vertical = 13.dp)) {
+            if (q.isEmpty()) Txt(L.t("Şarkı ya da sanatçı yaz", "Song or artist"), 15, p.text3)
+            BasicTextField(q, { q = it.take(120) }, Modifier.fillMaxWidth().semantics { contentDescription = hint }, singleLine = true, textStyle = TextStyle(p.text, 15.sp), cursorBrush = SolidColor(p.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { go("ytmusic") }))
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((n, k) in listOf("YT Music" to "ytmusic", "Spotify" to "spotify", "YouTube" to "youtube")) Btn(n, false) { go(k) } }
+    } }
+}
+
+/** Dock'taki uygulamalar: dokununca bilgisayarda acilir. */
+@Composable private fun AppsRow() {
+    val p = LocalPalette.current; val ctx = LocalContext.current
+    val apps by Link.apps
+    LaunchedEffect(Unit) { if (apps.isEmpty()) Link.send(org.json.JSONObject().put("t", "apps_ask")) }
+    if (apps.isEmpty()) return
+    LGroup(L.t("Bilgisayarda aç", "Open on your PC"))
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (a in apps) Column(Modifier.width(76.dp).glass(p, RoundedCornerShape(18.dp), p.ink(0.06f)).pressable { Link.cmdS("open", a.key); toast(ctx, a.name + L.t(" açılıyor", " is opening")) }.padding(vertical = 11.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (a.icon != null) androidx.compose.foundation.Image(a.icon, null, Modifier.size(36.dp)) else Box(Modifier.size(36.dp).clip(CircleShape).background(p.accent), Alignment.Center) { Txt(a.name.take(1).uppercase(), 17, p.onAccent, FontWeight.Bold) }
+            Spacer(Modifier.height(6.dp)); Txt(a.name, 11, p.text)
         }
     }
 }
@@ -483,6 +520,12 @@ private fun openFile(a: Activity, uri: String) = try {
         }
         LGroup(L.t("Bu ekran", "This screen"))
         LCard { LToggle(L.t("Bilgisayarın stilini giy", "Match the PC's style"), L.t("Renkler ve süsler kapsülle aynı olur", "Same colours and decorations as the capsule"), Prefs.skin != "off") { Prefs.skin = if (it) "pc" else "off" } }
+        LGroup(L.t("Ana ekran widget'ı", "Home screen widget"))
+        val st by Link.state; val md by Link.media
+        key(st, md, Prefs.lastStyle, Prefs.lastEyes) {
+            androidx.compose.ui.viewinterop.AndroidView({ android.widget.FrameLayout(it).apply { addView(PcWidget.views(it).apply(it, this)) } }, Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(24.dp)))
+        }
+        Btn(L.t("Ana ekrana ekle", "Add to home screen"), true, Modifier.fillMaxWidth().padding(top = 8.dp)) { if (!PcWidget.pin(ctx)) toast(ctx, L.t("Ana ekranda boş yere basılı tut, Widget'lardan FloatingDock'u seç", "Long-press your home screen and pick FloatingDock under Widgets")) }
         LGroup(L.t("Bağlantı", "Connection"))
         LCard {
             LToggle(L.t("Bildirimleri bilgisayara gönder", "Send notifications to the PC"), if (NotifListener.hasAccess(ctx)) L.t("Bilgisayarın üst kapsülünde görünür", "They show in the top capsule on your PC") else L.t("Önce bildirim erişimi ver", "Allow notification access first"), notifs) {
@@ -493,6 +536,7 @@ private fun openFile(a: Activity, uri: String) = try {
                 LAction(L.t("Hangi uygulamalar?", "Which apps?"), seen.count { !NotifApps.muted(ctx, it.first) }.let { L.t("$it uygulamanın bildirimi gidiyor", "$it apps are forwarded") }, if (apps) "⌃" else "⌄") { apps = !apps }
                 if (apps) for ((pkg, name) in seen) LToggle(name, null, !NotifApps.muted(ctx, pkg)) { NotifApps.mute(ctx, pkg, !it) }
             }
+            LToggle(L.t("Arama gelince müziği durdur", "Pause music on calls"), if (NotifListener.hasAccess(ctx)) L.t("Telefon çalınca bilgisayardaki müzik durur, bitince devam eder", "Music on the PC pauses during calls and resumes after") else L.t("Bunun için bildirim erişimi lazım", "Needs notification access"), Prefs.callPause) { Prefs.callPause = it }
             LToggle(L.t("Pano eşitleme", "Clipboard sync"), L.t("Bilgisayarda kopyaladığın yazı telefona gelir", "Text copied on the PC comes to your phone"), clip) { clip = it; Link.setClip(ctx, it) }
             LAction(L.t("Pil kısıtlamasını kaldır", "Remove battery restriction"), L.t("Bağlantı arka planda kopmasın", "Keeps the link alive in the background")) { Apps.open(ctx, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))) }
         }

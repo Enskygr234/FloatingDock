@@ -70,12 +70,23 @@ m = L.wait("media"); say(m is not None and m.get("title") == "Buzul Yolu", "bilg
 L.send({"t": "status", "bat": 76, "chg": True, "net": "wifi", "sig": 3}); time.sleep(1.5)
 
 # 4) bildirim (ust kapsulde gorunmeli; ekran goruntusu CI'da alinir)
-L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Ayşe", "text": "Akşam görüşelim mi?", "icon": ""})
+import zlib, struct
+def png():
+    # yesil daire icinde beyaz nokta: simge geliyor mu diye (gercek telefonda uygulamanin kendi simgesi gider)
+    rows = b""
+    for y in range(64):
+        rows += b"\0"
+        for x in range(64):
+            d = (x - 31.5) ** 2 + (y - 31.5) ** 2; rows += bytes((255, 255, 255, 255) if d < 130 else (37, 211, 102, 255) if d < 1000 else (0, 0, 0, 0))
+    k = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return base64.b64encode(b"\x89PNG\r\n\x1a\n" + k(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 6, 0, 0, 0)) + k(b"IDAT", zlib.compress(rows)) + k(b"IEND", b"")).decode()
+SIMGE = png()
+L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Ayşe", "text": "Akşam görüşelim mi?", "icon": SIMGE})
 time.sleep(1.2); open(os.path.join(sys.argv[2] + "_bildirim.flag"), "w").write("1")
 time.sleep(2.5)
 
 # 4b) v2.2: kapsulde "Cevapla", bilgisayardan cevap, telefonumu bul (FD_REPLY_TEST kutuyu acip yazar, gonderir, sonra caldirir)
-L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Mert", "text": "Maç kaçta başlıyor, geliyor musun?", "icon": "", "key": "0|com.whatsapp|7", "reply": True})
+L.send({"t": "notif", "pkg": "com.whatsapp", "app": "WhatsApp", "title": "Mert", "text": "Maç kaçta başlıyor, geliyor musun?", "icon": SIMGE, "key": "0|com.whatsapp|7", "reply": True})
 open(sys.argv[2] + "_cevap.flag", "w").write("1")
 m = L.wait("reply", 12)
 say(m is not None and m.get("key") == "0|com.whatsapp|7" and m.get("text") == "Tamam, 8'de oradayım", "bilgisayardan yazılan cevap telefona gitti: %r" % (m or {}).get("text"))
@@ -126,6 +137,23 @@ L.send({"t": "cmd", "c": "style", "s": "ocean"}); say(pc(lambda x: x["style"] ==
 L.send({"t": "cmd", "c": "style", "s": "yok"}); L.send({"t": "cmd", "c": "style", "s": eski}); say(pc(lambda x: x["style"] == eski) is not None, "stil geri alındı, bilinmeyen stil yok sayıldı")
 L.send({"t": "cmd", "c": "pomo"}); say(pc(lambda x: x["pomo"]["on"] and x["pomo"]["left"] > 0) is not None, "pomodoro telefondan başladı")
 L.send({"t": "cmd", "c": "pomo_stop"}); say(pc(lambda x: not x["pomo"]["on"]) is not None, "pomodoro telefondan bitti")
+# 8c) sarki acma, dock uygulamalari, arama gelince muzik dursun, pil uyarisi
+FT = os.environ.get("FD_FIND_TEST", "")
+L.send({"t": "cmd", "c": "find", "s": "ytmusic|Buzul Yolu & x"}); time.sleep(1.5)
+say(FT and os.path.exists(FT) and open(FT).read() == "https://music.youtube.com/search?q=Buzul%20Yolu%20%26%20x", "telefondan yazılan şarkı doğru adrese gitti")
+if FT and os.path.exists(FT): os.remove(FT)
+L.send({"t": "cmd", "c": "find", "s": "file|C:/Windows"}); time.sleep(1); say(not os.path.exists(FT), "bilinmeyen yer açılmadı")
+L.send({"t": "apps_ask"}); m = L.wait("apps", 10); al = (m or {}).get("apps") or []
+say(len(al) > 0 and all(a["n"] and a["i"] for a in al), "dock'taki uygulamalar simgeleriyle geldi: %s" % [a["n"] for a in al])
+def media(f, t=8):
+    end = time.time() + t
+    while time.time() < end:
+        x = L.wait("media", max(.3, end - time.time()))
+        if x is None: return None
+        if f(x): return x
+L.send({"t": "call", "on": True, "name": "Ayşe"}); say(media(lambda x: x["playing"] is False) is not None, "arama gelince müzik durdu"); open(sys.argv[2] + "_arama.flag", "w").write("1"); time.sleep(3)
+L.send({"t": "call", "on": False}); say(media(lambda x: x["playing"] is True) is not None, "görüşme bitince müzik devam etti"); time.sleep(3)
+L.send({"t": "status", "bat": 19, "chg": False, "net": "wifi", "sig": 3}); open(sys.argv[2] + "_pil.flag", "w").write("1"); time.sleep(3)
 import ctypes, ctypes.wintypes as wt
 U = ctypes.windll.user32
 def pos(): p0 = wt.POINT(); U.GetCursorPos(ctypes.byref(p0)); return p0.x, p0.y

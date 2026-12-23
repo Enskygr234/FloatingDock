@@ -882,6 +882,8 @@ namespace FloatingDock
             pinned.Clear(); pinned.AddRange(sorted);
         }
 
+        public List<(string key, string name, string launch, string icon)> PinnedApps() => pinned.Select(p => (p.Key, p.Name, p.LaunchPath, p.IconPath)).ToList();
+
         public void ReloadPinned()
         {
             pinned.Clear();

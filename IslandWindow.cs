@@ -220,7 +220,9 @@ namespace FloatingDock
             var pomo = new MenuItem();
             pomo.Click += (s, e) => { if (Pomodoro.On) IslandTimer.Stop(); else Pomodoro.Start(); };
             menu.Opened += (s, e) => pomo.Header = Pomodoro.On ? "Pomodoro'yu bitir" : "Pomodoro başlat (" + Settings.Current.PomoWork + " dk)";
-            menu.Items.Insert(0, pomo); menu.Items.Insert(1, new Separator());
+            var colorItem = new MenuItem { Header = "Renk seçici" };
+            colorItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(ColorPicker.Start), DispatcherPriority.ApplicationIdle); // menu kapansin, goruntuye girmesin
+            menu.Items.Insert(0, pomo); menu.Items.Insert(1, colorItem); menu.Items.Insert(2, new Separator());
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { if (!hovering) hoverAt = DateTime.Now; if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
@@ -258,7 +260,7 @@ namespace FloatingDock
             BuildExtras(host);
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
-            pill.Child = new Grid { Children = { pillCache, petals, host, privDot } };
+            pill.Child = new Grid { Children = { pillCache, petals, host, privDot, badge } };
             return new Grid { Children = { pill } };
         }
 
@@ -328,7 +330,7 @@ namespace FloatingDock
 
         sealed class Meter { public TextBlock Value; public Border Fill; public FrameworkElement Root; }
         Meter mTemp, mCpu, mRam, mGpu;
-        TextBlock sourceText, heavyText;
+        TextBlock sourceText, heavyText, phoneText;
 
         static bool IsHot => Sensors.CpuTemp >= Settings.Current.TopHot;
         static string Deg(double? v) => v == null ? "—" : Math.Round(v.Value) + "°";
@@ -440,6 +442,7 @@ namespace FloatingDock
             mTemp = Add("CPU sıcaklığı"); mCpu = Add("CPU kullanımı"); mRam = Add("Bellek"); mGpu = Add("GPU sıcaklığı");
             heavyText = Text(12, Brushes.White); heavyText.Margin = new Thickness(0, 0, 0, 7); heavyText.MaxWidth = 258; heavyText.HorizontalAlignment = HorizontalAlignment.Left;
             heavyText.Text = "En çok yoran: ölçülüyor…"; box.Children.Add(heavyText);
+            phoneText = Text(12, Brushes.White); phoneText.Margin = new Thickness(0, 0, 0, 7); phoneText.HorizontalAlignment = HorizontalAlignment.Left; box.Children.Add(phoneText);
             var foot = new Grid();
             sourceText = Text(11, Dim); sourceText.MaxWidth = 180; sourceText.HorizontalAlignment = HorizontalAlignment.Left;
             foot.Children.Add(sourceText);
@@ -708,6 +711,7 @@ namespace FloatingDock
         {
             batTitle.Text = charging ? "Şarj oluyor" : "Pil azaldı";
             batPct.Text = "%" + pct;
+            if (charging) eyes?.Cheer((int)(seconds * 1000) + 4000);
             var color = charging ? Color.FromRgb(0x5E, 0xD6, 0x8C) : pct <= 10 ? Color.FromRgb(0xFF, 0x6B, 0x6B) : Color.FromRgb(0xFF, 0xC8, 0x57);
             batFill.Background = new SolidColorBrush(color);
             batPct.Foreground = new SolidColorBrush(charging ? Colors.White : color);
@@ -886,7 +890,9 @@ namespace FloatingDock
                 // LayoutTransform olcuye dahil: once olceksiz genislik; pencereye sigmayan uzun kapsul biraz kuculur
                 double raw = statusRow.DesiredSize.Width / statusScale + 34, k = Math.Min(Math.Clamp(Settings.Current.TopScale / 100.0, 0.7, 1.6), (WinW - 24) / raw);
                 if (Math.Abs(k - statusScale) > 0.005) { statusScale = k; statusRow.LayoutTransform = new ScaleTransform(k, k); }
-                w = Math.Ceiling(raw * k); h = Math.Round(CapsuleStyle.Height(CapsuleStyle.Now) * k); r = Math.Min(h / 2, CapsuleStyle.Radius(CapsuleStyle.Now) * k);
+                w = Math.Ceiling(raw * k) + (badgeOn ? 24 : 0); h = Math.Round(CapsuleStyle.Height(CapsuleStyle.Now) * k); r = Math.Min(h / 2, CapsuleStyle.Radius(CapsuleStyle.Now) * k);
+                if (statusRow.RenderTransform is not TranslateTransform bt) statusRow.RenderTransform = bt = new TranslateTransform();
+                bt.X = badgeOn ? -10 : 0;
                 if (same)
                 {
                     // yalniz sayilar degisti: genisligi yumusakca uydur, icerigi yakip sondurme
@@ -898,7 +904,9 @@ namespace FloatingDock
             }
             else if (s == "statusx")
             {
-                HeavyApp.Kick();
+                HeavyApp.Kick(); SetBadge(null);
+                phoneText.Visibility = PhoneSync.Connected && PhoneSync.Battery >= 0 ? Visibility.Visible : Visibility.Collapsed;
+                phoneText.Text = "Telefon: %" + PhoneSync.Battery + (PhoneSync.Charging ? ", şarj oluyor" : "");
                 statusXView.Visibility = Visibility.Visible;
                 statusXView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 w = 290; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
@@ -906,7 +914,7 @@ namespace FloatingDock
             else if (s == "line")
             {
                 var kind = Eyes.Now;
-                if (kind + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor != eyesKind) { eyesKind = kind + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor; restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
+                if (FaceKey(kind) != eyesKind) { eyesKind = FaceKey(kind); restView.Children.Clear(); eyes = kind == "line" ? null : new Eyes(kind); if (eyes != null) { eyes.Margin = new Thickness(-1, -1, -1, -1); restView.Children.Add(eyes); } }
                 (w, h, _) = Eyes.Size(kind); r = h / 2;
             }
             else if (s == "compact") { w = 330; h = 40; r = 20; }
@@ -950,6 +958,7 @@ namespace FloatingDock
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == (s is "nyf" or "nyp" ? "ny" : s));
             privDot.Opacity = s is "status" or "line" ? 1 : 0;
+            PlaceBadge(s);
             Moving();
         }
 
@@ -1258,6 +1267,7 @@ namespace FloatingDock
         {
             if (queue.Count == 0) return;
             note = queue.Dequeue();
+            if (Settings.Current.MessageBadge && IsMessage(note)) SetBadge(note.AppId?.StartsWith("fdphone:") == true ? note.Image : icon("shell:AppsFolder\\" + note.AppId));
             nTitle.Text = note.Title;
             nBody.Text = note.Body;
             nBody.Visibility = string.IsNullOrEmpty(note.Body) ? Visibility.Collapsed : Visibility.Visible;

@@ -3,4 +3,9 @@
     <string name="link_label">Computer</string>
     <string name="send_to_pc">Send to computer</string>
     <string name="clip_tile">Send clipboard to PC</string>
+    <string name="w_prev">Previous</string>
+    <string name="w_play">Play or pause</string>
+    <string name="w_next">Next</string>
+    <string name="w_lock">Lock the PC</string>
+    <string name="w_desc">Your PC: music and lock</string>
 </resources>

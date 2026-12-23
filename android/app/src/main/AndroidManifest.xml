@@ -136,6 +136,11 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <!-- ana ekran widget'i: disaridan komut alamaz -->
+        <receiver android:name=".PcWidget" android:exported="false" android:label="@string/link_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/pc_widget" />
+        </receiver>
         <receiver android:name=".FindStop" android:exported="false" />
     </application>
 </manifest>

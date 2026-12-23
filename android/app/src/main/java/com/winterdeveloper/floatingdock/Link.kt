@@ -40,6 +40,7 @@ object Link {
     val transfer = mutableStateOf<Triple<String, Boolean, Float>?>(null)
     val lastError = mutableStateOf<String?>(null)
     val pc = mutableStateOf<PcInfo?>(null)
+    val apps = mutableStateOf<List<PcApp>>(emptyList())
     /** Bilgisayarin bildirdigi yetenekler (2.1'de bos). */
     val features = mutableStateOf<Set<String>>(emptySet())
     fun can(f: String) = features.value.contains(f)
@@ -82,7 +83,7 @@ object Link {
     fun unpair(c: Context) {
         sp(c).edit().clear().apply()
         LinkService.stop(c)
-        state.value = "off"; pcName.value = ""; media.value = null; pc.value = null; features.value = emptySet()
+        state.value = "off"; pcName.value = ""; media.value = null; pc.value = null; apps.value = emptyList(); features.value = emptySet()
     }
 
     // ---------------- baglanti (LinkService kullanir) ----------------

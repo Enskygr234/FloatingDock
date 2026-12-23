@@ -404,13 +404,14 @@ namespace FloatingDock
             switch (S("t"))
             {
                 case "status":
+                    PhoneRemote.BatteryNote(Battery, m["bat"]?.GetValue<int>() ?? -1, m["chg"]?.GetValue<bool>() ?? false);
                     Battery = m["bat"]?.GetValue<int>() ?? -1; Charging = m["chg"]?.GetValue<bool>() ?? false;
                     Network = S("net"); Signal = m["sig"]?.GetValue<int>() ?? -1;
                     Fire(); break;
                 case "notif":
                     System.Windows.Media.ImageSource img = null;
                     try { if (S("icon").Length > 0) img = IslandWindow.Decode(Convert.FromBase64String(S("icon")), 64); } catch { }
-                    var info = new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : "Telefon"), Title = S("title"), Body = S("text"), Image = img };
+                    var info = new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : "Telefon"), Title = S("title"), Body = S("text"), Image = img, Glyph = img == null ? "\uE8BD" : null };
                     var key = S("key");
                     if (key.Length > 0 && m["reply"]?.GetValue<bool>() == true)
                     {
@@ -455,7 +456,7 @@ namespace FloatingDock
         {
             switch (c)
             {
-                case "play": Hub.Media.PlayPause(); break;
+                case "play": Hub.PlayPause(); break;
                 case "next": Hub.Media.Next(); break;
                 case "prev": Hub.Media.Prev(); break;
                 case "vol": try { Audio.Volume = (float)Math.Clamp(v, 0, 1); if (Audio.Muted) Audio.Muted = false; } catch { } break;
@@ -483,7 +484,8 @@ namespace FloatingDock
             var o = new JsonObject
             {
                 ["t"] = "media", ["title"] = m?.Title ?? "", ["artist"] = m?.Artist ?? "", ["playing"] = m?.Playing ?? false,
-                ["source"] = m != null ? IslandWindow.FriendlySource(m.SourceId) : "", ["vol"] = Math.Round(vol, 2), ["muted"] = mute, ["lockpin"] = SecurityLock.HasPin
+                ["source"] = m != null ? IslandWindow.FriendlySource(m.SourceId) : "", ["vol"] = Math.Round(vol, 2), ["muted"] = mute, ["lockpin"] = SecurityLock.HasPin,
+                ["style"] = CapsuleStyle.Now, ["eyes"] = Eyes.Style, ["face"] = Settings.Current.FaceName
             };
             var sig = o.ToJsonString();
             if (sig == lastMedia && !force) return;

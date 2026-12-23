@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -104,8 +105,7 @@ private fun DrawScope.star(o: Offset, r: Float, col: Color) {
 
 /** Bilgisayardaki kapsulun surati. Dokununca guler, ust uste dokununca kizar. */
 @Composable
-fun Face(mood: String, style: String, eyeStyle: String, modifier: Modifier) {
-    val skin = Skins[style] ?: Plain
+fun Face(mood: String, style: String, eyeStyle: String, modifier: Modifier, wear: String = "") {
     var poke by remember { mutableStateOf<String?>(null) }
     var pokes by remember { mutableIntStateOf(0) }
     val pop = remember { Animatable(1f) }
@@ -121,14 +121,49 @@ fun Face(mood: String, style: String, eyeStyle: String, modifier: Modifier) {
             if (poke != "angry") { pokes++; poke = if (pokes >= 5) "angry" else "happy" }
         }
     }) {
+        pill(m, style, eyeStyle, wear, if (m in listOf("happy", "asleep")) 1f else blink.value, pop.value)
+    }
+}
+
+/** Surati bulundugu alana ortalar (ekran ve widget ayni cizimi kullanir). */
+fun DrawScope.pill(m: String, style: String, eyeStyle: String, wear: String, lid: Float, pop: Float) {
+        val skin = Skins[style] ?: Plain
         val k = minOf(size.width / 66f, size.height / 32f)
-        withTransform({ translate((size.width - 62 * k) / 2, (size.height - 28 * k) / 2); scale(k, k, Offset.Zero); scale(pop.value, pop.value, Offset(31f, 14f)) }) {
+        withTransform({ translate((size.width - 62 * k) / 2, (size.height - 28 * k) / 2); scale(k, k, Offset.Zero); scale(pop, pop, Offset(31f, 14f)) }) {
             val r = CornerRadius(14f)
             drawRoundRect(Color.Black.copy(alpha = 0.18f), Offset(0f, 1.6f), Size(62f, 28f), r)
             drawRoundRect(if (style in listOf("aurora", "sunset", "night")) Brush.horizontalGradient(skin.pill, 0f, 62f) else Brush.verticalGradient(skin.pill, 0f, 28f), Offset.Zero, Size(62f, 28f), r)
             drawRoundRect(skin.line.copy(alpha = 0.7f), Offset(0.4f, 0.4f), Size(61.2f, 27.2f), r, style = Stroke(0.8f))
-            face(m, skin, style, if (eyeStyle == "robot" && style == "terminal") "pixel" else eyeStyle, if (m in listOf("happy", "asleep")) 1f else blink.value)
+            face(m, skin, if (style == "newyear" && wear in listOf("rain", "party")) "" else style, if (eyeStyle == "robot" && style == "terminal") "pixel" else eyeStyle, lid)
+            wear(m, wear, skin)
         }
+}
+
+/** Havaya ve gune gore kiyafet: semsiye, atki, gunes gozlugu, dogum gunu sapkasi. */
+private fun DrawScope.wear(m: String, w: String, skin: Skin) {
+    when (w) {
+        "rain" -> translate(3.6f, 4.6f) { rotate(-14f, Offset.Zero) {
+            drawPath(Path().apply { moveTo(6f, 5f); lineTo(6f, 10.6f); quadraticTo(6f, 12.4f, 7.5f, 12.4f); quadraticTo(8.8f, 12.4f, 8.8f, 11f) }, if (skin.dark) c(0xE8EDF2) else c(0x5A4A52), style = Stroke(1.1f, cap = StrokeCap.Round))
+            drawPath(Path().apply { moveTo(0f, 6f); cubicTo(0f, -2f, 12f, -2f, 12f, 6f); quadraticTo(10f, 4.5f, 8f, 6f); quadraticTo(6f, 4.5f, 4f, 6f); quadraticTo(2f, 4.5f, 0f, 6f); close() }, c(0xFF6B6B))
+        } }
+        "cold" -> clipPath(Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0.6f, 0.6f, 61.4f, 27.4f, CornerRadius(13.4f))) }) {
+            drawPath(Path().apply { moveTo(9f, 24f); quadraticTo(31f, 27.8f, 53f, 24f); lineTo(53f, 29f); lineTo(9f, 29f); close() }, c(0xE5484D))
+            drawPath(Path().apply { moveTo(41f, 24.6f); lineTo(46.4f, 23.8f); lineTo(48.4f, 29f); lineTo(42f, 29f); close() }, c(0xB9313A))
+            for (x in listOf(18f, 25f, 36f)) drawLine(Color.White.copy(alpha = .82f), Offset(x, 23.5f), Offset(x + 1.5f, 29f), 1.4f)
+        }
+        "sun" -> if (m == "normal" || m == "happy") {
+            val f = if (skin.dark) c(0xF4F7FA) else c(0x15181C)
+            for (d in listOf(-1, 1)) {
+                val x = 31f + d * 9.5f - 7.7f
+                drawRoundRect(Brush.verticalGradient(listOf(c(0x2B2F4A), c(0xC25B3F)), 5.3f, 15.7f), Offset(x, 5.3f), Size(15.4f, 10.4f), CornerRadius(4.4f)); drawRoundRect(f, Offset(x, 5.3f), Size(15.4f, 10.4f), CornerRadius(4.4f), style = Stroke(1f))
+                drawLine(Color.White.copy(alpha = .6f), Offset(x + 3.1f, 10.7f), Offset(x + 5.7f, 7.7f), 1.2f, StrokeCap.Round)
+            }
+            drawLine(f, Offset(29f, 8.1f), Offset(33f, 8.1f), 1.3f)
+        }
+        "party" -> translate(1.8f, 9.6f) { rotate(-28f, Offset.Zero) { scale(.9f, Offset.Zero) {
+            drawPath(Path().apply { moveTo(0f, 10f); lineTo(5.5f, -2f); lineTo(11f, 10f); quadraticTo(5.5f, 12f, 0f, 10f); close() }, c(0x8A6BFF))
+            drawPath(Path().apply { moveTo(1.6f, 6.6f); lineTo(8.6f, 4.8f); lineTo(9.7f, 7.2f); lineTo(.6f, 9.2f); close() }, c(0xFFD36E)); drawCircle(c(0xFF6B8B), 2.1f, Offset(5.5f, -2.1f))
+        } } }
     }
 }
 

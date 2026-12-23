@@ -194,6 +194,8 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
+        // telefon ya da WhatsApp aramasi: calarken ve gorusurken bildirimi "arama" turundedir (ek izin gerekmez)
+        if (sbn.notification.category == Notification.CATEGORY_CALL && calls.add(sbn.key) && calls.size == 1) { caller = sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""; sendCall(true) }
         forwardToPc(sbn)
         if (!Prefs.islandNotifications) return
         val n = sbn.notification
@@ -212,6 +214,15 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
         val icon = try { packageManager.getApplicationIcon(sbn.packageName).toBitmap(96, 96).asImageBitmap() } catch (_: Exception) { null }
         IslandState.show(Note(appLabel(sbn.packageName), title, text.replace('\n', ' '), icon, n.contentIntent))
     }
+
+    private val calls = java.util.Collections.synchronizedSet(HashSet<String>())
+    private var caller = ""
+    private fun sendCall(on: Boolean) {
+        if (Prefs.callPause && Link.can("call")) Link.send(org.json.JSONObject().put("t", "call").put("on", on).put("name", if (on && Link.sendNotifs) caller.take(60) else ""))
+    }
+    /** Baglanti gorusme surerken kurulduysa bilgisayar da bilsin. */
+    fun resendCall() { if (calls.isNotEmpty()) Link.ui { sendCall(true) } }
+    override fun onNotificationRemoved(sbn: StatusBarNotification) { if (calls.remove(sbn.key) && calls.isEmpty()) sendCall(false) }
 
     /** Bilgisayara bagliysa bildirimi oraya da gonder (sessiz / suren / grup ozeti olanlar haric). */
     private fun forwardToPc(sbn: StatusBarNotification) {

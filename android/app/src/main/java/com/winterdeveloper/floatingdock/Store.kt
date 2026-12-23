@@ -30,6 +30,11 @@ object Prefs {
     var skin: String get() = str("skin", "pc"); set(v) = put("skin", v)
     /** Bilgisayardan son gelen stil: baglanmadan da ayni gorunsun. */
     var lastStyle: String get() = str("lastStyle", "classic"); set(v) { if (v != lastStyle) put("lastStyle", v) }
+    /** Bilgisayardaki suratin adi ve goz stili. */
+    var faceName: String get() = str("faceName", ""); set(v) { if (v != faceName) put("faceName", v) }
+    var lastEyes: String get() = str("lastEyes", "robot"); set(v) { if (v != lastEyes) put("lastEyes", v) }
+    /** Telefon calinca bilgisayara haber ver (muzik dursun). */
+    var callPause: Boolean get() = sp.getBoolean("callPause", true); set(v) = putB("callPause", v)
     var island: Boolean get() = sp.getBoolean("island", true); set(v) = putB("island", v)
     var islandNotifications: Boolean get() = sp.getBoolean("islandNotifs", true); set(v) = putB("islandNotifs", v)
 

@@ -126,7 +126,8 @@ namespace FloatingDock
         Action toastClick;
         DateTime toastUntil; TextBlock toastText, toastGlyph; Ellipse toastDot;
         Ellipse privDot;
-        bool camWas, micWas;
+        bool camWas, micWas; string privTip;
+        static void Open(string what) { try { Process.Start(new ProcessStartInfo(what) { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } }
 
         FrameworkElement BuildToast()
         {
@@ -159,7 +160,8 @@ namespace FloatingDock
             bool cam = Privacy.Camera != null, mic = Privacy.Mic != null;
             privDot.Visibility = cam || mic ? Visibility.Visible : Visibility.Collapsed;
             privDot.Fill = new SolidColorBrush(cam ? CamColor : MicColor);
-            pill.ToolTip = cam || mic ? (cam ? "Kamera: " + Privacy.Camera : "") + (cam && mic ? "\n" : "") + (mic ? "Mikrofon: " + Privacy.Mic : "") : null;
+            privTip = cam || mic ? (cam ? "Kamera: " + Privacy.Camera : "") + (cam && mic ? "\n" : "") + (mic ? "Mikrofon: " + Privacy.Mic : "") : null;
+            pill.ToolTip = privTip ?? (Settings.Current.FaceName.Length > 0 ? Settings.Current.FaceName : null);
             if (cam && !camWas) Toast("Kamera kullanılıyor · " + Privacy.Camera, CamColor, null, 3);
             else if (mic && !micWas) Toast("Mikrofon kullanılıyor · " + Privacy.Mic, MicColor, null, 3);
             camWas = cam; micWas = mic;
@@ -206,7 +208,7 @@ namespace FloatingDock
 
         void UpdateNy()
         {
-            var m = NyMode(); if (m == null) return;
+            var m = Party ? "party" : NyMode(); if (m == null) return;
             var n = NyNow; var left = new DateTime(n.Month == 12 ? n.Year + 1 : n.Year, 1, 1) - n;
             if (m == "count") { nySmall.Text = "Yeni yıla"; nyBig.FontSize = 15; nyBig.Text = left.ToString(@"mm\:ss"); nyBig.Foreground = Brushes.White; }
             else if (m == "final")
@@ -223,8 +225,8 @@ namespace FloatingDock
             }
             else
             {
-                nySmall.Text = "🎉"; nySmall.FontSize = 18; nySmall.Foreground = Brushes.White;
-                nyBig.FontSize = 18; nyBig.Text = "Mutlu yıllar " + n.Year + "!"; nyBig.Foreground = Brushes.White; nyBig.RenderTransform = null;
+                nySmall.Text = Party ? "🎂" : "🎉"; nySmall.FontSize = 18; nySmall.Foreground = Brushes.White;
+                nyBig.FontSize = 18; nyBig.Text = Party ? "İyi ki doğdun!" : "Mutlu yıllar " + n.Year + "!"; nyBig.Foreground = Brushes.White; nyBig.RenderTransform = null;
                 if (tickNo % 2 == 0) Fireworks();
             }
         }
@@ -254,12 +256,55 @@ namespace FloatingDock
             }
         }
 
+        static string FaceKey(string kind) => kind + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit;
+
+        // ================= okunmamis mesajin uygulamasi (WhatsApp gibi) kapsulun ucunda =================
+        Border badge = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        bool badgeOn; DateTime badgeAt;
+        static readonly string[] MessageApps = { "whatsapp", "telegram", "discord", "messenger", "signal", "instagram", "slack", "skype", "teams" };
+        static bool IsMessage(NotificationInfo n) => n.Hint != null || !string.IsNullOrEmpty(n.AppId) && Array.Exists(MessageApps, a => n.AppId.Contains(a, StringComparison.OrdinalIgnoreCase));
+
+        void SetBadge(ImageSource img)
+        {
+            badgeOn = img != null; badgeAt = DateTime.Now;
+            if (img != null) { var b = new ImageBrush(img) { Stretch = Stretch.UniformToFill }; RenderOptions.SetBitmapScalingMode(badge, BitmapScalingMode.HighQuality); badge.Background = b; }
+            PlaceBadge(state);
+        }
+        void PlaceBadge(string s)
+        {
+            badge.Visibility = badgeOn && s is "status" or "line" && badgeOn && !(s == "line" && Eyes.Now == "line") ? Visibility.Visible : Visibility.Collapsed;
+            bool small = s == "line"; badge.Width = badge.Height = small ? 12 : 17; badge.CornerRadius = new CornerRadius(small ? 4 : 5);
+            badge.VerticalAlignment = small ? VerticalAlignment.Bottom : VerticalAlignment.Center;
+            badge.Margin = small ? new Thickness(0, 0, 6, 1.5) : new Thickness(0, 0, 13, 0);
+        }
+
+        // ================= dogum gunu =================
+        DateTime partyUntil;
+        bool Party => DateTime.Now < partyUntil;
+
         /// <summary>Kurulum: gorunumler, olaylar.</summary>
         void BuildExtras(Grid host)
         {
             views["shot"] = BuildShot(); views["drop"] = BuildDrop(); views["toast"] = BuildToast(); views["ny"] = BuildNy();
             privDot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             WireDrop();
+            Life.NetChanged += ok => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ok) eyes?.Cheer(5000);
+                if (!Settings.Current.InternetNote || fullscreen || GameMode.Active) return;
+                Toast(ok ? "İnternet geldi" : "İnternet gitti", ok ? Color.FromRgb(0x5E, 0xD6, 0x8C) : Color.FromRgb(0xFF, 0x6B, 0x6B), null, ok ? 3 : 5, ok ? null : () => Open("ms-settings:network-status"));
+            }));
+            Downloads.Done += p => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (Settings.Current.DoNotDisturb || Pomodoro.Quiet || fullscreen || GameMode.Active) return;
+                long len = 0; try { len = new System.IO.FileInfo(p).Length; } catch { }
+                var n = System.IO.Path.GetFileName(p); if (n.Length > 30) n = n[..18] + "…" + n[^10..];
+                Toast("İndi: " + n + (len > 0 ? " · " + Downloads.SizeText(len) : ""), null, "\uE896", 7, () => { try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception ex) { Program.Log(ex); } });
+            }));
+            Downloads.Start();
+            ColorPicker.Picked += c => Toast(ColorPicker.Hex(c) + " kopyalandı", c, null, 4);
+            Hub.CapsuleShown += (text, glyph, secs) => Dispatcher.BeginInvoke(new Action(() => { if (!fullscreen && !GameMode.Active) Toast(text, null, glyph, secs); }));
+            if (Environment.GetEnvironmentVariable("FD_COLOR_TEST") == "1") { var ct = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) }; ct.Tick += (s, e) => { ct.Stop(); ColorPicker.Start(); }; ct.Start(); } // CI
             Shots.Taken += s => Dispatcher.BeginInvoke(new Action(() => OnShot(s)));
             HeavyApp.Changed += () => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -279,6 +324,11 @@ namespace FloatingDock
             if (state == "shot" && hovering) shotUntil = DateTime.Now.AddSeconds(2);
             if (tickNo % (2 * Perf.IslandPerSecond) == 0 && !Perf.Away) Privacy.Poll();
             CheckCaps();
+            if (!Perf.Away) Life.Tick();
+            if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
+            if (badgeOn && (DateTime.Now - badgeAt).TotalMinutes > 15) { SetBadge(null); ApplyState(); }
+            if (state == "line" && eyes != null && FaceKey(Eyes.Now) != eyesKind) state = ""; // hava ya da gun degisti: yeniden giyinsin
+            if (tickNo % 4 == 0 && !Party && !fullscreen && !GameMode.Active && Life.TakeParty()) { partyUntil = DateTime.Now.AddSeconds(15); ApplyState(); }
             UpdateNy();
         }
 
@@ -286,7 +336,7 @@ namespace FloatingDock
         string ExtraState(bool early)
         {
             var now = DateTime.Now; var ny = NyMode();
-            if (early) return dropping ? "drop" : ny == "final" ? "nyf" : ny == "party" ? "nyp" : null;
+            if (early) return dropping ? "drop" : ny == "final" ? "nyf" : ny == "party" || Party ? "nyp" : null;
             if (now < toastUntil) return "toast";
             if (shot != null && now < shotUntil) return "shot";
             if (shot != null && now >= shotUntil) shot = null; // bellegi birak

@@ -593,6 +593,11 @@ namespace FloatingDock
             Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
             Row("Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler", Tog("Yoran uygulamayı söylesin", S.HeavyAlert, v => S.HeavyAlert = v));
             Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));
+            Row("Mesajın uygulaması görünsün", "WhatsApp gibi bir mesaj gelince uygulamanın simgesi, sen bakana kadar kapsülde kalır", Tog("Mesajın uygulaması görünsün", S.MessageBadge, v => S.MessageBadge = v));
+            Row("İnternet haberi", "İnternet gidince ve gelince kapsül söyler, surat üzülür", Tog("İnternet haberi", S.InternetNote, v => S.InternetNote = v));
+            Row("İndirme haberi", "Tarayıcıdan inen dosya bitince söyler, tıklayınca klasörü açılır", Tog("İndirme haberi", S.DownloadNote, v => S.DownloadNote = v));
+            Row("Klavye dili", "TR ve EN arasında geçince kapsülde görünür", Tog("Klavye dili", S.KeyboardNote, v => S.KeyboardNote = v));
+            Row("Renk seçici", "Kapsüle sağ tıklayıp da açabilirsin. Tıkladığın rengin kodu kopyalanır, Esc vazgeçer", Flyout.SecondaryButton("Renk seç", ColorPicker.Start));
             Row("Kamera ve mikrofon ışığı", "Bir uygulama kamerayı kullanınca yeşil, mikrofonu kullanınca turuncu nokta yanar", Tog("Kamera ve mikrofon ışığı", S.PrivacyDot, v => S.PrivacyDot = v));
             Row("Yılbaşı geri sayımı", "31 Aralık'ın son saatinde kapsül sayar, gece yarısı havai fişek", Tog("Yılbaşı geri sayımı", S.NewYearCountdown, v => S.NewYearCountdown = v));
             Slider("Yatay konum", "Kapsülü fareyle de sürükleyebilirsin", 0.1, 0.9, S.IslandX, x => Math.Abs(x - 0.5) < 0.015 ? "Orta" : "%" + Math.Round(x * 100), x => S.IslandX = Math.Abs(x - 0.5) < 0.015 ? 0.5 : Math.Round(x, 3));
@@ -623,6 +628,27 @@ namespace FloatingDock
                     }
                     box.Children.Add(BlockEl("İfadeleri", "Müzik çalınca keyiflenir, bildirim gelince şaşırır, işlemci ısınınca terler, gece uykusu gelir", moods));
                 }
+                if (Eyes.Now == "face")
+                {
+                    box.Children.Add(RowEl("Havaya göre giyinsin", Weather.Enabled ? "Yağmurda şemsiye, karda atkı, sıcakta güneş gözlüğü" : "Çalışması için Hava durumu ayarından şehrini seç", Tog("Havaya göre giyinsin", S.FaceWeather, v => { S.FaceWeather = v; TopRest(box); })));
+                    if (S.FaceWeather)
+                    {
+                        var fits = new WrapPanel();
+                        foreach (var (wr, wn) in Eyes.Outfits)
+                        {
+                            var cell = new StackPanel { Margin = new Thickness(0, 0, 10, 6) };
+                            cell.Children.Add(new Viewbox { Height = 30, Child = Eyes.SampleWear(wr), HorizontalAlignment = HorizontalAlignment.Center });
+                            cell.Children.Add(new TextBlock { Text = wn, FontSize = 11, Foreground = Theme.Fg(150), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) });
+                            fits.Children.Add(cell);
+                        }
+                        box.Children.Add(BlockEl("Dolabı", null, fits));
+                    }
+                    var nm = Field(S.FaceName, 16, "Suratın adı"); nm.TextChanged += (s, e) => { S.FaceName = nm.Text.Trim(); Changed(); };
+                    box.Children.Add(RowEl("Adı", "Karşılama ekranında ve telefonda bu adla görünür", nm));
+                    var bd = Field(Life.ShowDay(S.Birthday), 5, "Doğum günün, gün nokta ay");
+                    bd.TextChanged += (s, e) => { var v = bd.Text.Trim().Length == 0 ? "" : Life.ParseDay(bd.Text); bd.BorderBrush = v == null ? Theme.Brush(Color.FromRgb(0xFF, 0x7A, 0x55)) : Theme.Ink(Theme.StrokeDefault); if (v != null && v != S.Birthday) { S.Birthday = v; Changed(); } };
+                    box.Children.Add(RowEl("Doğum günün", "Gün.ay yaz, örnek 15.03. O gün şapka takar, konfeti patlatır. Bilgisayarından çıkmaz", bd));
+                }
                 box.Children.Add(RowEl("Tepki versin", "Kapalıyken hep aynı ifadede durur", Tog("Tepki versin", S.FaceMoods, v => { S.FaceMoods = v; TopRest(box); })));
                 box.Children.Add(RowEl("Stile göre giyinsin", "Sakura, Kar Cam, Neon, Yıldızlı Gece ve Yılbaşı stillerinde suratın kendi rengi ve süsü olur", Tog("Stile göre giyinsin", S.FaceTheme, v => { S.FaceTheme = v; Changed(); TopRest(box); })));
             }
@@ -646,6 +672,12 @@ namespace FloatingDock
         }
 
         /// <summary>Stiller: her biri kendi kucuk ornegiyle.</summary>
+        TextBox Field(string text, int max, string name)
+        {
+            var t = new TextBox { Text = text, MaxLength = max, Width = 160, Height = 36, FontSize = 15, Padding = new Thickness(8, 5, 8, 5), VerticalContentAlignment = VerticalAlignment.Center, Background = Theme.Brush(Theme.Field), Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), BorderBrush = Theme.Ink(Theme.StrokeDefault) };
+            System.Windows.Automation.AutomationProperties.SetName(t, name); return t;
+        }
+
         void CapsuleStyles(StackPanel box)
         {
             box.Children.Clear();
@@ -1481,6 +1513,8 @@ namespace FloatingDock
                 Block(null, null, sp);
             }
             Row("Fare ve klavye", "Telefon, bilgisayarın faresi ve klavyesi olabilsin. Güvenlik kilidi açıkken çalışmaz", Tog("Telefon fare ve klavye olabilsin", S.PhoneInput, v => S.PhoneInput = v));
+            Row("Arama gelince müziği durdur", "Telefon çalınca bilgisayardaki müzik durur, görüşme bitince devam eder", Tog("Arama gelince müziği durdur", S.PhoneCallPause, v => S.PhoneCallPause = v));
+            Row("Pil uyarısı", "Telefonun pili azalınca ya da dolunca kapsül söyler", Tog("Telefonun pil uyarısı", S.PhoneBatteryNote, v => S.PhoneBatteryNote = v));
             Row("Pano eşitleme", "Bir tarafta kopyalanan yazı diğerine de geçsin", Tog("Pano eşitleme", S.PhoneClipboard, v => S.PhoneClipboard = v));
             Row("Dock'ta telefon düğmesi", "Pil yüzdesi ve telefon paneli", Tog("Dock'ta telefon düğmesi", S.DockPhone, v => S.DockPhone = v));
             pane.Children.Add(Buttons(Flyout.PrimaryButton("APK'yı indir", () => Shell("https://github.com/Enskygr234/FloatingDock/releases/tag/android-son")),

@@ -14,6 +14,12 @@ public class Gonder extends Activity {
         super.onCreate(b);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("m", "Mesajlar", NotificationManager.IMPORTANCE_HIGH));
+        String is = getIntent().getStringExtra("is");
+        if ("arama".equals(is)) {
+            nm.notify(6, new Notification.Builder(this, "m").setSmallIcon(android.R.drawable.sym_action_call).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentTitle("Ayşe").setContentText("Gelen arama").build());
+            finish(); return;
+        }
+        if ("bitti".equals(is)) { nm.cancel(6); finish(); return; }
         PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(this, Cevap.class), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Action reply = new Notification.Action.Builder(null, "Cevapla", pi)
             .addRemoteInput(new RemoteInput.Builder("cevap").setLabel("Mesaj").build()).build();

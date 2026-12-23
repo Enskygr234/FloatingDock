@@ -87,7 +87,7 @@ namespace FloatingDock
             face.Height = step == 1 ? 92 : 156; title.Margin = new Thickness(0, step == 1 ? 12 : 26, 0, 6);
             if (step == 0)
             {
-                title.Text = "Selam, ben FloatingDock!";
+                title.Text = "Selam, ben " + (S.FaceName.Length > 0 ? S.FaceName : "FloatingDock") + "!";
                 text.Text = "Altta dock, üstte ben varım. Dürtersen gülerim, çok dürtersen kızarım. Üç kısa ayar yapalım, bir dakika sürmez.";
             }
             else if (step == 1)

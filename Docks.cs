@@ -61,6 +61,9 @@ namespace FloatingDock
             return docks.FirstOrDefault(d => Screens.Same(d.Screen, s)) ?? Main;
         }
 
+        /// <summary>Dock'a sabitlenen uygulamalar (telefondan acmak icin).</summary>
+        public static List<(string key, string name, string launch, string icon)> Pinned() => docks.FirstOrDefault()?.PinnedApps() ?? new List<(string, string, string, string)>();
+
         /// <summary>Sabitlenenler degisti: tum dock'lari yenile.</summary>
         public static void ReloadPinned()
         {

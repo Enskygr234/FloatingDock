@@ -168,7 +168,7 @@ class LinkService : Service() {
         try { unregisterReceiver(battery) } catch (_: Exception) { }
         try { getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(clipListener) } catch (_: Exception) { }
         if (running === this) running = null
-        Link.ui { Link.state.value = "off" }
+        Link.ui { Link.state.value = "off"; PcWidget.refresh(this) }
         super.onDestroy()
     }
 
@@ -206,7 +206,8 @@ class LinkService : Service() {
             }
             wait = 2000
             hearBeacons(false)
-            Link.ui { Link.state.value = "on"; Link.lastError.value = null }
+            Link.ui { Link.state.value = "on"; Link.lastError.value = null; PcWidget.refresh(this) }
+            NotifListener.instance?.resendCall()
             foreground(L.t("Bağlı: ", "Connected: ") + Link.savedName(this))
             lastStatus = ""
             registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sendStatus(it) }
@@ -225,7 +226,7 @@ class LinkService : Service() {
             pinger.interrupt()
             Link.disconnect()
             Link.abort(this)
-            Link.ui { Link.state.value = "connecting"; Link.media.value = null; Link.pc.value = null }
+            Link.ui { Link.state.value = "connecting"; Link.media.value = null; Link.pc.value = null; PcWidget.refresh(this) }
             foreground(L.t("Bilgisayar aranıyor…", "Looking for your computer…"))
         }
         Link.ui { Link.state.value = "off" }
@@ -236,9 +237,14 @@ class LinkService : Service() {
             "media" -> {
                 val v = PcMedia(m.optString("title"), m.optString("artist"), m.optBoolean("playing"), m.optString("source"),
                     m.optDouble("vol", -1.0).toFloat(), m.optBoolean("muted"), m.optBoolean("lockpin"))
-                Link.ui { Link.media.value = v }
+                Link.ui {
+                    Link.media.value = v
+                    if (m.has("style")) { Prefs.lastStyle = m.optString("style", "classic"); Prefs.lastEyes = m.optString("eyes", "robot"); Prefs.faceName = m.optString("face") }
+                    PcWidget.refresh(this)
+                }
             }
             "pc" -> { val v = parsePc(m); Link.ui { Link.pc.value = v; Prefs.lastStyle = v.style } }
+            "apps" -> { val v = parseApps(m); Link.ui { Link.apps.value = v } }
             "clip" -> if (Link.syncClip) Link.setClipboard(this, m.optString("text"))
             "file_start", "file_data", "file_end" -> Link.onFile(this, m)
             "reply" -> {

@@ -46,6 +46,17 @@ namespace FloatingDock
         public static event Action<NotificationInfo> ToastShown;
         public static void Toast(string title, string body, Action click = null, string glyph = "\uE8EA") => ToastShown?.Invoke(new NotificationInfo { AppName = "FloatingDock", Title = title, Body = body ?? "", Glyph = glyph, OnClick = click });
 
+        /// <summary>Kapsulde tek satirlik kisa bilgi: (yazi, simge, saniye).</summary>
+        public static event Action<string, string, double> CapsuleShown;
+        public static void Capsule(string text, string glyph, double secs) => CapsuleShown?.Invoke(text, glyph, secs);
+
+        /// <summary>Calani duraklat / surdur (--demo'da ornek sarkinin durumu degisir).</summary>
+        public static void PlayPause()
+        {
+            if (Program.Demo && CurrentMedia != null) { CurrentMedia.Playing = !CurrentMedia.Playing; MediaChanged?.Invoke(CurrentMedia); }
+            else Media.PlayPause();
+        }
+
         /// <summary>Dock baglar: "Simdi caliyor" oynatici panelini ac (ada / hizli ayarlar / dock ikonu cagirir).</summary>
         public static Action OpenPlayer;
         /// <summary>Dock baglar: telefon panelini bu mesaja cevap yazma ekraniyla ac (anahtar).</summary>

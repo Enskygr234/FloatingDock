@@ -63,6 +63,18 @@ namespace FloatingDock
         public int PomoBreak { get; set; } = 5;
         public bool PomoQuiet { get; set; }
         public string PomoDay { get; set; } = "";
+        /// <summary>v2.2: surat havaya gore giyinsin; adi; dogum gunu ("MM-dd") ve kutlanan son gun.</summary>
+        public bool FaceWeather { get; set; } = true;
+        public string FaceName { get; set; } = "";
+        public string Birthday { get; set; } = "";
+        public string BirthdayDone { get; set; } = "";
+        /// <summary>v2.2 kapsul haberleri: internet, indirme, klavye dili, telefon pili, okunmamis mesajin uygulamasi; arama gelince muzik dursun.</summary>
+        public bool InternetNote { get; set; } = true;
+        public bool DownloadNote { get; set; } = true;
+        public bool KeyboardNote { get; set; } = true;
+        public bool PhoneBatteryNote { get; set; } = true;
+        public bool MessageBadge { get; set; } = true;
+        public bool PhoneCallPause { get; set; } = true;
         public int PomoCount { get; set; }
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;

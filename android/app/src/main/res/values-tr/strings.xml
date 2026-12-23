@@ -3,4 +3,9 @@
     <string name="link_label">Bilgisayar</string>
     <string name="send_to_pc">Bilgisayara gönder</string>
     <string name="clip_tile">Panoyu bilgisayara gönder</string>
+    <string name="w_prev">Önceki</string>
+    <string name="w_play">Çal ya da duraklat</string>
+    <string name="w_next">Sonraki</string>
+    <string name="w_lock">Bilgisayarı kilitle</string>
+    <string name="w_desc">Bilgisayarın: müzik ve kilit</string>
 </resources>

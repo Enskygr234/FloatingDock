@@ -1,5 +1,6 @@
 package com.winterdeveloper.floatingdock
 
+import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -14,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
@@ -71,7 +74,10 @@ fun Skin.palette() = Palette(dark, accent, onAccent, ink, if (dark) Color(0xE616
 fun Particles(kind: String, modifier: Modifier) {
     if (kind.isEmpty()) return
     val seeds = remember(kind) { List(if (kind == "star") 26 else 16) { FloatArray(5) { Random.nextFloat() } } }
-    val t by rememberInfiniteTransition(label = "p").animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart), label = "p")
+    // telefonda animasyonlar kapaliysa susler durur
+    val ctx = LocalContext.current
+    val still = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val t by if (still) remember { mutableFloatStateOf(0.37f) } else rememberInfiniteTransition(label = "p").animateFloat(0f, 1f, infiniteRepeatable(tween(24000, easing = LinearEasing), RepeatMode.Restart), label = "p")
     Canvas(modifier) {
         val u = size.width / 400f
         for (s in seeds) {

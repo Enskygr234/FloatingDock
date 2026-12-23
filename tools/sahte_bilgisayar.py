@@ -46,6 +46,7 @@ def tap(*names, t=8, long=False):
     """Ekranda bu yazilardan (Turkce / Ingilizce) birini bulup dokunur."""
     end = time.time() + t
     while time.time() < end:
+        c.send({"t": "ping"})
         x = sh("uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
         for n in names:
             m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(n), x)

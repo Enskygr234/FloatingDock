@@ -5,6 +5,9 @@
 - Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
 - Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
 - **Yeni kapsül stilleri:** Sakura (kiraz çiçekleri, süzülen yapraklar), Yıldızlı Gece (ay, parlayan yıldızlar), Yılbaşı (süs topu, yağan kar)
+- **Beş yeni stil daha:** Kuzey Işıkları, Okyanus (balık ve baloncuklar), Gün Batımı, Sonbahar (dökülen yapraklar), Terminal (akan 0 ve 1'ler). Her birinin kendi suratı var
+- **Pomodoro arkadaşı:** kapsüle sağ tıkla, başlat. Surat gözlük takıp 25 dakika seninle odaklanır, molada keyiflenir. Süreleri sen seçersin; tam boy pencerede küçülür
+- **Yoran uygulama:** bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler. Panelde en çok yoran uygulama hep yazar
 - **Ekran görüntüsü önizlemesi:** ekran görüntüsü alınca kapsülde küçük bir önizleme çıkar: kaydet, klasörde göster ya da telefona gönder
 - **Kapsüle dosya bırak:** dosyayı üst kapsülün üstüne sürükleyip bırakınca telefona gider
 - **Kamera ve mikrofon ışığı:** bir uygulama kamerayı kullanınca kapsülde yeşil, mikrofonu kullanınca turuncu nokta yanar
@@ -12,6 +15,13 @@
 - **Caps Lock göstergesi:** büyük harf kilidi açılınca kapsülde görünür
 - **Stile göre surat:** surat da stili giyer: Sakura'da kızarık yanak ve çiçek, Yılbaşı'nda Noel Baba şapkası, Neon'da parlayan gözler
 - **Küçülünce surat:** bir pencere tam boy olunca kapsül minik bir surata dönüşür. Fareye bakar, müzikte keyiflenir, bildirim gelince şaşırır, ısınınca terler, gece uykusu gelir. Tıklarsan güler, çok dürtersen kızar. Dört göz stili (robot, kedi, kalp, piksel), sekiz renk
+
+### Telefon uygulaması yenilendi
+- **Yeni görünüm:** ana ekranda kapsülün suratı var, bilgisayarda hangi stili seçtiysen telefon da onu giyer
+- **Fare ve klavye:** telefon dokunmatik fare, klavye ve sunum kumandası olur. Önce bilgisayarda izin verirsin
+- **Bilgisayarın durumu:** işlemci, bellek, ısı ve en çok yoran uygulama telefonda görünür
+- Pomodoro'yu, kapsülün stilini, uyutmayı ve kapatmayı telefondan yönetirsin
+- Galeriden toplu fotoğraf gönderme, son aktarımların listesi, hangi uygulamaların bildiriminin gideceğini seçme
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
 - **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar
@@ -25,6 +35,7 @@
 - **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
 
 ### Yeni
+- **Karşılama ekranı:** ilk açılışta surat uyanır, stilini seçtirir, Windows ile açılmayı ve telefonu sorar
 - **Tek tıkla güncelleme:** yeni sürüm çıkınca üst kapsül haber verir, bir düğmeyle kurulur. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir
 - **Çalıştır (Win+R):** dock'a uyan yeni pencere. Kısayol düğmeleri, geçmiş, yönetici olarak açma; internetten kod indiren şüpheli komutlarda uyarır
 - **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin

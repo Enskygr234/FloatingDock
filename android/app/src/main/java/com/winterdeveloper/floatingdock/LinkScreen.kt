@@ -283,6 +283,8 @@ fun LinkScreen() {
     var ask by remember { mutableStateOf("") }
     LaunchedEffect(ask) { if (ask.isNotEmpty()) { delay(if (ask == "cancel") 28000 else 6000); ask = "" } }
     val sure = L.t("Emin misin?", "Sure?")
+    // dugmelerin yerine gecer: asagida kalip gozden kacmasin
+    if (ask == "cancel") { Btn(L.t("30 saniye sonra kapanıyor. Vazgeç", "Shutting down in 30 s. Cancel"), true, Modifier.fillMaxWidth()) { ask = ""; Link.cmd("shutdown_cancel") }; return }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(L.t("Kilitle", "Lock"), false, Modifier.weight(1f)) { Link.cmd("lock"); toast(ctx, L.t("Kilitlendi", "Locked")) }
         if (Link.features.value.contains("power")) {
@@ -290,7 +292,6 @@ fun LinkScreen() {
             Btn(if (ask == "off") sure else L.t("Kapat", "Shut down"), ask == "off", Modifier.weight(1f)) { if (ask != "off") ask = "off" else { ask = "cancel"; Link.cmd("shutdown") } }
         } else Btn(L.t("Sessiz", "Mute"), false, Modifier.weight(1f)) { Link.cmd("mute") }
     }
-    if (ask == "cancel") Btn(L.t("30 saniye sonra kapanıyor. Vazgeç", "Shutting down in 30 s. Cancel"), true, Modifier.fillMaxWidth().padding(top = 8.dp)) { ask = ""; Link.cmd("shutdown_cancel") }
 }
 
 // ================= KUMANDA =================

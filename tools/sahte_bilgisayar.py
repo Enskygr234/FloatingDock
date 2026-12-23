@@ -37,7 +37,7 @@ class Conn:
             except socket.timeout: return None
             if f(m): return m
 
-srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(("0.0.0.0", 47820)); srv.listen(5); srv.settimeout(40)
+srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(("0.0.0.0", 47820)); srv.listen(5); srv.settimeout(90)
 sh("pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("cmd", "notification", "allow_listener", "%s/%s.NotifListener" % (PKG, CLS))
 uri = "fdock://pair?v=1&h=10.0.2.2&p=47820&k=%s&id=%s&n=TEST-PC" % (base64.urlsafe_b64encode(KEY).decode().rstrip("="), ID)

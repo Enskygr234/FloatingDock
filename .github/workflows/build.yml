@@ -422,7 +422,7 @@ jobs:
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
           }
           # yoran uygulama: butun cekirdekleri dolduran surecler
-          $orj | Set-Content $set -Encoding utf8
+          $j = $orj | ConvertFrom-Json; $j | Add-Member -Force IslandX 0.5; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
           $env:FD_HEAVY_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_HEAVY_TEST; Start-Sleep -Seconds 9
           $yk = 1..[Environment]::ProcessorCount | ForEach-Object { Start-Process powershell -ArgumentList "-NoProfile", "-Command", "`$s=[Diagnostics.Stopwatch]::StartNew(); while(`$s.Elapsed.TotalSeconds -lt 40){}" -WindowStyle Hidden -PassThru }
           for ($i = 1; $i -le 7; $i++) { Start-Sleep -Milliseconds 2500; Kirp2 "yoran-$i" 520 80 }

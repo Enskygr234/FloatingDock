@@ -760,7 +760,7 @@ namespace FloatingDock
         FrameworkElement BuildTimerMini()
         {
             var g = new Grid { Width = 122, Height = 28, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
-            tmFace = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) }; g.Children.Add(tmFace);
+            tmFace = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(7, 1, 0, 0) }; g.Children.Add(tmFace);
             tmTime = Text(12.5, Brushes.White); tmTime.FontWeight = Theme.Bold; tmTime.HorizontalAlignment = HorizontalAlignment.Right; tmTime.Margin = new Thickness(0, 0, 13, 0);
             System.Windows.Documents.Typography.SetNumeralAlignment(tmTime, FontNumeralAlignment.Tabular);
             g.Children.Add(tmTime);
@@ -774,7 +774,7 @@ namespace FloatingDock
             if (key != tFaceNow)
             {
                 tFaceNow = key; tFace.Children.Clear(); tmFace.Children.Clear();
-                tFace.Children.Add(tEyes = new Eyes("face", m, true)); tmFace.Children.Add(tmEyes = new Eyes("face", m, true));
+                tFace.Children.Add(tEyes = new Eyes("face", m, true)); tmEyes = new Eyes("face", m, true); tmFace.Children.Add(new Viewbox { Height = 23, Child = tmEyes, VerticalAlignment = VerticalAlignment.Center });
             }
             tFace.Visibility = Pomodoro.On ? Visibility.Visible : Visibility.Collapsed; tIcon.Visibility = Pomodoro.On ? Visibility.Collapsed : Visibility.Visible;
             int b = (int)IslandTimer.Value.TotalSeconds / 6;

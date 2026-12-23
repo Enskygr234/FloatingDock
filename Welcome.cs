@@ -60,7 +60,7 @@ namespace FloatingDock
             Render();
             // uyku -> saskin -> keyifli
             Face("asleep"); After(1400, () => { if (step == 0) Face("surprised"); }); After(2100, () => { if (step == 0) Face("happy"); });
-            if (Test) for (int i = 1; i < Steps; i++) After(6000 * i, () => Go(1));
+            if (Test) for (int i = 1; i < Steps; i++) After(4000 + 6000 * i, () => Go(1));
         }
 
         static void After(int ms, Action a) { var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (s, e) => { t.Stop(); a(); }; t.Start(); }
@@ -84,6 +84,7 @@ namespace FloatingDock
         void Render()
         {
             body.Children.Clear();
+            face.Height = step == 1 ? 92 : 156; title.Margin = new Thickness(0, step == 1 ? 12 : 26, 0, 6);
             if (step == 0)
             {
                 title.Text = "Selam, ben FloatingDock!";
@@ -97,7 +98,7 @@ namespace FloatingDock
                 {
                     var k = key; bool on = CapsuleStyle.Now == k;
                     var smp = CapsuleStyle.Sample(k, 2); smp.Margin = new Thickness(8);
-                    var sp = new StackPanel { Width = 170, Margin = new Thickness(8, 6, 8, 7) };
+                    var sp = new StackPanel { Width = 156, Margin = new Thickness(8, 6, 8, 7) };
                     sp.Children.Add(new Viewbox { Height = 38, Child = smp, StretchDirection = StretchDirection.DownOnly, IsHitTestVisible = false });
                     var t = Flyout.Text(name, 13, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular); t.HorizontalAlignment = HorizontalAlignment.Center; sp.Children.Add(t);
                     var b = Flyout.Clickable(sp, () => { if (k == "newyear" && S.TopStyle != "newyear") S.TopStyleBefore = S.TopStyle; S.TopStyle = k; S.Save(); Render(); Face("happy"); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);

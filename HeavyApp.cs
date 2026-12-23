@@ -47,7 +47,7 @@ namespace FloatingDock
             if (Interlocked.Exchange(ref kicking, 1) == 1) return;
             Task.Run(async () =>
             {
-                try { Sample(); await Task.Delay(700); Sample(); }
+                try { Sample(); await Task.Delay(500); Sample(); }
                 catch (Exception ex) { Program.Log(ex); }
                 finally { Volatile.Write(ref kicking, 0); }
             });

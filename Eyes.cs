@@ -207,7 +207,7 @@ namespace FloatingDock
                     Place(extra, new Rectangle { Width = EyeGap * 2 - 2.6, Height = 15, RadiusX = 6.5, RadiusY = 6.5, Stroke = frame, StrokeThickness = 1.4, Fill = Br(0xFFFFFF, 22) }, cx + side * EyeGap - EyeGap + 1.3, EyeY - 7.5);
                 extra.Children.Add(new Line { X1 = cx - 1.6, X2 = cx + 1.6, Y1 = EyeY - 1, Y2 = EyeY - 1, Stroke = frame, StrokeThickness = 1.4 });
             }
-            Dress(cx);
+            if (!dark) Dress(cx); // zamanlayicida sus gozlugun ustune biniyor
             if (animate && Theme.Motion && !Perf.Saver)
             {
                 var a = new DoubleAnimation(m is "surprised" or "angry" ? 1.12 : 0.9, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };

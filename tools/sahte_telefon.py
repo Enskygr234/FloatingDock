@@ -144,7 +144,10 @@ L.send({"t": "watch", "on": False}); U.SetCursorPos(20, 300)
 
 # 9) eski bir cerceveyi tekrar gondermek baglantiyi koparmali
 L.send(None, raw=L.sent[3])
-try: gone = L.recv(timeout=4) is None
+try:
+    # yolda kalmis mesajlar olabilir: baglanti kapanana kadar oku
+    gone = False; son = time.time() + 8
+    while not gone and time.time() < son: gone = L.recv(timeout=max(.2, son - time.time())) is None
 except (ConnectionError, OSError): gone = True
 except Exception: gone = True
 say(gone, "tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi")

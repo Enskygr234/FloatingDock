@@ -103,7 +103,7 @@ namespace FloatingDock
 
         /// <summary>SYSTEM_PROCESS_INFORMATION (x64) alanlari.</summary>
         static int size = 1 << 19;
-        static Dictionary<int, (string, long)> Read()
+        static Dictionary<int, (string exe, long cpu)> Read()
         {
             if (IntPtr.Size != 8) return null;
             for (int tries = 0; tries < 5; tries++)
@@ -114,7 +114,7 @@ namespace FloatingDock
                     int st = NtQuerySystemInformation(5, buf, size, out int need);
                     if (st == unchecked((int)0xC0000004)) { size = Math.Max(need, size) + 65536; continue; }
                     if (st < 0) return null;
-                    var r = new Dictionary<int, (string, long)>();
+                    var r = new Dictionary<int, (string exe, long cpu)>();
                     for (long o = 0; ;)
                     {
                         var e = IntPtr.Add(buf, (int)o);

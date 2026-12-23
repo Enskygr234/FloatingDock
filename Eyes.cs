@@ -89,7 +89,7 @@ namespace FloatingDock
         public Eyes(string kind, string forceMood = null, bool onDark = false)
         {
             this.kind = kind; style = Style; theme = ThemeKey; sample = forceMood != null;
-            if (onDark && ThemeKey is "snow" or "sakura") ink.Color = tint = ThemeKey == "snow" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); // koyu zeminde okunan renk
+            if (onDark && ThemeKey is "snow" or "sakura") { tint = ThemeKey == "snow" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); ink.Color = tint.Value; } // koyu zeminde okunan renk
             dark = onDark;
             var (w, h, _) = Size(kind);
             Width = w; Height = h; IsHitTestVisible = false; ClipToBounds = false;

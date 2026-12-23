@@ -38,11 +38,11 @@ namespace FloatingDock
         DateTime petalsAt; double pillTargetH = 34;
         static readonly Random petalRnd = new Random();
         /// <summary>Gece stili: rastgele yerlerde yildizlar belirip soner.</summary>
-        void Twinkle(double w, double h, int count)
+        void Twinkle(double w, double h, int count, params uint[] colors)
         {
             for (int i = 0; i < count; i++)
             {
-                var s = CapsuleStyle.Star(1.6 + petalRnd.NextDouble() * 1.8);
+                var s = CapsuleStyle.Star(1.6 + petalRnd.NextDouble() * 1.8, colors[petalRnd.Next(colors.Length)]);
                 s.Opacity = 0; Canvas.SetLeft(s, w * (0.06 + 0.88 * petalRnd.NextDouble())); Canvas.SetTop(s, 4 + (h - 8) * petalRnd.NextDouble());
                 petals.Children.Add(s);
                 var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700)) { AutoReverse = true, BeginTime = TimeSpan.FromMilliseconds(i * 230 + petalRnd.Next(150)) };
@@ -55,24 +55,27 @@ namespace FloatingDock
         void Petals(int count = 5)
         {
             var st = CapsuleStyle.Now;
-            if (!(st is "sakura" or "newyear" or "snow" or "night") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
+            if (!(st is "sakura" or "newyear" or "snow" or "night" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
             if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
             petalsAt = DateTime.Now;
             double w = Math.Max(pill.ActualWidth, 60), h = Math.Max(pillTargetH, 34); // panel aciliyorsa yapraklar sonuna kadar dussun
-            if (st == "night") { Twinkle(w, h, count + 2); return; }
+            if (st == "night") { Twinkle(w, h, count + 2, 0xFFF1C2); return; }
+            if (st == "aurora") { Twinkle(w, h, count + 3, 0x9CFFDD, 0xD9C2FF, 0xFFFFFF); return; }
+            if (st == "sunset") { Twinkle(w, h, count, 0xFFE3A6, 0xFFC38A); return; }
             for (int i = 0; i < count; i++)
             {
-                FrameworkElement p = st == "sakura" ? CapsuleStyle.Petal() : new Ellipse { Width = 2.4 + petalRnd.NextDouble() * 2, Height = 2.4 + petalRnd.NextDouble() * 2, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)) };
+                FrameworkElement p = st == "sakura" ? CapsuleStyle.Petal() : st == "autumn" ? CapsuleStyle.Leaf(7 + petalRnd.NextDouble() * 3, petalRnd.Next(2) == 0 ? 0xF29A45u : 0xD9612Bu) : st == "ocean" ? CapsuleStyle.Bubble(3 + petalRnd.NextDouble() * 4) : st == "terminal" ? CapsuleStyle.Bit(petalRnd.Next(2)) : new Ellipse { Width = 2.4 + petalRnd.NextDouble() * 2, Height = 2.4 + petalRnd.NextDouble() * 2, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)) };
                 if (st == "snow") ((Shape)p).Fill = new SolidColorBrush(Color.FromArgb(220, 0x8F, 0xC8, 0xE8));
                 double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = (2.2 + 1.4 * petalRnd.NextDouble()) * Math.Clamp(h / 60, 1, 2.2);
-                var rot = new RotateTransform(petalRnd.Next(360), 3.5, 0); p.RenderTransform = rot;
-                Canvas.SetLeft(p, x); Canvas.SetTop(p, -6); petals.Children.Add(p);
+                bool still = st is "ocean" or "terminal", up = st == "ocean"; if (still) drift *= up ? 0.4 : 0;
+                var rot = new RotateTransform(still ? 0 : petalRnd.Next(360), 3.5, 0); p.RenderTransform = rot;
+                Canvas.SetLeft(p, x); Canvas.SetTop(p, up ? h + 8 : -14); petals.Children.Add(p);
                 var begin = TimeSpan.FromMilliseconds(i * 260 + petalRnd.Next(120));
                 DoubleAnimation A(double from, double to) { var a = new DoubleAnimation(from, to, TimeSpan.FromSeconds(secs)) { BeginTime = begin }; Timeline.SetDesiredFrameRate(a, 24); return a; }
-                var fall = A(-6, h + 6); fall.Completed += (s, e) => petals.Children.Remove(p);
+                var fall = up ? A(h + 8, -10) : A(-14, h + 6); fall.Completed += (s, e) => petals.Children.Remove(p);
                 p.BeginAnimation(Canvas.TopProperty, fall);
                 p.BeginAnimation(Canvas.LeftProperty, A(x, x - drift));
-                rot.BeginAnimation(RotateTransform.AngleProperty, A(rot.Angle, rot.Angle + 200 + petalRnd.Next(160)));
+                if (!still) rot.BeginAnimation(RotateTransform.AngleProperty, A(rot.Angle, rot.Angle + 200 + petalRnd.Next(160)));
             }
         }
         FrameworkElement statusView, statusXView, compactView, expandedView, notifView, osdView, batteryView, timerView, timerXView, transferView;
@@ -165,7 +168,14 @@ namespace FloatingDock
             IslandTimer.Changed += () => { UpdateTimer(); ApplyState(); };
             IslandTimer.Finished += () =>
             {
-                var label = IslandTimer.Label;
+                if (Pomodoro.On)
+                {
+                    try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
+                    var (title, body) = Pomodoro.Next();
+                    ShowLocal(new NotificationInfo { Title = title, Body = body, AppName = "Pomodoro", Glyph = "\uE916" }, 8);
+                    return;
+                }
+                var label = Pomodoro.LastLabel;
                 try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
                 ShowLocal(new NotificationInfo { Title = "Süre doldu", Body = label, AppName = "Zamanlayıcı", Glyph = "" }, 10);
             };
@@ -207,6 +217,10 @@ namespace FloatingDock
             menu.Items.Add(center);
             var opts = new MenuItem { Header = "Üst kapsül ayarları…" };
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
+            var pomo = new MenuItem();
+            pomo.Click += (s, e) => { if (Pomodoro.On) IslandTimer.Stop(); else Pomodoro.Start(); };
+            menu.Opened += (s, e) => pomo.Header = Pomodoro.On ? "Pomodoro'yu bitir" : "Pomodoro başlat (" + Settings.Current.PomoWork + " dk)";
+            menu.Items.Insert(0, pomo); menu.Items.Insert(1, new Separator());
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { if (!hovering) hoverAt = DateTime.Now; if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
@@ -240,7 +254,7 @@ namespace FloatingDock
             views["status"] = statusView; views["statusx"] = statusXView;
             views["line"] = restView;
             views["compact"] = compactView; views["expanded"] = expandedView; views["notif"] = notifView;
-            views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView;
+            views["osd"] = osdView; views["battery"] = batteryView; views["timer"] = timerView; views["timerx"] = timerXView; views["timermini"] = BuildTimerMini();
             BuildExtras(host);
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
@@ -314,7 +328,7 @@ namespace FloatingDock
 
         sealed class Meter { public TextBlock Value; public Border Fill; public FrameworkElement Root; }
         Meter mTemp, mCpu, mRam, mGpu;
-        TextBlock sourceText;
+        TextBlock sourceText, heavyText;
 
         static bool IsHot => Sensors.CpuTemp >= Settings.Current.TopHot;
         static string Deg(double? v) => v == null ? "—" : Math.Round(v.Value) + "°";
@@ -424,6 +438,8 @@ namespace FloatingDock
                 return new Meter { Value = v, Fill = fill, Root = root };
             }
             mTemp = Add("CPU sıcaklığı"); mCpu = Add("CPU kullanımı"); mRam = Add("Bellek"); mGpu = Add("GPU sıcaklığı");
+            heavyText = Text(12, Brushes.White); heavyText.Margin = new Thickness(0, 0, 0, 7); heavyText.MaxWidth = 258; heavyText.HorizontalAlignment = HorizontalAlignment.Left;
+            heavyText.Text = "En çok yoran: ölçülüyor…"; box.Children.Add(heavyText);
             var foot = new Grid();
             sourceText = Text(11, Dim); sourceText.MaxWidth = 180; sourceText.HorizontalAlignment = HorizontalAlignment.Left;
             foot.Children.Add(sourceText);
@@ -727,7 +743,9 @@ namespace FloatingDock
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var ic = new TextBlock { Text = "", FontFamily = IconFont, FontSize = 14, Foreground = accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            tFace = new Grid { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            g.Children.Add(tFace);
+            var ic = tIcon = new TextBlock { Text = "", FontFamily = IconFont, FontSize = 14, Foreground = accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             g.Children.Add(ic);
             tLabel = Text(12, Dim); tLabel.Margin = new Thickness(10, 0, 8, 0);
             Grid.SetColumn(tLabel, 1); g.Children.Add(tLabel);
@@ -735,6 +753,32 @@ namespace FloatingDock
             System.Windows.Documents.Typography.SetNumeralAlignment(tTime, FontNumeralAlignment.Tabular);
             Grid.SetColumn(tTime, 2); g.Children.Add(tTime);
             return g;
+        }
+
+        // pomodoro: gozluklu surat; tam boy pencerede minik hap
+        Grid tFace, tmFace; TextBlock tIcon, tmTime; string tFaceNow; Eyes tEyes, tmEyes; int tBlink;
+        FrameworkElement BuildTimerMini()
+        {
+            var g = new Grid { Width = 122, Height = 28, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
+            tmFace = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 0, 0, 0) }; g.Children.Add(tmFace);
+            tmTime = Text(12.5, Brushes.White); tmTime.FontWeight = Theme.Bold; tmTime.HorizontalAlignment = HorizontalAlignment.Right; tmTime.Margin = new Thickness(0, 0, 13, 0);
+            System.Windows.Documents.Typography.SetNumeralAlignment(tmTime, FontNumeralAlignment.Tabular);
+            g.Children.Add(tmTime);
+            return g;
+        }
+
+        void TimerFace()
+        {
+            var m = Pomodoro.On ? (Pomodoro.Resting ? "happy" : "focus") : "normal";
+            var key = m + Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor;
+            if (key != tFaceNow)
+            {
+                tFaceNow = key; tFace.Children.Clear(); tmFace.Children.Clear();
+                tFace.Children.Add(tEyes = new Eyes("face", m, true)); tmFace.Children.Add(tmEyes = new Eyes("face", m, true));
+            }
+            tFace.Visibility = Pomodoro.On ? Visibility.Visible : Visibility.Collapsed; tIcon.Visibility = Pomodoro.On ? Visibility.Collapsed : Visibility.Visible;
+            int b = (int)IslandTimer.Value.TotalSeconds / 6;
+            if (b != tBlink && m != "happy" && !Perf.Saver && !Perf.Away) { tBlink = b; (state == "timermini" ? tmEyes : tEyes).Blink(); }
         }
 
         FrameworkElement BuildTimerExpanded()
@@ -772,9 +816,9 @@ namespace FloatingDock
         {
             if (!IslandTimer.Active) return;
             var t = IslandFormat(IslandTimer.Value);
-            tTime.Text = t; txTime.Text = t;
+            tTime.Text = t; txTime.Text = t; tmTime.Text = t; TimerFace();
             var label = IslandTimer.Label + (IslandTimer.Paused ? " · duraklatıldı" : "");
-            tLabel.Text = label; txLabel.Text = label;
+            tLabel.Text = label; txLabel.Text = Pomodoro.On ? label + " · bugün " + Pomodoro.Today + " tur" : label;
             txPause.Text = IslandTimer.Paused ? "" : "";
             bool cd = IslandTimer.Mode == IslandTimer.Kind.Countdown;
             txAdd.Visibility = cd ? Visibility.Visible : Visibility.Collapsed;
@@ -822,7 +866,7 @@ namespace FloatingDock
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
             else if (Settings.Current.TopSmart && PhoneSync.Transfer != null) s = "transfer";
-            else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : "timer";
+            else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : Settings.Current.TopShrink && !dragging && DockWindow.AnyMaximized(Screens.Primary) ? "timermini" : "timer";
             else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";
             else if (FaceHold()) s = "line";
@@ -833,7 +877,7 @@ namespace FloatingDock
             bool same = s == state;
             if (same && s != "status") return;
             state = s;
-            if (s == "timer" || s == "timerx") UpdateTimer();
+            if (s is "timer" or "timerx" or "timermini") UpdateTimer();
 
             double w = 0, h = 0, r = 20;
             if (s == "status")
@@ -854,6 +898,7 @@ namespace FloatingDock
             }
             else if (s == "statusx")
             {
+                HeavyApp.Kick();
                 statusXView.Visibility = Visibility.Visible;
                 statusXView.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 w = 290; h = Math.Ceiling(statusXView.DesiredSize.Height) + 2; r = 18;
@@ -871,11 +916,12 @@ namespace FloatingDock
             else if (s == "osd" || s == "battery") { w = 300; h = 44; r = 22; }
             else if (s == "transfer") { w = 340; h = 58; r = 18; }
             else if (s == "timer") { w = 250; h = 40; r = 20; }
+            else if (s == "timermini") { w = 122; h = 28; r = 14; }
             else if (s == "timerx") { w = 380; h = 112; r = 18; }
 
             if (w > 0) { pillW = w; Place(true); }
             var dur = TimeSpan.FromMilliseconds(w > 0 ? 300 : 220);
-            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? Eyes.Size(Eyes.Now).top : 8, 0, 0), dur));
+            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? Eyes.Size(Eyes.Now).top : s == "timermini" ? 1 : 8, 0, 0), dur));
             IEasingFunction ease = w > 0 ? new BackEase { Amplitude = s == "line" || s == "status" || s == "statusx" ? 0 : 0.12, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
@@ -932,7 +978,7 @@ namespace FloatingDock
             if (note != null && !hovering && DateTime.Now > noteUntil) { note = null; NextNote(); }
             UpdateProgress();
             IslandTimer.Tick();
-            if (state == "timer" || state == "timerx") UpdateTimer();
+            if (state is "timer" or "timerx" or "timermini") UpdateTimer();
             tickNo++;
             if (Settings.Current.IslandOsd) CheckOsd();
             if (tickNo % (30 * Perf.IslandPerSecond) == 0) Petals(3); // arada bir kendiliginden de
@@ -1159,7 +1205,7 @@ namespace FloatingDock
             AddToHistory(n);
             // "Windows balonlarini gizle" acikken yeni gelen uygulamanin balonunu da kapat
             if (!string.IsNullOrEmpty(n.AppId)) Banners.Track(n.AppId);
-            if (Settings.Current.DoNotDisturb || GameMode.Active) return;
+            if (Settings.Current.DoNotDisturb || GameMode.Active || Pomodoro.Quiet) return;
             // Telefon Baglantisi (Phone Link) bildirimleri: Kisisellestirme Merkezi > Telefon Baglantisi
             if (!Settings.Current.PhoneIsland && PhoneLink.IsPhoneApp(n.AppId)) return;
             if (Hub.PhonePanelOpen && n.AppId.StartsWith("fdphone:")) return;

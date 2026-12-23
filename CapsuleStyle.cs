@@ -21,6 +21,11 @@ namespace FloatingDock
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
             ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
             ("night", "Yıldızlı Gece", "Lacivert gökyüzü, ay ve parlayan yıldızlar"),
+            ("aurora", "Kuzey Işıkları", "Yeşilden mora akan gece göğü, yıldızlar kırpışır"),
+            ("ocean", "Okyanus", "Derin mavi su, baloncuklar yukarı çıkar"),
+            ("sunset", "Gün Batımı", "Turuncudan mora, batan güneşle"),
+            ("autumn", "Sonbahar", "Sıcak kahve tonları, yapraklar dökülür"),
+            ("terminal", "Terminal", "Siyah ekran, yeşil yazı, akan 0 ve 1'ler"),
             ("newyear", "Yılbaşı", "Kırmızı, süslü, kar yağar. 1 Aralık – 10 Ocak arası"),
         };
 
@@ -48,15 +53,30 @@ namespace FloatingDock
         static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
         /// <summary>Kapsulun zemini, kenari ve golgesi.</summary>
-        public static (Brush back, Brush line, double width, Effect effect) Look(string st, Effect shade)
+        public static (Brush back, Brush line, double width, Effect effect) Look(string st, Effect shade, bool solid = false)
         {
-            double o = Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
+            double o = solid ? 1 : Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
             if (st == "snow")
                 return (Freeze(new LinearGradientBrush(C(0xF7FCFF, (byte)(250 * o)), C(0xDCEEF7, (byte)(242 * o)), 90)), B(0xFFFFFF, (byte)(235 * o)), 1, shade);
             if (st == "night")
                 return (Freeze(new LinearGradientBrush(C(0x0E1A3A, (byte)(252 * o)), C(0x22306A, (byte)(250 * o)), 0)), B(0x9FB4FF, (byte)(90 * o)), 1, shade);
             if (st == "newyear")
                 return (Freeze(new LinearGradientBrush(C(0xB3263A, (byte)(252 * o)), C(0x7E1626, (byte)(252 * o)), 90)), B(0xFFD98A, (byte)(170 * o)), 1, shade);
+            LinearGradientBrush Mix(double angle, params uint[] c)
+            {
+                var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = angle == 0 ? new Point(1, 0) : angle == 90 ? new Point(0, 1) : new Point(1, 1) };
+                for (int i = 0; i < c.Length; i++) g.GradientStops.Add(new GradientStop(C(c[i], (byte)(252 * o)), i / (double)(c.Length - 1)));
+                return Freeze(g);
+            }
+            byte A(int a) => (byte)(a * o);
+            switch (st)
+            {
+                case "aurora": return (Mix(0, 0x0A1B33, 0x0E5A55, 0x14493F, 0x3A2C74, 0x151A3C), B(0x7DF5CF, A(120)), 1, shade);
+                case "ocean": return (Mix(90, 0x11699C, 0x0A3A70), B(0x9FE6FF, A(130)), 1, shade);
+                case "sunset": return (Mix(0, 0xB84A2E, 0xA33A62, 0x4B2C7C), B(0xFFD3A0, A(140)), 1, shade);
+                case "autumn": return (Mix(1, 0x7A3A18, 0x4E2412), B(0xF2B26B, A(120)), 1, shade);
+                case "terminal": return (B(0x040906, A(252)), B(0x37B463, A(170)), 1, shade);
+            }
             if (st == "sakura")
                 return (Freeze(new LinearGradientBrush(C(0xFFEAF1, (byte)(250 * o)), C(0xF7C3D6, (byte)(245 * o)), 90)), B(0xFFFFFF, (byte)(220 * o)), 1, shade);
             var f = IslandWindow.Fill();
@@ -66,7 +86,82 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : null;
+        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : null;
+
+        /// <summary>Stilin yazi renkleri: ana, soluk, uyari.</summary>
+        static (Brush ink, Brush dim, Brush hot) Tone(string st) => st switch
+        {
+            "snow" => (B(0x14304A), B(0x4B6B80), B(0xB3382B)),
+            "sakura" => (B(0x5A2140), B(0xA0587A), B(0xC2334D)),
+            "night" => (B(0xFFF4D6), B(0x9FB0D8), B(0xFF8A6B)),
+            "newyear" => (Brushes.White, B(0xFFD6DA), B(0xFFE08A)),
+            "aurora" => (B(0xF1FFFA), B(0xB5E6D8), B(0xFFB08A)),
+            "ocean" => (Brushes.White, B(0xBCE4F7), B(0xFFC08A)),
+            "sunset" => (Brushes.White, B(0xFFE1D2), B(0xFFE98A)),
+            "autumn" => (B(0xFFF1DE), B(0xE6BE94), B(0xFFD15C)),
+            "terminal" => (B(0x5CFF8A), B(0x3FAF63), B(0xFFB454)),
+            _ => (Brushes.White, B(0xB4BCC6), B(0xFF8A6B))
+        };
+        static FontFamily font = Theme.Ui;
+        static readonly FontFamily Mono = new FontFamily("Cascadia Mono, Consolas");
+
+        /// <summary>Sonbahar yapragi (akcaagac degil, sade damla yaprak ve damari).</summary>
+        public static FrameworkElement Leaf(double s, uint rgb = 0xF29A45, double turn = 0)
+        {
+            var c = new Canvas { Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new RotateTransform(turn, s / 2, s / 2) };
+            var g = new Canvas { RenderTransform = new ScaleTransform(s / 12, s / 12) };
+            g.Children.Add(new Path { Data = Freeze(Geometry.Parse("M1,11 C0,5 4,0.500 11.500,0.500 C11.500,8 7,12 1,11 Z")), Fill = B(rgb) });
+            g.Children.Add(new Path { Data = Freeze(Geometry.Parse("M0,12 L8,4 M4,8 L4.200,4.800 M4,8 L7.200,7.800")), Stroke = B(0x5A2412, 150), StrokeThickness = 0.9, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            c.Children.Add(g); return c;
+        }
+
+        /// <summary>Su baloncugu: halka ve parlama.</summary>
+        public static FrameworkElement Bubble(double s)
+        {
+            var c = new Canvas { Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center };
+            c.Children.Add(new Ellipse { Width = s, Height = s, Stroke = B(0xD6F5FF, 220), StrokeThickness = Math.Max(0.8, s / 9), Fill = B(0xBDEBFF, 50) });
+            var d = new Ellipse { Width = s * 0.26, Height = s * 0.26, Fill = B(0xFFFFFF, 230) }; Canvas.SetLeft(d, s * 0.24); Canvas.SetTop(d, s * 0.2); c.Children.Add(d);
+            return c;
+        }
+
+        /// <summary>Kucuk balik.</summary>
+        public static FrameworkElement Fish(double s)
+        {
+            var c = new Canvas { Width = s, Height = s * 0.6, VerticalAlignment = VerticalAlignment.Center };
+            var g = new Canvas { RenderTransform = new ScaleTransform(s / 16, s / 16) };
+            g.Children.Add(new Path { Data = Freeze(Geometry.Parse("M0,1 L4,4 C7,0 13,0 16,4.800 C13,9.600 7,9.600 4,5.600 L0,8.600 C1,6 1,3.600 0,1 Z")), Fill = B(0xFFB25C) });
+            var e = new Ellipse { Width = 1.7, Height = 1.7, Fill = B(0x12344F) }; Canvas.SetLeft(e, 12); Canvas.SetTop(e, 3.2); g.Children.Add(e);
+            c.Children.Add(g); return c;
+        }
+
+        /// <summary>Ufukta yari batmis gunes.</summary>
+        public static FrameworkElement Sun(double s)
+        {
+            var c = new Canvas { Width = s, Height = s * 0.72, VerticalAlignment = VerticalAlignment.Center };
+            c.Children.Add(new Path { Data = Freeze(Geometry.Parse(FormattableString.Invariant($"M{s * 0.1},{s * 0.5} A{s * 0.4},{s * 0.4} 0 0 1 {s * 0.9},{s * 0.5} Z"))), Fill = B(0xFFD36E) });
+            c.Children.Add(new Line { X1 = 0, X2 = s, Y1 = s * 0.62, Y2 = s * 0.62, Stroke = B(0xFFD36E, 200), StrokeThickness = Math.Max(1, s / 11), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            return c;
+        }
+
+        /// <summary>Akan 0 / 1 (terminal).</summary>
+        public static FrameworkElement Bit(int b) => new TextBlock { Text = b.ToString(), FontFamily = Mono, FontSize = 9, Foreground = B(0x5CFF8A, 190) };
+
+        /// <summary>Kapsulun basindaki ve sonundaki susler.</summary>
+        static FrameworkElement Ornament(string st, bool end)
+        {
+            FrameworkElement f = (st, end) switch
+            {
+                ("aurora", false) => Star(5, 0x9CFFDD), ("aurora", true) => Star(3.5, 0xD9C2FF),
+                ("ocean", false) => Fish(17), ("ocean", true) => Bubble(9),
+                ("sunset", false) => Sun(18),
+                ("autumn", false) => Leaf(14, 0xF29A45, -8), ("autumn", true) => Leaf(10, 0xD9612B, 60),
+                ("terminal", false) => new TextBlock { Text = ">", FontFamily = Mono, FontWeight = Theme.Bold, FontSize = 14, Foreground = B(0x3FAF63), VerticalAlignment = VerticalAlignment.Center },
+                ("terminal", true) => new Rectangle { Width = 7, Height = 14, Fill = B(0x5CFF8A, 210), VerticalAlignment = VerticalAlignment.Center },
+                _ => null
+            };
+            if (f != null) f.Margin = end ? new Thickness(st == "aurora" ? 13 : 9, 0, -3, 0) : new Thickness(st == "aurora" ? 2 : -3, 0, st == "aurora" ? 14 : 9, 0);
+            return f;
+        }
 
         /// <summary>Bes yaprakli kiraz cicegi.</summary>
         public static FrameworkElement Blossom(double size, double turn = 0)
@@ -126,7 +221,7 @@ namespace FloatingDock
 
         static TextBlock T(string text, double size, Brush b, bool bold)
         {
-            var t = new TextBlock { Text = text, FontSize = size, Foreground = b, FontFamily = Theme.Ui, VerticalAlignment = VerticalAlignment.Center };
+            var t = new TextBlock { Text = text, FontSize = size, Foreground = b, FontFamily = font, VerticalAlignment = VerticalAlignment.Center };
             if (bold) t.FontWeight = Theme.Bold;
             System.Windows.Documents.Typography.SetNumeralAlignment(t, FontNumeralAlignment.Tabular);
             return t;
@@ -138,13 +233,13 @@ namespace FloatingDock
             row.Children.Clear();
             if (wave is FrameworkElement { Parent: Panel old }) old.Children.Remove(wave); // dalga tek oge: onceki yerinden (saat stilinde ic panel) ayir
             row.Height = Height(st);
-            Brush ink = st == "snow" ? B(0x14304A) : st == "sakura" ? B(0x5A2140) : st == "night" ? B(0xFFF4D6) : Brushes.White,
-                dim = st == "snow" ? B(0x4B6B80) : st == "sakura" ? B(0xA0587A) : st == "night" ? B(0x9FB0D8) : st == "newyear" ? B(0xFFD6DA) : B(0xB4BCC6),
-                hot = st == "snow" ? B(0xB3382B) : st == "sakura" ? B(0xC2334D) : st == "newyear" ? B(0xFFE08A) : B(0xFF8A6B);
+            var (ink, dim, hot) = Tone(st);
+            font = st == "terminal" ? Mono : Theme.Ui;
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(15, 12); f.Margin = new Thickness(-4, 0, 9, 0); row.Children.Add(f); }
             if (st == "night" && parts.Count > 0) { var f = Moon(14); f.Margin = new Thickness(-3, 0, 10, 0); row.Children.Add(f); }
             if (st == "newyear" && parts.Count > 0) { var f = Bauble(12); f.Margin = new Thickness(-3, -2, 10, 0); row.Children.Add(f); }
+            if (parts.Count > 0 && Ornament(st, false) is { } head) row.Children.Add(head);
             if (wave != null && parts.Count > 0) row.Children.Add(wave);
             bool ringBefore = false;
             for (int i = 0; i < parts.Count; i++)
@@ -164,6 +259,7 @@ namespace FloatingDock
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(11, -20); f.Margin = new Thickness(9, 0, -4, 0); f.Opacity = 0.85; row.Children.Add(f); }
             if (st == "night" && parts.Count > 0) { var f = new Canvas { Width = 14, Height = 16, Margin = new Thickness(9, 0, -4, 0), VerticalAlignment = VerticalAlignment.Center }; var a = Star(4); Canvas.SetLeft(a, 4); Canvas.SetTop(a, 5); var b = Star(2.4); Canvas.SetLeft(b, 11); Canvas.SetTop(b, 12); f.Children.Add(a); f.Children.Add(b); row.Children.Add(f); }
             if (st == "newyear" && parts.Count > 0) { var f = Flake(12); f.Margin = new Thickness(9, 0, -4, 0); row.Children.Add(f); }
+            if (parts.Count > 0 && Ornament(st, true) is { } tail) row.Children.Add(tail);
         }
 
         static StackPanel Segment((string key, string label, string value, bool hot) p, bool first, double size, Brush ink, Brush dim, Brush hot)

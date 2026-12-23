@@ -123,24 +123,27 @@ namespace FloatingDock
         }
 
         // ================= kisa bilgi: kamera/mikrofon, Caps Lock =================
+        Action toastClick;
         DateTime toastUntil; TextBlock toastText, toastGlyph; Ellipse toastDot;
         Ellipse privDot;
         bool camWas, micWas;
 
         FrameworkElement BuildToast()
         {
-            var g = new Grid { Width = 300, Height = 44, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+            var g = new Grid { Width = 378, Height = 44, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             toastDot = new Ellipse { Width = 9, Height = 9, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             toastGlyph = new TextBlock { FontFamily = IconFont, FontSize = 15, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            toastText = Text(13, Brushes.White); toastText.MaxWidth = 250;
+            toastText = Text(13, Brushes.White); toastText.MaxWidth = 330;
             sp.Children.Add(toastDot); sp.Children.Add(toastGlyph); sp.Children.Add(toastText);
-            g.Children.Add(sp);
+            g.Children.Add(sp); g.Background = Brushes.Transparent;
+            g.MouseLeftButtonUp += (s, e) => { if (toastClick == null) return; e.Handled = true; toastUntil = default; var c = toastClick; toastClick = null; c(); ApplyState(); };
             return g;
         }
 
-        void Toast(string text, Color? dot, string glyph, double secs)
+        void Toast(string text, Color? dot, string glyph, double secs, Action click = null)
         {
+            toastClick = click;
             toastText.Text = text;
             toastDot.Visibility = dot != null ? Visibility.Visible : Visibility.Collapsed; if (dot != null) toastDot.Fill = new SolidColorBrush(dot.Value);
             toastGlyph.Visibility = glyph != null ? Visibility.Visible : Visibility.Collapsed; toastGlyph.Text = glyph ?? "";
@@ -258,6 +261,15 @@ namespace FloatingDock
             privDot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             WireDrop();
             Shots.Taken += s => Dispatcher.BeginInvoke(new Action(() => OnShot(s)));
+            HeavyApp.Changed += () => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                heavyText.Text = HeavyApp.Name == null ? "Yoran uygulama yok, bilgisayar rahat" : "En çok yoran: " + HeavyApp.Name + "  %" + HeavyApp.Percent;
+            }));
+            HeavyApp.Alert += (name, pct) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!Settings.Current.HeavyAlert || Settings.Current.DoNotDisturb || Pomodoro.Quiet || GameMode.Active || fullscreen) return;
+                Toast(name + " işlemciyi yoruyor · %" + pct, Color.FromRgb(0xFF, 0x7A, 0x55), null, 5, () => { try { Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } });
+            }));
             Privacy.Changed += () => Dispatcher.BeginInvoke(new Action(OnPrivacy));
         }
 
@@ -288,7 +300,7 @@ namespace FloatingDock
             {
                 case "shot": w = 400; h = 92; r = 20; return true;
                 case "drop": w = 330; h = 58; r = 20; return true;
-                case "toast": w = Math.Max(220, Math.Min(340, MeasureToast() + 44)); h = 40; r = 20; return true;
+                case "toast": w = Math.Max(220, Math.Min(380, MeasureToast() + 44)); h = 40; r = 20; return true;
                 case "nyf": w = 150; h = 70; r = 35; return true;
                 case "nyp": w = 340; h = 62; r = 31; return true;
                 case "ny": w = 220; h = 40; r = 20; return true;

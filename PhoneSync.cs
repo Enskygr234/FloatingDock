@@ -347,7 +347,7 @@ namespace FloatingDock
                 if (hello?["t"]?.GetValue<string>() != "hello" || hello["id"]?.GetValue<string>() != PcId) { tc.Close(); return; }
                 var phoneNonce = Convert.FromBase64String(hello["nonce"]!.GetValue<string>());
                 var pcNonce = RandomNumberGenerator.GetBytes(16);
-                c.WriteJson(key, new JsonObject { ["t"] = "welcome", ["v"] = Version, ["name"] = Environment.MachineName, ["nonce"] = Convert.ToBase64String(pcNonce) });
+                c.WriteJson(key, new JsonObject { ["t"] = "welcome", ["v"] = Version, ["name"] = Environment.MachineName, ["nonce"] = Convert.ToBase64String(pcNonce), ["f"] = PhoneRemote.Features() });
                 c.Session = Derive(key, phoneNonce, pcNonce);
                 string name = hello["dev"]?.GetValue<string>() ?? "Telefon";
                 var f = new HashSet<string>();
@@ -359,7 +359,7 @@ namespace FloatingDock
                 lock (gate) { old = conn; conn = c; }
                 old?.Close();
                 if (Settings.Current.PhoneName != name || Settings.Current.PhoneHost != host) { Settings.Current.PhoneName = name; Settings.Current.PhoneHost = host; Settings.Current.SaveQuiet(); }
-                LastError = null;
+                LastError = null; PhoneRemote.Reset();
                 Fire();
                 SendMedia(true); // yeni baglanan telefon ayni bilgiyi de alsin
                 tc.ReceiveTimeout = 45000; // telefon 15 sn'de bir "ping" atar
@@ -400,6 +400,7 @@ namespace FloatingDock
         static void Handle(JsonObject m)
         {
             string S(string k) => m[k]?.GetValue<string>() ?? "";
+            if (PhoneRemote.Handle(S("t"), m)) return;
             switch (S("t"))
             {
                 case "status":
@@ -446,7 +447,7 @@ namespace FloatingDock
                 case "file_start": FileStart(m); break;
                 case "file_data": FileData(m); break;
                 case "file_end": FileEnd(m); break;
-                case "cmd": Command(S("c"), m["v"]?.GetValue<double>() ?? 0); break;
+                case "cmd": if (!PhoneRemote.Command(S("c"), S("s"))) Command(S("c"), m["v"]?.GetValue<double>() ?? 0); break;
             }
         }
 
@@ -541,7 +542,7 @@ namespace FloatingDock
             }
             if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
             if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });
-            try { Application.Current?.Dispatcher.BeginInvoke(new Action(SendMedia)); } catch { }
+            try { Application.Current?.Dispatcher.BeginInvoke(new Action(() => { SendMedia(); PhoneRemote.Push(); })); } catch { }
         }
 
         // ---------------- pano ----------------

@@ -583,9 +583,15 @@ namespace FloatingDock
             own.TextChanged += (s, e) => { S.TopText = own.Text; Changed(); };
             Row("Kendi yazın", "Adın, takımın, ne istersen. Boşsa görünmez", own);
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
+            Group("Pomodoro", "Kapsüle sağ tıkla ya da takvim panelinden başlat. Surat gözlük takıp seninle odaklanır");
+            Slider("Odak süresi", null, 10, 60, S.PomoWork, x => Math.Round(x) + " dk", x => S.PomoWork = (int)Math.Round(x));
+            Slider("Mola süresi", "Dördüncü turdan sonra üç katı", 3, 20, S.PomoBreak, x => Math.Round(x) + " dk", x => S.PomoBreak = (int)Math.Round(x));
+            Row("Odakta bildirimleri sustur", "Gelenler takvim panelinde birikir, molada bakarsın", Tog("Odakta bildirimleri sustur", S.PomoQuiet, v => S.PomoQuiet = v));
+            Row("Başlat", Pomodoro.Today > 0 ? "Bugün " + Pomodoro.Today + " tur bitirdin" : "Kapsüle sağ tıklayıp da başlatabilirsin", Flyout.SecondaryButton("Pomodoro başlat", Pomodoro.Start));
             Group("Davranış");
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
             Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
+            Row("Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler", Tog("Yoran uygulamayı söylesin", S.HeavyAlert, v => S.HeavyAlert = v));
             Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));
             Row("Kamera ve mikrofon ışığı", "Bir uygulama kamerayı kullanınca yeşil, mikrofonu kullanınca turuncu nokta yanar", Tog("Kamera ve mikrofon ışığı", S.PrivacyDot, v => S.PrivacyDot = v));
             Row("Yılbaşı geri sayımı", "31 Aralık'ın son saatinde kapsül sayar, gece yarısı havai fişek", Tog("Yılbaşı geri sayımı", S.NewYearCountdown, v => S.NewYearCountdown = v));
@@ -1474,6 +1480,7 @@ namespace FloatingDock
                 Grid.SetColumn(how, 1); sp.Children.Add(how);
                 Block(null, null, sp);
             }
+            Row("Fare ve klavye", "Telefon, bilgisayarın faresi ve klavyesi olabilsin. Güvenlik kilidi açıkken çalışmaz", Tog("Telefon fare ve klavye olabilsin", S.PhoneInput, v => S.PhoneInput = v));
             Row("Pano eşitleme", "Bir tarafta kopyalanan yazı diğerine de geçsin", Tog("Pano eşitleme", S.PhoneClipboard, v => S.PhoneClipboard = v));
             Row("Dock'ta telefon düğmesi", "Pil yüzdesi ve telefon paneli", Tog("Dock'ta telefon düğmesi", S.DockPhone, v => S.DockPhone = v));
             pane.Children.Add(Buttons(Flyout.PrimaryButton("APK'yı indir", () => Shell("https://github.com/Enskygr234/FloatingDock/releases/tag/android-son")),

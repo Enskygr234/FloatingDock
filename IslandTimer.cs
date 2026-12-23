@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace FloatingDock
 {
@@ -12,6 +12,7 @@ namespace FloatingDock
         /// <summary>Geri sayimin toplam suresi (etiket icin: "5 dk zamanlayıcı").</summary>
         public static TimeSpan Total { get; private set; }
 
+        static bool finishing;
         static DateTime startedAt;     // son "devam" ani
         static TimeSpan banked;        // duraklatmadan onceki birikmis sure
 
@@ -65,6 +66,7 @@ namespace FloatingDock
         public static void Stop()
         {
             if (!Active) return;
+            Pomodoro.LastLabel = Label; if (!finishing) Pomodoro.Reset();
             Mode = Kind.None; Paused = false; banked = TimeSpan.Zero;
             Changed?.Invoke();
         }
@@ -74,14 +76,52 @@ namespace FloatingDock
         {
             if (Mode == Kind.Countdown && !Paused && Value <= TimeSpan.Zero)
             {
-                Stop();
+                finishing = true; try { Stop(); } finally { finishing = false; }
                 Finished?.Invoke();
             }
         }
 
         public static string Format(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
 
-        public static string Label => Mode == Kind.Stopwatch ? "Kronometre"
+        public static string Label => Pomodoro.On ? Pomodoro.Label : Mode == Kind.Stopwatch ? "Kronometre"
             : Total.TotalMinutes >= 1 && Total.Seconds == 0 ? (int)Total.TotalMinutes + " dk zamanlayıcı" : "Zamanlayıcı";
+    }
+
+    /// <summary>Pomodoro: odak ve mola turlari. Sureyi IslandTimer sayar; dort turdan sonra uzun mola ile biter.</summary>
+    static class Pomodoro
+    {
+        public const int Rounds = 4;
+        public static bool On { get; private set; }
+        public static bool Resting { get; private set; }
+        public static int Round { get; private set; }
+        /// <summary>Biten sayacin adi (bildirim icin; Stop'tan once alinir).</summary>
+        public static string LastLabel = "";
+        public static bool Quiet => On && !Resting && Settings.Current.PomoQuiet;
+        public static string Label => !Resting ? "Odak " + Round + "/" + Rounds : Round >= Rounds ? "Uzun mola" : "Mola";
+        static string Day => DateTime.Now.ToString("yyyy-MM-dd");
+        public static int Today => Settings.Current.PomoDay == Day ? Settings.Current.PomoCount : 0;
+
+        // CI: dakikalar saniye olsun
+        static TimeSpan Span(int m) => Environment.GetEnvironmentVariable("FD_POMO_TEST") == "1" ? TimeSpan.FromSeconds(m) : TimeSpan.FromMinutes(m);
+
+        public static void Start() { On = true; Resting = false; Round = 1; IslandTimer.StartCountdown(Span(Settings.Current.PomoWork)); }
+        public static void Reset() { On = Resting = false; Round = 0; }
+
+        /// <summary>Sure doldu: siradaki bolume gec, gosterilecek yaziyi ver.</summary>
+        public static (string title, string body) Next()
+        {
+            var s = Settings.Current;
+            if (!Resting)
+            {
+                s.PomoCount = Today + 1; s.PomoDay = Day; s.SaveQuiet();
+                Resting = true; bool longer = Round >= Rounds; int m = longer ? s.PomoBreak * 3 : s.PomoBreak;
+                IslandTimer.StartCountdown(Span(m));
+                return ("Eline sağlık, " + Round + ". tur bitti", (longer ? "Uzun mola: " : "Mola: ") + m + " dk. Kalk, su iç, uzağa bak");
+            }
+            if (Round >= Rounds) { Reset(); return ("Pomodoro tamam", "Dört tur bitti. Bugün toplam " + Today + " tur yaptın"); }
+            Resting = false; Round++;
+            IslandTimer.StartCountdown(Span(s.PomoWork));
+            return ("Mola bitti", Round + ". tur başladı: " + s.PomoWork + " dk odak");
+        }
     }
 }

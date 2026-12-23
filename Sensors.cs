@@ -50,6 +50,7 @@ namespace FloatingDock
                     CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature();
                 }
                 if (Program.Demo && CpuTemp == null) { CpuTemp = 54; Source = "Örnek değer"; }
+                HeavyApp.Poll(Cpu, CpuTemp >= Settings.Current.TopHot);
                 round++;
                 Changed?.Invoke();
             }

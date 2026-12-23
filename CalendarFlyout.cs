@@ -241,7 +241,11 @@ namespace FloatingDock
                 chip.ToolTip = m == 0 ? "Kronometreyi başlat (adada görünür)" : label + " geri sayım başlat (adada görünür)";
                 timerChips.Children.Add(chip);
             }
-            sp.Children.Add(timerChips);
+            var pomo = Clickable(new TextBlock { Text = "Pomodoro", FontFamily = Theme.Ui, FontSize = Theme.Caption + 0.5, Foreground = Theme.Fg(), Margin = new Thickness(10, 5, 10, 6) }, Pomodoro.Start, Theme.RadiusSm, (byte)(Theme.SurfaceIdle + 4), (byte)(Theme.SurfaceHover + 6));
+            pomo.BorderBrush = Theme.Ink(Theme.StrokeSubtle); pomo.Margin = new Thickness(0, 6, 6, 0); pomo.HorizontalAlignment = HorizontalAlignment.Left;
+            pomo.ToolTip = "Odak ve mola turları. Surat gözlük takıp seninle çalışır";
+            timerChips.IsVisibleChanged += (s, e) => pomo.Visibility = timerChips.Visibility;
+            sp.Children.Add(timerChips); sp.Children.Add(pomo);
 
             timerRunning.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             timerRunning.ColumnDefinitions.Add(new ColumnDefinition());

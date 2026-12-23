@@ -56,6 +56,14 @@ namespace FloatingDock
         public bool NewYearCountdown { get; set; } = true;
         /// <summary>Windows isi bolgesi CPU isisi degildir (cogu bilgisayarda sabit, uydurma bir deger): istenmedikce gosterme.</summary>
         public bool ApproxTemp { get; set; } = false;
+        /// <summary>v2.2: islemciyi uzun sure yoran uygulamayi soyle.</summary>
+        public bool HeavyAlert { get; set; } = true;
+        /// <summary>v2.2 pomodoro: odak ve mola suresi (dk), odakta bildirimler sussun, bugun biten tur.</summary>
+        public int PomoWork { get; set; } = 25;
+        public int PomoBreak { get; set; } = 5;
+        public bool PomoQuiet { get; set; }
+        public string PomoDay { get; set; } = "";
+        public int PomoCount { get; set; }
         public string EyeColor { get; set; } = "ice";
         public bool EyeFollow { get; set; } = true;
         /// <summary>v2.2: ust kapsulun gorunumu (boyut %, opaklik %, kose px, renk) ve icindekilerin sirasi.</summary>
@@ -93,6 +101,8 @@ namespace FloatingDock
         public string PhoneHost { get; set; } = "";
         /// <summary>Kopyalanan yazi iki yonde gecsin; dock'ta telefon dugmesi (pil yuzdesiyle).</summary>
         public bool PhoneClipboard { get; set; } = true;
+        /// <summary>v2.2: telefon fare ve klavye olabilsin (bilgisayarda izin verilince acilir).</summary>
+        public bool PhoneInput { get; set; }
         public bool DockPhone { get; set; } = true;
         /// <summary>v2.1: pano gecmisi (yalniz bellekte), dock'ta pano dugmesi, muzik kapagindan renk, kapsulde muzik / aktarim.</summary>
         public bool ClipHistory { get; set; } = true;
@@ -230,6 +240,8 @@ namespace FloatingDock
         public bool WidgetToday { get; set; } = true;
         public string WidgetSide { get; set; } = "right";
 
+        /// <summary>Ayar dosyasi hic yoktu: karsilama ekrani gosterilir.</summary>
+        public static bool FirstRun { get; private set; }
         static Settings current;
         public static Settings Current => current ??= Load();
 
@@ -240,7 +252,8 @@ namespace FloatingDock
             Settings s = null;
             try
             {
-                if (File.Exists(FilePath)) s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath));
+                FirstRun = !File.Exists(FilePath);
+                if (!FirstRun) s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath));
             }
             catch (Exception ex) { Program.Log(ex); }
             s ??= new Settings();

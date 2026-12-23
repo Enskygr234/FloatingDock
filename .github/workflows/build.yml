@@ -167,9 +167,9 @@ jobs:
           $tf = Join-Path $shots "telefon.txt"
           (New-Object -ComObject Shell.Application).MinimizeAll()
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
-          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"
+          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"; $env:FD_INPUT_TEST = "1"
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
-          Remove-Item Env:FD_REPLY_TEST
+          Remove-Item Env:FD_REPLY_TEST, Env:FD_INPUT_TEST
           $tp = Start-Process python -ArgumentList "tools/sahte_telefon.py", "`"$set`"", "`"$tf`"" -PassThru -NoNewWindow
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_bildirim.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Shot "telefon-bildirim"
@@ -230,14 +230,14 @@ jobs:
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "kapsul-ozel"; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } else { "TEST HATA ozel kapsulle dock kapandi" | Tee-Object -FilePath $yeni -Append }
           Add-Type -Namespace W -Name A -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d);'
           [W.A]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3) | Out-Null # sanal Windows'ta animasyonlar kapali gelir: gercek bilgisayar gibi ac
-          foreach ($st in "snow", "rings", "neon", "clock", "sakura", "night", "newyear") {
+          foreach ($st in "snow", "rings", "neon", "clock", "sakura", "night", "newyear", "aurora", "ocean", "sunset", "autumn", "terminal") {
             $j = $orj | ConvertFrom-Json
             foreach ($kv in @{ TopStyle = $st; TopClock = $true; TopPhone = $false; TopWeather = $false; TopNet = $true; TopText = "Rwayz"; IslandX = 0.5; TopOrder = @("cpu", "ram", "net", "clock", "text") }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }
             $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
             [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
             $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 14; Shot "stil-$st"
             if ($st -eq "snow") { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)), 24; Start-Sleep -Seconds 2; Shot "stil-snow-acik" }
-            if ($st -in "sakura", "night", "newyear") { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)), 20; Start-Sleep -Milliseconds 1100; Shot "stil-$st-yaprak"; Start-Sleep -Milliseconds 700; Shot "stil-$st-yaprak2" }
+            if ($st -in "sakura", "night", "newyear", "aurora", "ocean", "sunset", "autumn", "terminal") { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)), 20; Start-Sleep -Milliseconds 1100; Shot "stil-$st-yaprak"; Start-Sleep -Milliseconds 700; Shot "stil-$st-yaprak2" }
             if ($p.HasExited) { "TEST HATA stil $st ile dock kapandi" | Tee-Object -FilePath $yeni -Append } else { "TEST stil $st TAMAM" | Tee-Object -FilePath $yeni -Append; $p.Kill(); $p.WaitForExit() }
           }
           $eski = "$env:TEMP\fd21.exe"; Invoke-WebRequest -UseBasicParsing "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v2.1.0/FloatingDock.exe" -OutFile $eski
@@ -317,7 +317,7 @@ jobs:
           function Kirp($ad) { $b = New-Object System.Drawing.Bitmap 420, 120; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2 - 210)), 0), [System.Drawing.Point]::Empty, $b.Size); $b.Save("$shots\$ad.png"); $g.Dispose(); $b.Dispose() }
           function Tik($n, $ara) { for ($i = 0; $i -lt $n; $i++) { [M]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 40; [M]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds $ara } }
           $ox = [int]([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width / 2)
-          foreach ($e in @("face", "ice", "robot", 20, 400, $true), @("face", "green", "cat", 1000, 500, $false), @("face", "pink", "heart", 900, 600, $false), @("face", "amber", "pixel", 20, 100, $false), @("face", "ice", "robot", 300, 500, $false), @("face", "ice", "robot", 20, 400, $false, "sakura"), @("face", "ice", "cat", 20, 400, $false, "snow"), @("face", "ice", "robot", 20, 400, $false, "neon"), @("face", "ice", "robot", 20, 400, $false, "night"), @("face", "ice", "robot", 20, 400, $false, "newyear"), @("eyes", "ice", "heart", 20, 400, $false, "sakura"), @("eyes", "ice", "robot", 20, 400, $false), @("eye", "violet", "robot", 900, 600, $false), @("line", "ice", "robot", 20, 400, $false)) {
+          foreach ($e in @("face", "ice", "robot", 20, 400, $true), @("face", "green", "cat", 1000, 500, $false), @("face", "pink", "heart", 900, 600, $false), @("face", "amber", "pixel", 20, 100, $false), @("face", "ice", "robot", 300, 500, $false), @("face", "ice", "robot", 20, 400, $false, "sakura"), @("face", "ice", "cat", 20, 400, $false, "snow"), @("face", "ice", "robot", 20, 400, $false, "neon"), @("face", "ice", "robot", 20, 400, $false, "night"), @("face", "ice", "robot", 20, 400, $false, "newyear"), @("face", "ice", "robot", 20, 400, $false, "aurora"), @("face", "ice", "robot", 20, 400, $false, "ocean"), @("face", "ice", "robot", 20, 400, $false, "sunset"), @("face", "ice", "robot", 20, 400, $false, "autumn"), @("face", "ice", "robot", 20, 400, $false, "terminal"), @("eyes", "ice", "heart", 20, 400, $false, "sakura"), @("eyes", "ice", "robot", 20, 400, $false), @("eye", "violet", "robot", 900, 600, $false), @("line", "ice", "robot", 20, 400, $false)) {
             $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopRest = $e[0]; EyeColor = $e[1]; EyeStyle = $e[2]; FaceMoods = $e[5]; TopStyle = $(if ($e.Count -gt 6) { $e[6] } else { "classic" }); IslandX = 0.5; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
             $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 2
             $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
@@ -399,6 +399,38 @@ jobs:
           "TEST yilbasi geri sayimi: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           } catch { "TEST ek ozellikler HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
+          # 5j) v2.2: karsilama ekrani, pomodoro, yoran uygulama
+          try {
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+          $j = $orj | ConvertFrom-Json; foreach ($kv in @{ TopStyle = "sakura"; FaceTheme = $true; IslandX = 0.5; TopShrink = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          $env:FD_WELCOME_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_WELCOME_TEST
+          Start-Sleep -Seconds 9; Shot "karsilama-1"; Start-Sleep -Seconds 6; Shot "karsilama-2"; Start-Sleep -Seconds 6; Shot "karsilama-3"; Start-Sleep -Seconds 6; Shot "karsilama-4"
+          "TEST karsilama: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          foreach ($st in "classic", "sakura") {
+            $j | Add-Member -Force TopStyle $st; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            $env:FD_POMO_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_POMO_TEST
+            Start-Sleep -Seconds 9; Kirp2 "pomo-$st-odak" 520 80
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $ox, 24; Start-Sleep -Milliseconds 1200; Kirp2 "pomo-$st-panel" 520 140
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+            $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4; Kirp2 "pomo-$st-mini" 520 80
+            for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Milliseconds 500; if ((Get-Content $set -Raw | ConvertFrom-Json).PomoCount -ge 1) { break } }
+            Start-Sleep -Milliseconds 900; Kirp2 "pomo-$st-bitti" 520 120
+            "TEST pomodoro ${st}: biten tur $((Get-Content $set -Raw | ConvertFrom-Json).PomoCount) $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          # yoran uygulama: butun cekirdekleri dolduran surecler
+          $orj | Set-Content $set -Encoding utf8
+          $env:FD_HEAVY_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Remove-Item Env:FD_HEAVY_TEST; Start-Sleep -Seconds 9
+          $yk = 1..[Environment]::ProcessorCount | ForEach-Object { Start-Process powershell -ArgumentList "-NoProfile", "-Command", "`$s=[Diagnostics.Stopwatch]::StartNew(); while(`$s.Elapsed.TotalSeconds -lt 40){}" -WindowStyle Hidden -PassThru }
+          for ($i = 1; $i -le 7; $i++) { Start-Sleep -Milliseconds 2500; Kirp2 "yoran-$i" 520 80 }
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $ox, 24; Start-Sleep -Milliseconds 3200; Kirp2 "yoran-panel" 520 220
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 400
+          "TEST yoran uygulama: $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object -FilePath $yeni -Append
+          $yk | Stop-Process -Force -ErrorAction SilentlyContinue; if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          } catch { "TEST karsilama/pomodoro HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900

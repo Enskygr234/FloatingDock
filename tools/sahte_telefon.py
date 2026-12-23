@@ -62,7 +62,7 @@ try:
 except Exception as e: say(False, "yanlış anahtar denemesi: %r" % e)
 
 # 2) dogru anahtar: el sikisma, muzik bilgisi
-L = Link(); w = L.hello()
+L = Link(); w = w0 = L.hello()
 say(w and w.get("t") == "welcome", "eşleşme anahtarıyla bağlandı, bilgisayar: %s" % (w or {}).get("name"))
 m = L.wait("media"); say(m is not None and m.get("title") == "Buzul Yolu", "bilgisayarda çalan şarkı telefona geldi: %r" % (m or {}).get("title"))
 
@@ -110,6 +110,37 @@ say(os.path.exists(p) and hashlib.sha256(open(p, "rb").read()).digest() == hashl
 # 8) uzaktan kumanda: ses
 L.send({"t": "cmd", "c": "vol", "v": 0.35}); m = L.wait("media", 4)
 say(m is not None and (m.get("vol", -1) < 0 or abs(m["vol"] - 0.35) < 0.02), "telefondan ses düzeyi değişti (%s)" % (m or {}).get("vol"))
+
+# 8b) v2.2 kumandasi: bilgisayar durumu, stil, pomodoro, fare ve klavye izni
+def pc(f, t=8):
+    end = time.time() + t
+    while time.time() < end:
+        x = L.wait("pc", max(.3, end - time.time()))
+        if x is None: return None
+        if f(x): return x
+say("input" in (w0.get("f") or []), "bilgisayar yeteneklerini söyledi: %s" % w0.get("f"))
+L.send({"t": "watch", "on": True}); m = pc(lambda x: True)
+say(m is not None and 0 <= m["cpu"] <= 100 and m["ramt"] > 0 and len(m["styles"]) >= 12, "bilgisayarın durumu geldi: işlemci %%%s, bellek %s/%s GB" % ((m or {}).get("cpu"), (m or {}).get("ramu"), (m or {}).get("ramt")))
+eski = (m or {}).get("style", "classic")
+L.send({"t": "cmd", "c": "style", "s": "ocean"}); say(pc(lambda x: x["style"] == "ocean") is not None, "stil telefondan değişti")
+L.send({"t": "cmd", "c": "style", "s": "yok"}); L.send({"t": "cmd", "c": "style", "s": eski}); say(pc(lambda x: x["style"] == eski) is not None, "stil geri alındı, bilinmeyen stil yok sayıldı")
+L.send({"t": "cmd", "c": "pomo"}); say(pc(lambda x: x["pomo"]["on"] and x["pomo"]["left"] > 0) is not None, "pomodoro telefondan başladı")
+L.send({"t": "cmd", "c": "pomo_stop"}); say(pc(lambda x: not x["pomo"]["on"]) is not None, "pomodoro telefondan bitti")
+import ctypes, ctypes.wintypes as wt
+U = ctypes.windll.user32
+def pos(): p0 = wt.POINT(); U.GetCursorPos(ctypes.byref(p0)); return p0.x, p0.y
+U.SetCursorPos(300, 300); L.send({"t": "mouse", "x": 40, "y": 0}); time.sleep(1); say(pos() == (300, 300), "izin yokken telefon fareyi oynatamadı: %s" % (pos(),))
+L.send({"t": "input_ask"}); say(pc(lambda x: x["input"], 10) is not None, "bilgisayarda izin verilince telefon haberdar oldu")
+U.SetCursorPos(300, 300)
+for _ in range(5): L.send({"t": "mouse", "x": 10, "y": 6})
+time.sleep(1); x, y = pos(); say(x > 310 and y > 305, "telefon fareyi oynattı: %s" % ((x, y),))
+np = subprocess.Popen(["notepad"]); time.sleep(3)
+L.send({"t": "type", "text": "Merhaba ğüşıöç"}); L.send({"t": "key", "k": "back"}); time.sleep(1.5)
+U.FindWindowW.restype = U.FindWindowExW.restype = wt.HWND; U.FindWindowExW.argtypes = [wt.HWND, wt.HWND, wt.LPCWSTR, wt.LPCWSTR]; U.SendMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPVOID]
+nw = U.FindWindowW("Notepad", None); ed = U.FindWindowExW(nw, None, "Edit", None); buf = ctypes.create_unicode_buffer(200)
+if ed: U.SendMessageW(ed, 0x0D, 200, buf)
+say(buf.value == "Merhaba ğüşıö", "telefondan yazılan metin Not Defteri'ne geçti: %r" % buf.value); np.kill()
+L.send({"t": "watch", "on": False}); U.SetCursorPos(20, 300)
 
 # 9) eski bir cerceveyi tekrar gondermek baglantiyi koparmali
 L.send(None, raw=L.sent[3])

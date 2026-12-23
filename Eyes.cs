@@ -23,10 +23,10 @@ namespace FloatingDock
         };
         public static readonly (string key, string name)[] Styles = { ("robot", "Robot"), ("cat", "Kedi"), ("heart", "Kalp"), ("pixel", "Piksel") };
         /// <summary>Ayarlardaki ornek satiri icin.</summary>
-        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın") };
+        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın"), ("focus", "Odakta") };
 
         /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
-        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" ? CapsuleStyle.Now : "classic";
+        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" ? CapsuleStyle.Now : "classic";
 
         static SolidColorBrush Br(uint rgb, byte a = 255) { var b = new SolidColorBrush(Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); b.Freeze(); return b; }
 
@@ -39,6 +39,7 @@ namespace FloatingDock
                 case "snow": return (new LinearGradientBrush(Color.FromRgb(0xF7, 0xFC, 0xFF), Color.FromRgb(0xDC, 0xEE, 0xF7), 90), Br(0xFFFFFF, 235), 1, null);
                 case "night": return (new LinearGradientBrush(Color.FromRgb(0x0E, 0x1A, 0x3A), Color.FromRgb(0x22, 0x30, 0x6A), 0), Br(0x9FB4FF, 90), 1, null);
                 case "newyear": return (new LinearGradientBrush(Color.FromRgb(0xB3, 0x26, 0x3A), Color.FromRgb(0x7E, 0x16, 0x26), 90), Br(0xFFD98A, 170), 1, null);
+                case "aurora": case "ocean": case "sunset": case "autumn": case "terminal": { var l = CapsuleStyle.Look(ThemeKey, null, true); return (l.back, l.line, 1, null); }
                 case "neon": return (Br(0x07090F, 252), new LinearGradientBrush(Color.FromRgb(0x3F, 0xB6, 0xFF), Color.FromRgb(0x8A, 0x6B, 0xFF), 0), 1.5, Perf.Saver ? null : new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.7, Color = Color.FromRgb(0x5A, 0x8B, 0xFF) });
                 default: return (Br(0x15181C, 252), Theme.OnDark(40), 0.7, null);
             }
@@ -55,6 +56,11 @@ namespace FloatingDock
                     case "night": return Color.FromRgb(0xFF, 0xE9, 0xA8);
                     case "newyear": return Color.FromRgb(0xFF, 0xFF, 0xFF);
                     case "neon": return Color.FromRgb(0x6F, 0xD8, 0xFF);
+                    case "aurora": return Color.FromRgb(0x9C, 0xFF, 0xDD);
+                    case "ocean": return Color.FromRgb(0xDD, 0xF6, 0xFF);
+                    case "sunset": return Color.FromRgb(0xFF, 0xE7, 0xB8);
+                    case "autumn": return Color.FromRgb(0xFF, 0xD0, 0x8F);
+                    case "terminal": return Color.FromRgb(0x5C, 0xFF, 0x8A);
                 }
                 if (Settings.Current.EyeColor == "accent") return Theme.AccentOnDark;
                 foreach (var p in Palette) if (p.key == Settings.Current.EyeColor) return p.color;
@@ -63,14 +69,15 @@ namespace FloatingDock
         }
         /// <summary>"face" | "eyes" | "eye" | "line"</summary>
         public static string Now => Settings.Current.TopRest switch { "line" => "line", "eye" => "eye", "eyes" => "eyes", _ => "face" };
-        public static string Style => Settings.Current.EyeStyle is "cat" or "heart" or "pixel" ? Settings.Current.EyeStyle : "robot";
+        public static string Style => Settings.Current.EyeStyle is "cat" or "heart" or "pixel" ? Settings.Current.EyeStyle : ThemeKey == "terminal" ? "pixel" : "robot";
         public static (double w, double h, double top) Size(string kind) => kind switch { "line" => (120, 5, 3), "eye" => (46, 20, 2), "eyes" => (52, 18, 2), _ => (62, 28, 1) };
 
         static readonly Color Hot = Color.FromRgb(0xFF, 0x7A, 0x55), Mad = Color.FromRgb(0xFF, 0x5A, 0x5A), Dark = Color.FromRgb(0x10, 0x13, 0x17);
         static readonly Random rnd = new Random();
 
         readonly string kind, style, theme;
-        readonly bool sample;
+        readonly bool sample, dark;
+        readonly Color? tint;
         readonly SolidColorBrush ink = new SolidColorBrush(Pick);
         readonly TranslateTransform look = new TranslateTransform(), lookFace = new TranslateTransform();
         readonly ScaleTransform lid = new ScaleTransform(1, 1), pop = new ScaleTransform(1, 1);
@@ -79,9 +86,11 @@ namespace FloatingDock
         (int x, int y) gaze; bool wasAsleep;
         readonly List<DateTime> pokes = new List<DateTime>();
 
-        public Eyes(string kind, string forceMood = null)
+        public Eyes(string kind, string forceMood = null, bool onDark = false)
         {
             this.kind = kind; style = Style; theme = ThemeKey; sample = forceMood != null;
+            if (onDark && ThemeKey is "snow" or "sakura") ink.Color = tint = ThemeKey == "snow" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); // koyu zeminde okunan renk
+            dark = onDark;
             var (w, h, _) = Size(kind);
             Width = w; Height = h; IsHitTestVisible = false; ClipToBounds = false;
             RenderTransform = pop; RenderTransformOrigin = new Point(0.5, 0.5);
@@ -120,7 +129,7 @@ namespace FloatingDock
         {
             if (sample) return;
             var now = DateTime.Now;
-            bool hot = Sensors.CpuTemp >= Settings.Current.TopHot, moods = Settings.Current.FaceMoods;
+            bool hot = Sensors.CpuTemp >= Settings.Current.TopHot || HeavyApp.Strained, moods = Settings.Current.FaceMoods;
             if (kind == "eye") { TickRealEye(cx, cy, px, py, hot); return; }
             double idle = IdleSeconds();
             bool asleep = idle > 120 && (Settings.Current.EyeFollow || moods);
@@ -150,7 +159,7 @@ namespace FloatingDock
             Blink();
         }
 
-        void Blink()
+        internal void Blink()
         {
             if (!Theme.Motion) return;
             double b = mood == "sleepy" ? 0.5 : 1;
@@ -181,7 +190,7 @@ namespace FloatingDock
             lid.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             lid.CenterY = EyeY;
             lid.ScaleY = m == "sleepy" ? 0.5 : 1;
-            Tint(m == "angry" ? Mad : m == "hot" ? Hot : Pick);
+            Tint(m == "angry" ? Mad : m == "hot" ? Hot : tint ?? Pick);
             double cx = Width / 2;
             foreach (int side in new[] { -1, 1 }) Place(eyesLayer, EyeFor(m, side), cx + side * EyeGap, EyeY);
             if (m == "angry")
@@ -190,6 +199,14 @@ namespace FloatingDock
             if (m == "hot") Place(extra, new Path { Data = G("M0,-3.2 C1.9,-0.4 2,2.2 0,2.2 C-2,2.2 -1.9,-0.4 0,-3.2 Z"), Fill = new SolidColorBrush(Color.FromRgb(0x8F, 0xD8, 0xFF)) }, cx + EyeGap + 7.5, EyeY - 4);
             if (m == "asleep") { var z = new TextBlock { Text = "z", FontSize = 8, FontWeight = FontWeights.Bold, Foreground = ink, Opacity = 0.8 }; Canvas.SetLeft(z, Width - 9); Canvas.SetTop(z, -2); extra.Children.Add(z); }
             if (kind == "face") Place(extra, Mouth(m), cx, 21.5);
+            if (m == "focus")
+            {
+                // pomodoro: yuvarlak gozluk
+                var frame = new SolidColorBrush(!dark && theme is "snow" or "sakura" ? Dark : Color.FromRgb(0xF4, 0xF7, 0xFA));
+                foreach (int side in new[] { -1, 1 })
+                    Place(extra, new Rectangle { Width = EyeGap * 2 - 2.6, Height = 15, RadiusX = 6.5, RadiusY = 6.5, Stroke = frame, StrokeThickness = 1.4, Fill = Br(0xFFFFFF, 22) }, cx + side * EyeGap - EyeGap + 1.3, EyeY - 7.5);
+                extra.Children.Add(new Line { X1 = cx - 1.6, X2 = cx + 1.6, Y1 = EyeY - 1, Y2 = EyeY - 1, Stroke = frame, StrokeThickness = 1.4 });
+            }
             Dress(cx);
             if (animate && Theme.Motion && !Perf.Saver)
             {
@@ -203,9 +220,9 @@ namespace FloatingDock
         void Dress(double cx)
         {
             bool face = kind == "face";
-            if (face && theme is "sakura" or "snow" or "newyear" && mood is not "angry" and not "asleep")
+            if (face && theme is "sakura" or "snow" or "newyear" or "sunset" or "autumn" && mood is not "angry" and not "asleep")
                 foreach (int side in new[] { -1, 1 })
-                    Place(extra, new Ellipse { Width = 5.5, Height = 3.2, Fill = Br(theme == "newyear" ? 0xFF9AA8u : 0xFF7FA8u, 150) }, cx + side * (EyeGap + 5.5) - 2.75, EyeY + 4.4);
+                    Place(extra, new Ellipse { Width = 5.5, Height = 3.2, Fill = Br(theme == "newyear" ? 0xFF9AA8u : theme == "sunset" ? 0xFFB36Bu : theme == "autumn" ? 0xE8703Au : 0xFF7FA8u, 150) }, cx + side * (EyeGap + 5.5) - 2.75, EyeY + 4.4);
             switch (theme)
             {
                 case "sakura": { var f = CapsuleStyle.Blossom(9, 18); Canvas.SetLeft(f, Width - 15); Canvas.SetTop(f, 1.5); extra.Children.Add(f); break; }
@@ -228,6 +245,11 @@ namespace FloatingDock
                         Canvas.SetLeft(hat, 1.5); Canvas.SetTop(hat, face ? 10.5 : 8); extra.Children.Add(hat); // gozun ustune binmesin
                         break;
                     }
+                case "aurora": { var a = CapsuleStyle.Star(2.6, 0xD9C2FF); Canvas.SetLeft(a, Width - 10); Canvas.SetTop(a, 7); extra.Children.Add(a); var b = CapsuleStyle.Star(1.6, 0x9CFFDD); Canvas.SetLeft(b, 10); Canvas.SetTop(b, Height - 7); extra.Children.Add(b); break; }
+                case "ocean": { var a = CapsuleStyle.Bubble(6); Canvas.SetLeft(a, Width - 13); Canvas.SetTop(a, 3); extra.Children.Add(a); var b = CapsuleStyle.Bubble(3.6); Canvas.SetLeft(b, Width - 8); Canvas.SetTop(b, 11); extra.Children.Add(b); break; }
+                case "sunset": { var a = CapsuleStyle.Sun(10); Canvas.SetLeft(a, Width - 16); Canvas.SetTop(a, 2); extra.Children.Add(a); break; }
+                case "autumn": { var a = CapsuleStyle.Leaf(9, 0xF29A45, 10); Canvas.SetLeft(a, Width - 16); Canvas.SetTop(a, 1.5); extra.Children.Add(a); break; }
+                case "terminal": { var a = new Rectangle { Width = 3.5, Height = 7, Fill = Br(0x5CFF8A, 200) }; Canvas.SetLeft(a, Width - 10); Canvas.SetTop(a, Height - 11); extra.Children.Add(a); break; }
                 case "neon":
                     if (!Perf.Saver) eyesLayer.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9, Color = Color.FromRgb(0x5A, 0xB8, 0xFF) };
                     break;
@@ -254,7 +276,7 @@ namespace FloatingDock
                         return p;
                     }
             }
-            double s = m == "surprised" ? 1.25 : 1;
+            double s = m == "surprised" ? 1.25 : m == "focus" ? 0.72 : 1;
             UIElement e;
             switch (style)
             {

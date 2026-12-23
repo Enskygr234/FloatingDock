@@ -226,6 +226,8 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
         if (title.isNullOrEmpty()) return
         val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim() ?: ""
         val pkg = sbn.packageName
+        NotifApps.seen(this, pkg, appLabel(pkg))
+        if (NotifApps.muted(this, pkg)) return
         if ((replied[sbn.key] ?: 0L) > System.currentTimeMillis() - 6000) return
         val key = sbn.key
         val canReply = replyAction(n) != null

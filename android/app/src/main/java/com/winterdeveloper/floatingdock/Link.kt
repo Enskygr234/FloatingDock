@@ -39,6 +39,10 @@ object Link {
     /** (ad, gelen mi, 0..1) */
     val transfer = mutableStateOf<Triple<String, Boolean, Float>?>(null)
     val lastError = mutableStateOf<String?>(null)
+    val pc = mutableStateOf<PcInfo?>(null)
+    /** Bilgisayarin bildirdigi yetenekler (2.1'de bos). */
+    val features = mutableStateOf<Set<String>>(emptySet())
+    fun can(f: String) = features.value.contains(f)
 
     private val main = Handler(Looper.getMainLooper())
     fun ui(f: () -> Unit) = main.post(f)
@@ -78,7 +82,7 @@ object Link {
     fun unpair(c: Context) {
         sp(c).edit().clear().apply()
         LinkService.stop(c)
-        state.value = "off"; pcName.value = ""; media.value = null
+        state.value = "off"; pcName.value = ""; media.value = null; pc.value = null; features.value = emptySet()
     }
 
     // ---------------- baglanti (LinkService kullanir) ----------------
@@ -151,7 +155,9 @@ object Link {
             val pcNonce = Base64.decode(w.getString("nonce"), Base64.NO_WRAP)
             session = LinkCore.derive(key, nonce, pcNonce)
             socket = s
-            ui { pcName.value = w.optString("name", pcName.value) }
+            val f = w.optJSONArray("f")
+            val fs = if (f == null) emptySet() else (0 until f.length()).map { f.optString(it) }.toSet()
+            ui { pcName.value = w.optString("name", pcName.value); features.value = fs; if (fs.isEmpty()) pc.value = null }
             sp(c).edit().putString("name", w.optString("name")).apply()
             s.soTimeout = 45000
             return s to input
@@ -195,6 +201,14 @@ object Link {
     // ---------------- komutlar ----------------
     fun cmd(c: String, v: Double? = null) = send(JSONObject().put("t", "cmd").put("c", c).apply { if (v != null) put("v", v) })
 
+    fun cmdS(c: String, s: String) = send(JSONObject().put("t", "cmd").put("c", c).put("s", s))
+    fun watch(on: Boolean) = send(JSONObject().put("t", "watch").put("on", on))
+    fun mouse(x: Int, y: Int) = send(JSONObject().put("t", "mouse").put("x", x).put("y", y))
+    fun scroll(d: Int) = send(JSONObject().put("t", "scroll").put("d", d))
+    fun click(b: String) = send(JSONObject().put("t", "click").put("b", b))
+    fun type(s: String) = send(JSONObject().put("t", "type").put("text", s))
+    fun key(k: String) = send(JSONObject().put("t", "key").put("k", k))
+
     @Volatile var lastClip: String? = null
 
     fun sendClip(text: String): Boolean { lastClip = text; return send(JSONObject().put("t", "clip").put("text", text)) }
@@ -224,7 +238,7 @@ object Link {
                             ui { transfer.value = Triple(name, false, pr) }
                         }
                     }
-                    send(JSONObject().put("t", "file_end").put("fid", fid))
+                    if (send(JSONObject().put("t", "file_end").put("fid", fid))) History.add(c, name, false, "")
                 } catch (_: Exception) { break }
             }
             ui { transfer.value = null }

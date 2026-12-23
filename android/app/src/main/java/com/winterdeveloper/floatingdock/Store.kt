@@ -26,6 +26,10 @@ object Prefs {
     var language: String get() = str("language", "system"); set(v) = put("language", v)
     /** "small" | "medium" | "large" */
     var dockSize: String get() = str("dockSize", "medium"); set(v) = put("dockSize", v)
+    /** Bilgisayar ekraninin gorunumu: "pc" (bilgisayardaki stil) | "off" (sade) | stil adi. */
+    var skin: String get() = str("skin", "pc"); set(v) = put("skin", v)
+    /** Bilgisayardan son gelen stil: baglanmadan da ayni gorunsun. */
+    var lastStyle: String get() = str("lastStyle", "classic"); set(v) { if (v != lastStyle) put("lastStyle", v) }
     var island: Boolean get() = sp.getBoolean("island", true); set(v) = putB("island", v)
     var islandNotifications: Boolean get() = sp.getBoolean("islandNotifs", true); set(v) = putB("islandNotifs", v)
 

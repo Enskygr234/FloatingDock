@@ -124,7 +124,7 @@ jobs:
   sanal-telefon:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -147,7 +147,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: timeout 600 bash tools/apk_testi.sh FloatingDock.apk
+          script: timeout 900 bash tools/apk_testi.sh FloatingDock.apk
       - name: Ekranlari dala koy
         if: always()
         run: |

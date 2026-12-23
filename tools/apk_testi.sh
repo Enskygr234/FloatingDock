@@ -7,6 +7,6 @@ adb logcat -c
 timeout 60 adb shell am start -n $P/com.winterdeveloper.floatingdock.LinkActivity </dev/null | grep -E "Status|Error" | sed 's/^/TEST ac: /'
 sleep 5
 python3 -m pip install -q --break-system-packages cryptography
-timeout 300 python3 tools/sahte_bilgisayar.py $P </dev/null || echo "TEST HATA zaman asimi"
+timeout 780 python3 tools/sahte_bilgisayar.py $P </dev/null || echo "TEST HATA zaman asimi"
 timeout 30 adb logcat -d -s AndroidRuntime:E | grep -v beginning | head -40 | sed 's/^/TEST cokme: /'
 exit 0

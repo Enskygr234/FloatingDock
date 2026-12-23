@@ -15,7 +15,7 @@ class Conn:
     def __init__(s, sock):
         s.s = sock; s.q = 0; s.rq = 0; s.key = KEY; s.s.settimeout(15)
         h = s.recv(); assert h["t"] == "hello" and h["id"] == ID, h
-        s.dev = h["dev"]; n = os.urandom(16); s.send({"t": "welcome", "v": 1, "name": "TEST-PC", "nonce": base64.b64encode(n).decode()})
+        s.dev = h["dev"]; n = os.urandom(16); s.send({"t": "welcome", "v": 1, "name": "TEST-PC", "f": ["pc", "style", "pomo", "power", "input"], "nonce": base64.b64encode(n).decode()})
         s.key = hmac.new(KEY, b"FD1-session" + base64.b64decode(h["nonce"]) + n, hashlib.sha256).digest()
     def send(s, m):
         s.q += 1; m["q"] = s.q; n = os.urandom(12); c = AESGCM(s.key).encrypt(n, json.dumps(m).encode(), AAD)
@@ -41,6 +41,20 @@ srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 sh("pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 sh("cmd", "notification", "allow_listener", "%s/%s.NotifListener" % (PKG, CLS))
 uri = "fdock://pair?v=1&h=10.0.2.2&p=47820&k=%s&id=%s&n=TEST-PC" % (base64.urlsafe_b64encode(KEY).decode().rstrip("="), ID)
+import re
+def tap(*names, t=8, long=False):
+    """Ekranda bu yazilardan (Turkce / Ingilizce) birini bulup dokunur."""
+    end = time.time() + t
+    while time.time() < end:
+        x = sh("uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
+        for n in names:
+            m = re.search(r'(?:text|content-desc)="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(n), x)
+            if m: a, b, c2, d = map(int, m.groups()); sh("input", "tap", str((a + c2) // 2), str((b + d) // 2)); return (a, b, c2, d)
+        time.sleep(.4)
+    say(False, "ekranda bulunamadi: %s" % (names,)); return None
+STYLES = [["classic", "Klasik"], ["snow", "Kar Cam"], ["neon", "Neon Çizgi"], ["sakura", "Sakura"], ["night", "Yıldızlı Gece"], ["aurora", "Kuzey Işıkları"], ["ocean", "Okyanus"], ["sunset", "Gün Batımı"], ["autumn", "Sonbahar"], ["terminal", "Terminal"], ["newyear", "Yılbaşı"]]
+def pc(style="aurora", inp=False, pomo=None, hot=False, heavy="Google Chrome", hp=18, cpu=24):
+    return {"t": "pc", "cpu": cpu, "ram": 58, "ramu": 9.3, "ramt": 16, "temp": 91 if hot else 52, "heavy": heavy, "hp": hp, "hot": hot, "style": style, "styles": STYLES, "eyes": "robot", "input": inp, "pomo": pomo or {"on": False, "rest": False, "round": 0, "left": 0, "total": 0, "paused": False, "today": 2, "work": 25}}
 def pair(): return sh("am start -a android.intent.action.VIEW -d '%s' %s" % (uri, PKG))
 try:
     print("TEST", pair().replace("\n", " ")[:200])
@@ -75,11 +89,44 @@ try:
     c.send({"t": "ring_stop"}); r = c.wait(lambda x: x["t"] == "ring_state")
     say(r is not None and r.get("on") is False, "bilgisayardan susturuldu")
     sh("cmd", "audio", "set-ringer-mode", "NORMAL")
+    # v2.2 yeni ekran: durum, stiller, pomodoro, kumanda, dosyalar, ayarlar
+    sh("cmd", "locale", "set-app-locales", PKG, "--user", "0", "--locales", "tr-TR"); time.sleep(1)
+    sh("am start -n %s/%s.LinkActivity" % (PKG, CLS)); time.sleep(3)
+    for _ in range(6): c.send({"t": "ping"}); c.wait(lambda m: m["t"] == "watch", 2)
+    media = {"t": "media", "title": "Buzul Yolu", "artist": "Kuzey Işığı", "playing": True, "source": "Spotify", "vol": 0.4, "muted": False, "lockpin": True}
+    c.send(dict(media)); c.send(pc()); time.sleep(2); shot("ana-aurora")
+    c.send(dict(media, playing=False))
+    for st in ("sakura", "ocean", "sunset", "autumn", "terminal", "snow", "night", "newyear", "neon", "classic"): c.send(pc(st)); time.sleep(1.4); shot("ana-" + st)
+    c.send(pc("sunset", hot=True, hp=71, cpu=96)); time.sleep(1.5); shot("ana-terli")
+    c.send(pc("sakura", pomo={"on": True, "rest": False, "round": 2, "left": 1122, "total": 1500, "paused": False, "today": 3, "work": 25})); time.sleep(1.5); shot("ana-odak")
+    c.send(pc("ocean")); time.sleep(1); sh("input swipe 540 1500 540 500 300"); time.sleep(1); shot("ana-alt")
+    tap("Başla", "Start"); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "pomo", 6) is not None, "pomodoro telefondan baslatildi")
+    tap("Kapat", "Shut down"); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "shutdown", 2) is None, "kapatma tek dokunusla gitmedi")
+    tap("Emin misin?", "Sure?", t=3); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "shutdown", 5) is not None, "ikinci dokunusla kapatma gitti")
+    tap("30 saniye sonra kapanıyor. Vazgeç", "Shutting down in 30 s. Cancel"); say(c.wait(lambda m: m["t"] == "cmd" and m["c"] == "shutdown_cancel", 5) is not None, "kapatmadan vazgecildi")
+    tap("Kumanda", "Remote"); time.sleep(1); shot("kumanda-izin")
+    tap("İzin iste", "Ask for permission"); say(c.wait(lambda m: m["t"] == "input_ask", 5) is not None, "fare / klavye izni istendi")
+    c.send(pc("ocean", inp=True)); time.sleep(1.5); shot("kumanda-fare")
+    b = tap("Dokunmatik yüzey", "Touchpad"); say(c.wait(lambda m: m["t"] == "click" and m["b"] == "left", 5) is not None, "dokunus sol tik oldu")
+    if b:
+        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; sh("input swipe %d %d %d %d 250" % (x - 200, y, x + 200, y)); tx = 0; end = time.time() + 5
+        while time.time() < end:
+            m = c.wait(lambda m: m["t"] == "mouse", 1.5)
+            if m is None: break
+            tx += m["x"]
+        say(tx > 60, "parmak kaydirinca fare saga gitti: %d" % tx)
+        sh("input swipe %d %d %d %d 900" % (x, y, x, y)); say(c.wait(lambda m: m["t"] == "click" and m["b"] == "down", 5) is not None and c.wait(lambda m: m["t"] == "click" and m["b"] == "up", 5) is not None, "basili tutma: surukleme basladi ve bitti")
+    tap("Klavye", "Keyboard"); time.sleep(.6); tap("Bilgisayara yazılacak metin", "Text for your PC"); sh("input text merhaba"); time.sleep(1); shot("kumanda-klavye")
+    tap("Yaz", "Type"); m = c.wait(lambda m: m["t"] == "type", 5); say(m is not None and m["text"] == "merhaba", "yazi bilgisayara gitti: %r" % (m and m["text"]))
+    sh("input keyevent 4"); time.sleep(1); tap("Enter"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "enter", 5) is not None, "Enter tusu gitti")
+    tap("Sunum", "Slides"); time.sleep(.6); shot("kumanda-sunum"); tap("İleri", "Next"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "right", 5) is not None, "sunumda ileri gitti")
+    tap("Ayarlar", "Settings"); time.sleep(1); shot("ayarlar"); tap("Sakura"); m = c.wait(lambda m: m["t"] == "cmd" and m["c"] == "style", 5); say(m is not None and m["s"] == "sakura", "stil telefondan secildi: %r" % (m and m.get("s")))
+    tap("Hangi uygulamalar?", "Which apps?"); time.sleep(1); shot("ayarlar-uygulamalar")
     d = os.urandom(400000); c.send({"t": "file_start", "fid": "z", "name": "deneme.bin", "size": len(d)})
     for i in range(0, len(d), 196608): c.send({"t": "file_data", "fid": "z", "d": base64.b64encode(d[i:i + 196608]).decode()})
     c.send({"t": "file_end", "fid": "z"}); time.sleep(4)
     say(hashlib.sha256(d).hexdigest() in sh("sha256sum", "/sdcard/Download/FloatingDock/deneme.bin"), "bilgisayardan gonderilen dosya telefona eksiksiz geldi")
-    shot("bagli")
+    tap("Dosyalar", "Files"); time.sleep(1); shot("dosyalar"); tap("Ana", "Home"); time.sleep(1); shot("bagli")
     c.send({"t": "ping"}); say(c.wait(lambda m: m["t"] == "ping", 20) is not None, "baglanti 15 sn sonra da acik")
     c.s.close(); c = Conn(srv.accept()[0]); say(True, "kopunca kendiliginden yeniden baglandi")
     # ters baglanti: bilgisayar disaridan baglanti kabul etmiyor (guvenlik duvari)

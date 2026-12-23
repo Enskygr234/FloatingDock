@@ -42,6 +42,7 @@ class LinkService : Service() {
         fun fileArrived(c: Context, name: String, uri: Uri?) {
             val nm = c.getSystemService(NotificationManager::class.java)
             channels(c)
+            History.add(c, name, true, uri?.toString() ?: "")
             val open = uri?.let {
                 PendingIntent.getActivity(c, name.hashCode(), Intent(Intent.ACTION_VIEW).setDataAndType(it, c.contentResolver.getType(it) ?: "*/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
@@ -224,7 +225,7 @@ class LinkService : Service() {
             pinger.interrupt()
             Link.disconnect()
             Link.abort(this)
-            Link.ui { Link.state.value = "connecting"; Link.media.value = null }
+            Link.ui { Link.state.value = "connecting"; Link.media.value = null; Link.pc.value = null }
             foreground(L.t("Bilgisayar aranıyor…", "Looking for your computer…"))
         }
         Link.ui { Link.state.value = "off" }
@@ -237,6 +238,7 @@ class LinkService : Service() {
                     m.optDouble("vol", -1.0).toFloat(), m.optBoolean("muted"), m.optBoolean("lockpin"))
                 Link.ui { Link.media.value = v }
             }
+            "pc" -> { val v = parsePc(m); Link.ui { Link.pc.value = v; Prefs.lastStyle = v.style } }
             "clip" -> if (Link.syncClip) Link.setClipboard(this, m.optString("text"))
             "file_start", "file_data", "file_end" -> Link.onFile(this, m)
             "reply" -> {

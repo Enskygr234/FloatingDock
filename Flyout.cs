@@ -263,7 +263,7 @@ namespace FloatingDock
         public static Border Clickable(UIElement child, Action click, double radius = Theme.RadiusMd, byte idle = 0, byte? hoverAlpha = null)
         {
             byte hover = hoverAlpha ?? Theme.SurfaceHover;
-            var b = new Border
+            var b = new ClickBorder(click)
             {
                 CornerRadius = new CornerRadius(radius),
                 Background = Theme.Ink(idle),
@@ -408,6 +408,22 @@ namespace FloatingDock
     }
 
     /// <summary>Win11 tarzi acma-kapama anahtari.</summary>
+    /// <summary>Clickable'in kutusu: ekran okuyucular (Ekran Okuyucusu, NVDA) da dugme olarak gorsun ve basabilsin.</summary>
+    sealed class ClickBorder : Border
+    {
+        readonly Action click;
+        public ClickBorder(Action click) { this.click = click; }
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+        sealed class Peer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer, System.Windows.Automation.Provider.IInvokeProvider
+        {
+            public Peer(ClickBorder b) : base(b) { }
+            protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => System.Windows.Automation.Peers.AutomationControlType.Button;
+            protected override string GetClassNameCore() => "Button";
+            public override object GetPattern(System.Windows.Automation.Peers.PatternInterface p) => p == System.Windows.Automation.Peers.PatternInterface.Invoke ? this : base.GetPattern(p);
+            public void Invoke() { var b = (ClickBorder)Owner; b.Dispatcher.BeginInvoke(new Action(() => b.click?.Invoke())); }
+        }
+    }
+
     class Toggle : Grid
     {
         readonly Border track = new Border { Width = 40, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1) };

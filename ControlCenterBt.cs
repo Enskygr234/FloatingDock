@@ -259,7 +259,7 @@ namespace FloatingDock
 
         void StartSearch()
         {
-            near.Clear(); btSearching = true; int no = ++btSearchNo;
+            near.Clear(); btExpanded = null; btSearching = true; int no = ++btSearchNo;
             Bt.StartSearch(d => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (no != btSearchNo || near.Any(n => n.Id == d.Id || n.Name == d.Name) || bts.Any(b => b.Id == d.Id)) return;

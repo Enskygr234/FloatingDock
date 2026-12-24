@@ -792,6 +792,7 @@ namespace FloatingDock
         static bool IsMediaApp(string exePath, MediaInfo m)
         {
             var proc = m?.ProcessName;
+            exePath = Packaged.ExeOf(exePath);
             return proc != null && !string.IsNullOrEmpty(exePath) &&
                    string.Equals(System.IO.Path.GetFileNameWithoutExtension(exePath), proc, StringComparison.OrdinalIgnoreCase);
         }
@@ -867,6 +868,15 @@ namespace FloatingDock
             // surukle-birak ile eklenenler
             foreach (var path in Settings.Current.DockExtra)
             {
+                // magaza uygulamasi: exe yolu guncellemede degisir, kimligiyle tut
+                var shell = Packaged.ShellPath(path);
+                if (Packaged.Is(shell))
+                {
+                    if (Settings.Current.DockHidden.Contains(shell, StringComparer.OrdinalIgnoreCase) || pinned.Any(x => string.Equals(x.Key, shell, StringComparison.OrdinalIgnoreCase))) continue;
+                    var nm = Packaged.NameOf(shell);
+                    if (nm.Length > 0) pinned.Add(new AppEntry { Key = shell, Name = nm, LaunchPath = shell, IconPath = shell, Pinned = true, Extra = path }); // adi yoksa kaldirilmis
+                    continue;
+                }
                 if (!File.Exists(path) && !Directory.Exists(path)) continue;
                 string key = path;
                 if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
@@ -878,7 +888,7 @@ namespace FloatingDock
             }
             // kullanicinin surukleyerek verdigi sira
             var order = Settings.Current.DockOrder;
-            var sorted = pinned.OrderBy(x => { int i = order.FindIndex(k => string.Equals(k, x.Key, StringComparison.OrdinalIgnoreCase)); return i < 0 ? int.MaxValue : i; }).ToList();
+            var sorted = pinned.OrderBy(x => { int i = order.FindIndex(k => string.Equals(Packaged.ShellPath(k), x.Key, StringComparison.OrdinalIgnoreCase)); return i < 0 ? int.MaxValue : i; }).ToList();
             pinned.Clear(); pinned.AddRange(sorted);
         }
 
@@ -1029,11 +1039,11 @@ namespace FloatingDock
         static List<(IntPtr h, string exe, string title, string screen)> sharedWins;
         static DateTime sharedAt;
 
-        static List<(IntPtr h, string exe, string title, string screen)> SharedAppWindows(bool force)
+        static List<(IntPtr h, string exe, string title, string screen, string key)> SharedAppWindows(bool force)
         {
             if (!force && sharedWins != null && (DateTime.Now - sharedAt).TotalMilliseconds < 300) return sharedWins;
             var screens = Screens.All();
-            sharedWins = EnumAppWindows().Select(w => (w.h, w.exe, w.title, Screens.FromWindow(w.h, screens).Device)).ToList();
+            sharedWins = EnumAppWindows().Select(w => (w.h, w.exe, w.title, Screens.FromWindow(w.h, screens).Device, Packaged.KeyFor(w.h, w.exe))).ToList();
             sharedAt = DateTime.Now;
             return sharedWins;
         }
@@ -1087,6 +1097,8 @@ namespace FloatingDock
 
         void Refresh() => Refresh(false);
 
+        /// <summary>CI: dock'taki uygulamalar ve logolari bu dosyaya yazilir.</summary>
+        static readonly string dockTest = Environment.GetEnvironmentVariable("FD_DOCK_TEST");
         static readonly Dictionary<string, string> exeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         void Refresh(bool force)
@@ -1100,7 +1112,7 @@ namespace FloatingDock
             var entries = pinned.Select(p => new AppEntry { Key = p.Key, Name = p.Name, LaunchPath = p.LaunchPath, IconPath = p.IconPath, Pinned = true, Extra = p.Extra }).ToList();
             foreach (var w in wins)
             {
-                var e = entries.FirstOrDefault(x => string.Equals(x.Key, w.exe, StringComparison.OrdinalIgnoreCase));
+                var e = entries.FirstOrDefault(x => string.Equals(x.Key, w.key, StringComparison.OrdinalIgnoreCase));
                 if (perScreen && w.screen != screen.Device)
                 {
                     // baska ekrandaki pencere: sabitlenmis uygulamaya "orada acik" diye not et, yeni ikon ekleme
@@ -1110,9 +1122,10 @@ namespace FloatingDock
                 if (e == null)
                 {
                     string name = w.title;
-                    if (!exeNames.TryGetValue(w.exe, out var d)) { try { d = FileVersionInfo.GetVersionInfo(w.exe).FileDescription; } catch { } exeNames[w.exe] = d; } // her taramada dosyayi yeniden okuma
-                    if (!string.IsNullOrWhiteSpace(d)) name = d;
-                    e = new AppEntry { Key = w.exe, Name = name, LaunchPath = w.exe, IconPath = w.exe };
+                    if (Packaged.Is(w.key)) { var n = Packaged.NameOf(w.key); if (n.Length > 0) name = n; }
+                    else if (!exeNames.TryGetValue(w.exe, out var d)) { try { d = FileVersionInfo.GetVersionInfo(w.exe).FileDescription; } catch { } exeNames[w.exe] = d; if (!string.IsNullOrWhiteSpace(d)) name = d; } // her taramada dosyayi yeniden okuma
+                    else if (!string.IsNullOrWhiteSpace(d)) name = d;
+                    e = new AppEntry { Key = w.key, Name = name, LaunchPath = w.key, IconPath = w.key };
                     entries.Add(e);
                 }
                 e.Windows.Add(w.h);
@@ -1120,7 +1133,7 @@ namespace FloatingDock
             // kullanicinin surukleyerek verdigi sira: sabit olsun olmasin tum uygulamalara uygulanir
             var order = Settings.Current.DockOrder;
             entries = entries.Select((x, n) => (x, n))
-                .OrderBy(t => { int i = order.FindIndex(k => string.Equals(k, t.x.Key, StringComparison.OrdinalIgnoreCase)); return i < 0 ? order.Count + t.n : i; })
+                .OrderBy(t => { int i = order.FindIndex(k => string.Equals(Packaged.ShellPath(k), t.x.Key, StringComparison.OrdinalIgnoreCase)); return i < 0 ? order.Count + t.n : i; })
                 .Select(t => t.x).ToList();
             // rozetler: ondeki uygulamanin bildirim sayaci sifirlanir (bakiyorsun)
             var media = Hub.CurrentMedia;
@@ -1134,6 +1147,7 @@ namespace FloatingDock
             var sig = string.Join("|", entries.Select(e => e.Key + ":" + e.Windows.Count + (e.Windows.Contains(fg) ? "*" : "") + (e.Badge ?? "") + (e.Playing ? "~" : "")));
             // pencere sirasini da sakla (tiklama davranisi icin) ama UI'yi sadece gorunum degisince yenile
             currentEntries = entries;
+            if (entries.Any(e => iconMiss.TryGetValue(e.IconPath, out var ms) && ms.tries < 8 && DateTime.UtcNow > ms.next)) lastSig = ""; // logosu gelmeyen vardi: yeniden dene
             if (dragging || sig == lastSig) return; // surukleme sirasinda ikonlari yeniden kurma
             lastSig = sig;
 
@@ -1142,7 +1156,7 @@ namespace FloatingDock
             lifts.Clear();
             foreach (var e in entries)
             {
-                var src = GetIcon(e.IconPath);
+                var src = GetIcon(e.IconPath, e.Windows.Concat(e.Elsewhere).FirstOrDefault());
                 double isz = Math.Round(TileSize * (Settings.Current.DockTiles == "none" ? 0.62 : 0.58));
                 var img = new Image { Source = src, Width = isz, Height = isz };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
@@ -1150,10 +1164,10 @@ namespace FloatingDock
                 string key = e.Key;
                 // ikon + rozet + calma gostergesi: buyume efektiyle birlikte olceklensin diye ayni kapta
                 var icon = new Grid();
-                icon.Children.Add(img);
+                icon.Children.Add(src != null ? img : LetterView(e.Name, isz)); // logo hic bulunamadiysa bos kalmasin
                 if (e.Badge != null) icon.Children.Add(BadgeView(e.Badge));
                 if (e.Playing) icon.Children.Add(PlayingView());
-                if (!pastelCache.TryGetValue(e.IconPath, out var pastel)) pastelCache[e.IconPath] = pastel = Theme.PastelOf(src);
+                if (!pastelCache.TryGetValue(e.IconPath, out var pastel)) { pastel = Theme.PastelOf(src); if (src != null) pastelCache[e.IconPath] = pastel; }
                 Color? fill = Settings.Current.DockTiles == "white" ? Theme.Raised : Settings.Current.DockTiles == "pastel" ? Theme.DockTile(pastel) : null;
                 var item = MakeItem(icon, e.Badge != null ? e.Name + " (" + e.Badge + " okunmamış)" : e.Name, () => OnAppClick(key), ind, key, e.Windows.Count > 0, fill, windows: e.Windows.Count);
                 if (IsMediaApp(key, media))
@@ -1178,6 +1192,8 @@ namespace FloatingDock
                 item.ContextMenu.Closed += (s, ev) => itemMenuOpen = false;
                 appsPanel.Children.Add(item);
             }
+            if (dockTest != null && main)
+                try { File.WriteAllLines(dockTest, entries.Select(e => { var s = GetIcon(e.IconPath); return e.Key + "|" + e.Name + "|" + (s == null ? "harf" : "logo") + "|" + (s != null && Theme.DominantOf(s) is Color c && c.R > 150 && c.G < 90 && c.B < 90 ? "kirmizi" : ""); })); } catch (Exception ex) { Program.Log(ex); }
             FitToContent();
             // yeni ikonlar yerlesince genisligi bir kez daha olc (saat kesilmesin)
             Dispatcher.BeginInvoke(new Action(FitToContent), DispatcherPriority.Loaded);
@@ -1242,9 +1258,34 @@ namespace FloatingDock
             for (int i = keys.Length - 1; i >= 0; i--) Native.keybd_event(keys[i], 0, 2, UIntPtr.Zero);
         }
 
-        public ImageSource GetIcon(string path)
+        /// <summary>Logosu alinamayanlar: sonuc kalici sayilmaz, araligi uzayarak birkac kez daha denenir (acilista Windows hazir olmayabilir).</summary>
+        readonly Dictionary<string, (int tries, DateTime next, ImageSource img)> iconMiss = new Dictionary<string, (int, DateTime, ImageSource)>(StringComparer.OrdinalIgnoreCase);
+
+        static UIElement LetterView(string name, double size)
+        {
+            var t = Flyout.Text(string.IsNullOrWhiteSpace(name) ? "?" : name.Trim().Substring(0, 1).ToUpper(new CultureInfo("tr-TR")), size * 0.52, null, FontWeights.SemiBold);
+            t.HorizontalAlignment = HorizontalAlignment.Center;
+            return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.24), Background = Theme.Ink(Theme.SurfaceHover), Child = t };
+        }
+
+        public ImageSource GetIcon(string path) => GetIcon(path, IntPtr.Zero);
+        public ImageSource GetIcon(string path, IntPtr win)
         {
             if (iconCache.TryGetValue(path, out var cached)) return cached;
+            bool missed = iconMiss.TryGetValue(path, out var ms);
+            if (missed && (DateTime.UtcNow < ms.next || ms.tries >= 8)) return ms.img;
+            bool empty = Packaged.NoIcon(path); // exe'de ikon yok: Windows bos kutu verirdi, pencerenin kendi ikonuna bak
+            var img = empty ? null : LoadIcon(Packaged.ShellPath(path));
+            img ??= Packaged.WindowIcon(win);
+            if (img != null) { iconCache[path] = img; iconMiss.Remove(path); return img; }
+            if (empty) img = LoadIcon(path);
+            int n = missed ? ms.tries + 1 : 1;
+            iconMiss[path] = (n, DateTime.UtcNow.AddSeconds(Math.Min(60, 1 << n)), img);
+            return img;
+        }
+
+        static ImageSource LoadIcon(string path)
+        {
             ImageSource img = null;
             try
             {
@@ -1257,7 +1298,6 @@ namespace FloatingDock
                 Marshal.ReleaseComObject(f);
             }
             catch { }
-            iconCache[path] = img;
             return img;
         }
 

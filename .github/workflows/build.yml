@@ -475,6 +475,28 @@ jobs:
           } catch { "TEST kiyafet/haber HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
+          function Alt($ad) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object System.Drawing.Bitmap 800, 300; $g = [System.Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]($b.Width / 2 - 400)), ($b.Height - 300)), [System.Drawing.Point]::Empty, $bm.Size); $bm.Save("$shots\$ad.png"); $g.Dispose(); $bm.Dispose() }
+          # 5n) v2.2: magaza uygulamalarinin ve ikonsuz exe'lerin logosu
+          try {
+          $orj | Set-Content $set -Encoding utf8; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+          # ikonu olmayan bir exe: penceresinin kirmizi ikonu gorunmeli
+          Set-Content "$env:RUNNER_TEMP\ik.cs" 'using System; using System.Drawing; using System.Windows.Forms; class P { [STAThread] static void Main() { var b = new Bitmap(32, 32); using (var g = Graphics.FromImage(b)) g.Clear(Color.FromArgb(255, 220, 20, 20)); var f = new Form { Text = "Ikonsuz", Icon = Icon.FromHandle(b.GetHicon()), Width = 300, Height = 200 }; Application.Run(f); } }'
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:RUNNER_TEMP\Ikonsuz.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$env:RUNNER_TEMP\ik.cs"
+          $ik = Start-Process "$env:RUNNER_TEMP\Ikonsuz.exe" -PassThru
+          # gercek WhatsApp: magazadan inerse onunla da bak
+          $w = Start-Process winget -ArgumentList "install", "--id", "9NKSQGP7F2NH", "--source", "msstore", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity" -PassThru -NoNewWindow -RedirectStandardOutput "$shots\winget.txt"; if (-not $w.WaitForExit(240000)) { $w.Kill() }
+          $wa = (Get-StartApps | Where-Object { $_.Name -like "WhatsApp*" } | Select-Object -First 1).AppID; "WhatsApp kuruldu: $wa" | Tee-Object -FilePath $yeni -Append
+          $dis = @(); foreach ($a in (Get-StartApps)) { if ($a.AppID -like "*immersivecontrolpanel*" -or $a.AppID -like "*WindowsCalculator*" -or $a.AppID -like "*SecHealthUI*" -or $a.AppID -like "*ScreenSketch*" -or $a.AppID -eq $wa) { $dis += $a.AppID; Start-Process "shell:AppsFolder\$($a.AppID)"; Start-Sleep -Seconds 3 } }
+          Start-Sleep -Seconds 5; $env:FD_DOCK_TEST = "$env:RUNNER_TEMP\dock.txt"; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_DOCK_TEST; Start-Sleep -Seconds 14
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 512, 767; Start-Sleep -Seconds 2; Alt "logo-dock"; Shot "logo-ekran"
+          $dk = Get-Content "$env:RUNNER_TEMP\dock.txt" -Encoding utf8; $dk | Set-Content "$shots\dock.txt" -Encoding utf8
+          $bos = @($dk | Where-Object { $_ -like "*|harf|*" }); $cer = @($dk | Where-Object { $_ -like "*ApplicationFrameHost*" }); $kir = @($dk | Where-Object { $_ -like "*Ikonsuz.exe|*|kirmizi" }); $mag = @($dk | Where-Object { $_ -like "shell:AppsFolder*" })
+          "TEST dock logolari: $(if ($bos.Count -eq 0 -and $cer.Count -eq 0 -and $kir.Count -eq 1 -and $mag.Count -ge 1) { 'TAMAM' } else { 'HATA' }) logosuz=$($bos.Count) cerceve=$($cer.Count) pencere ikonu=$($kir.Count) magaza=$($mag.Count) acilan: $($dis -join ', ')" | Tee-Object -FilePath $yeni -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }; if (-not $ik.HasExited) { $ik.Kill() }
+          Get-Process SystemSettings, CalculatorApp, Calculator, ScreenSketch, SnippingTool, SecHealthUI, WhatsApp* -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          } catch { "TEST dock logolari HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
           # 5m) v2.2: hizli ayarlarda Bluetooth listesi (ornek cihazlarla; sanal bilgisayarda Bluetooth yok)
           try {
           $orj | Set-Content $set -Encoding utf8; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
@@ -497,7 +519,6 @@ jobs:
           # 5l) v2.2: dock'un ustunde gezen surat
           try {
           Add-Type 'using System; using System.Runtime.InteropServices; public static class PT { public struct R { public int L, T, Ri, B; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); }'
-          function Alt($ad) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object System.Drawing.Bitmap 800, 300; $g = [System.Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]($b.Width / 2 - 400)), ($b.Height - 300)), [System.Drawing.Point]::Empty, $bm.Size); $bm.Save("$shots\$ad.png"); $g.Dispose(); $bm.Dispose() }
           function Yer { $r = New-Object PT+R; [void][PT]::GetWindowRect([PT]::FindWindow([NullString]::Value, "FloatingDock Surat"), [ref]$r); $r }
           foreach ($st in "classic", "sakura", "ocean") {
             $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSize = 1.1; TopStyle = $st; FaceTheme = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8

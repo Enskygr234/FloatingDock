@@ -36,6 +36,7 @@
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
 - **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar
+- **Eksik logolar:** WhatsApp gibi mağaza uygulamaları dock'ta kendi logosuyla görünür, her biri ayrı durur ve güncellenince sabitliği bozulmaz
 - **Bluetooth listesi:** hızlı ayarlarda Bluetooth'a basınca artık kapanmaz, cihazların açılır. Kulaklığına dokun, bağlansın; yeni cihazı da oradan eşle
 - **Ses karıştırıcı:** hızlı ayarlarda her uygulamanın sesini ayrı ayarlarsın, tek tek sessize alırsın
 

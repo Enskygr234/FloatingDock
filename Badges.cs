@@ -122,6 +122,7 @@ namespace FloatingDock
         static HashSet<string> Ids(string exePath, IEnumerable<string> aumids)
         {
             var set = new HashSet<string>(aumids?.Where(a => !string.IsNullOrEmpty(a)) ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            if (Packaged.Is(exePath)) { var id = exePath.Substring(Packaged.Prefix.Length); set.Add(id); int b = id.IndexOf('!'); if (b > 0) set.Add(id.Substring(0, b)); }
             var fam = PackageFamily(exePath);
             if (fam != null) set.Add(fam);
             return set;
@@ -144,7 +145,7 @@ namespace FloatingDock
         }
 
         /// <summary>"...\WindowsApps\5319275A.WhatsAppDesktop_2.24_x64__cv1g1gvanyjgm\WhatsApp.exe" -> "5319275A.WhatsAppDesktop_cv1g1gvanyjgm"</summary>
-        static string PackageFamily(string exePath)
+        internal static string PackageFamily(string exePath)
         {
             if (string.IsNullOrEmpty(exePath)) return null;
             int i = exePath.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);
@@ -169,6 +170,9 @@ namespace FloatingDock
                 return id;
             }
         }
+
+        /// <summary>Kimligi sonradan yazilan pencere: onbellekten at, yeniden bakilsin.</summary>
+        public static void ForgetWindow(IntPtr h) { lock (winIds) winIds.Remove(h); }
 
         static string FromWindow(IntPtr h)
         {

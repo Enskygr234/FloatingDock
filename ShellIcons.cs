@@ -37,7 +37,7 @@ namespace FloatingDock
                 {
                     foreach (var (path, size, tcs) in queue.GetConsumingEnumerable())
                     {
-                        if (!cache.TryGetValue(path, out var img)) { img = Load(path, size); cache[path] = img; }
+                        if (!cache.TryGetValue(path, out var img)) { img = Load(Packaged.ShellPath(path), size); if (img != null) cache[path] = img; }
                         tcs.TrySetResult(img);
                     }
                 }) { IsBackground = true, Name = "ShellIcons" };

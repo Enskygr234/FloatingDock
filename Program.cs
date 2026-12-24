@@ -97,7 +97,8 @@ namespace FloatingDock
                 Flyout f = args[1] == "takvim" ? new CalendarFlyout() : args[1] == "baslat" ? new StartMenu() : args[1] == "ayarlar" ? new SettingsFlyout()
                          : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : args[1] == "pano" ? new ClipFlyout() : args[1] == "calistir" ? new RunFlyout() : new ControlCenter();
                 if (f is PlayerFlyout) a.Startup += async (s1, e1) => { try { await Hub.Media.StartAsync(); } catch { } };
-                if (f is ControlCenter cc && args.Length > 3) cc.TestExpand = args[3];
+                if (f is ControlCenter cb && args[1] == "bluetooth") cb.TestBluetooth = true;
+                else if (f is ControlCenter cc && args.Length > 3) cc.TestExpand = args[3];
                 int secs = args.Length > 2 && int.TryParse(args[2], out var s0) ? s0 : 8;
                 a.Startup += (s, e) =>
                 {

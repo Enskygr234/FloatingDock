@@ -36,6 +36,7 @@
 
 - **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
 - **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar
+- **Bluetooth listesi:** hızlı ayarlarda Bluetooth'a basınca artık kapanmaz, cihazların açılır. Kulaklığına dokun, bağlansın; yeni cihazı da oradan eşle
 - **Ses karıştırıcı:** hızlı ayarlarda her uygulamanın sesini ayrı ayarlarsın, tek tek sessize alırsın
 
 ### Daha akıcı

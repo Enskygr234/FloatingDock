@@ -475,6 +475,25 @@ jobs:
           } catch { "TEST kiyafet/haber HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
+          # 5m) v2.2: hizli ayarlarda Bluetooth listesi (ornek cihazlarla; sanal bilgisayarda Bluetooth yok)
+          try {
+          $orj | Set-Content $set -Encoding utf8; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          function Bul($parca) { $k = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id; foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $k)) { foreach ($e in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) { if ($e.Current.Name -like $parca -and -not $e.Current.IsOffscreen) { return $e } } } }
+          function Bas($parca) { $e = Bul $parca; if (-not $e) { "yok: $parca"; return }; $q = $e.Current.BoundingRectangle; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($q.X + $q.Width / 2)), ([int]($q.Y + [Math]::Min(18, $q.Height / 2))); Start-Sleep -Milliseconds 200; [W5]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [W5]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400 }
+          $p = Start-Process $exe -ArgumentList "--panel", "wifi", "70", "--demo" -PassThru; Start-Sleep -Seconds 6; $n0 = @()
+          $n0 += Bas "Bluetooth"; Start-Sleep -Milliseconds 600; Shot "bt-liste"; $a1 = [bool](Bul "Winter Kulakl*Ba*lanmak i*in dokun")
+          $n0 += Bas "Winter Kulakl*"; Shot "bt-baglaniyor"; Start-Sleep -Seconds 3; Shot "bt-baglandi"; $a2 = [bool](Bul "Winter Kulakl*Ba*l*, pil %85")
+          $n0 += Bas "Salon*"; Start-Sleep -Seconds 3; Shot "bt-baglanamadi"; $a3 = [bool](Bul "Salon*Ba*lanamad*")
+          $n0 += Bas "Winter Kulakl*"; Start-Sleep -Milliseconds 400; Shot "bt-secenek"; $a4 = [bool](Bul "Ba*lant*y* kes")
+          $n0 += Bas "Yeni cihaz ekle"; Start-Sleep -Seconds 2; Shot "bt-ara"; $n0 += Bas "Yeni Kulakl*"; Start-Sleep -Milliseconds 700; Shot "bt-kod"; $n0 += Bas "Ayn*"; Start-Sleep -Seconds 2; Shot "bt-eslendi"; $a5 = [bool](Bul "Yeni Kulakl*Ba*l*")
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          "TEST bluetooth listesi: $(if ($a1 -and $a2 -and $a3 -and $a4 -and $a5) { 'TAMAM' } else { 'HATA' }) liste=$a1 baglandi=$a2 kapali cihaz=$a3 kes dugmesi=$a4 esleme=$a5 $n0" | Tee-Object -FilePath $yeni -Append
+          $p = Start-Process $exe -ArgumentList "--panel", "bluetooth", "12" -PassThru; Start-Sleep -Seconds 7; Shot "bt-yok"; $a6 = -not $p.HasExited; if ($a6) { $p.Kill(); $p.WaitForExit() }
+          "TEST bluetooth olmayan bilgisayar: $(if ($a6) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          } catch { "TEST bluetooth HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
           # 5l) v2.2: dock'un ustunde gezen surat
           try {
           Add-Type 'using System; using System.Runtime.InteropServices; public static class PT { public struct R { public int L, T, Ri, B; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); }'

@@ -13,7 +13,7 @@ using Windows.Devices.Radios;
 namespace FloatingDock
 {
     /// <summary>Kendi hizli ayarlar panelimiz: Wi-Fi aglari (sifreyle baglanma), ses seviyesi.</summary>
-    class ControlCenter : Flyout
+    partial class ControlCenter : Flyout
     {
         // Segoe Fluent Icons
         const string GWifi = "", GWifi3 = "", GWifi2 = "", GWifi1 = "", GLock = "",
@@ -66,8 +66,8 @@ namespace FloatingDock
 
             // ---- ust: Win11 tarzi hizli ayar kutucuklari (3 x 2) ----
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
-            wifiTile = new QuickTile(wifiTileIcon, wifiTileSub, "Wi-Fi", () => SetWifi(!wifiOn));
-            btTile = new QuickTile(btIcon, btSub, "Bluetooth", () => _ = ToggleBluetooth());
+            wifiTile = new QuickTile(wifiTileIcon, wifiTileSub, "Wi-Fi", () => { if (btOpen) ShowBluetooth(false); else SetWifi(!wifiOn); });
+            btTile = new QuickTile(btIcon, btSub, "Bluetooth", BluetoothTile);
             dndTile = new QuickTile(Icon(GQuiet, 16), TileLabel("Rahatsız etme"), "Rahatsız etme", () =>
             {
                 Settings.Current.DoNotDisturb = !Settings.Current.DoNotDisturb; Settings.Current.Save(); dndTile.Set(Settings.Current.DoNotDisturb);
@@ -164,7 +164,7 @@ namespace FloatingDock
             Grid.SetColumn(refresh, 1); head.Children.Add(refresh);
             Grid.SetColumn(wifiToggle, 2); head.Children.Add(wifiToggle);
             wifiToggle.Changed += on => SetWifi(on);
-            root.Children.Add(head);
+            wifiPart.Children.Add(head);
 
             // ---- ag listesi ----
             var sv = new ScrollViewer
@@ -175,14 +175,18 @@ namespace FloatingDock
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 PanningMode = PanningMode.VerticalOnly
             };
-            root.Children.Add(Card(sv));
+            wifiPart.Children.Add(Card(sv));
+            root.Children.Add(wifiPart);
+            BuildBluetooth(); root.Children.Add(btPart);
 
             // ---- alt bilgi ----
             var foot = new Grid { Margin = new Thickness(-6, 10, -6, -6) };
             foot.ColumnDefinitions.Add(new ColumnDefinition());
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var linkBtn = LinkButton(GSettings, "Ağ ve internet ayarları", () => { Launch("ms-settings:network"); HideFlyout(); });
-            foot.Children.Add(linkBtn);
+            foot.Children.Add(wifiLink = linkBtn);
+            foot.Children.Add(btLink = LinkButton(GSettings, "Bluetooth ayarları", () => { Launch("ms-settings:bluetooth"); HideFlyout(); }));
+            btLink.Visibility = Visibility.Collapsed;
             var right = new StackPanel { Orientation = Orientation.Horizontal };
             var bp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 7, 10, 7) };
             bp.Children.Add(batteryIcon); batteryText.Margin = new Thickness(6, 0, 0, 0); bp.Children.Add(batteryText);
@@ -195,7 +199,7 @@ namespace FloatingDock
             root.Children.Add(foot);
 
             SetBody(root);
-            poll.Tick += (s, e) => { SyncAudio(); RefreshMixer(); UpdateBattery(); _ = ReloadAsync(); };
+            poll.Tick += (s, e) => { SyncAudio(); RefreshMixer(); UpdateBattery(); _ = ReloadAsync(); _ = ReloadBtAsync(); };
         }
 
         /// <summary>Panel kapandiktan sonra calistir (ekran alintisi paneli yakalamasin).</summary>
@@ -248,31 +252,6 @@ namespace FloatingDock
         }
 
         // ---------------- Bluetooth / parlaklik / pil / medya ----------------
-        async Task InitBluetoothAsync()
-        {
-            try
-            {
-                if (btRadio == null)
-                {
-                    if (await Radio.RequestAccessAsync() != RadioAccessStatus.Allowed) { btTile.Root.Visibility = Visibility.Collapsed; return; }
-                    btRadio = (await Radio.GetRadiosAsync()).FirstOrDefault(r => r.Kind == RadioKind.Bluetooth);
-                }
-                if (btRadio == null) { btSub.Text = "Bluetooth yok"; btTile.Set(false); return; }
-                bool on = btRadio.State == RadioState.On;
-                btSub.Text = "Bluetooth"; btTile.Set(on);
-            }
-            catch { }
-        }
-
-        async Task ToggleBluetooth()
-        {
-            if (btRadio == null) { Launch("ms-settings:bluetooth"); HideFlyout(); return; }
-            bool on = btRadio.State != RadioState.On;
-            btTile.Set(on);
-            try { if (await btRadio.SetStateAsync(on ? RadioState.On : RadioState.Off) != RadioAccessStatus.Allowed) Launch("ms-settings:bluetooth"); } catch { }
-            await InitBluetoothAsync();
-        }
-
         async Task InitBrightnessAsync()
         {
             int v = await Task.Run(Brightness.Get);
@@ -324,7 +303,7 @@ namespace FloatingDock
             dndTile.Set(Settings.Current.DoNotDisturb);
             UpdateBattery();
             ShowMedia(Hub.CurrentMedia);
-            _ = InitBluetoothAsync();
+            ShowBluetooth(TestBluetooth); _ = InitBluetoothAsync();
             _ = InitBrightnessAsync();
             deviceText.Text = Audio.DeviceName ?? "";
             deviceText.Visibility = string.IsNullOrEmpty(deviceText.Text) ? Visibility.Collapsed : Visibility.Visible;
@@ -338,7 +317,7 @@ namespace FloatingDock
             _ = ScanAsync();
         }
 
-        protected override void OnClosing() => poll.Stop();
+        protected override void OnClosing() { poll.Stop(); CloseBluetooth(); }
 
         static void Launch(string s) { try { Process.Start(new ProcessStartInfo(s) { UseShellExecute = true }); } catch { } }
 

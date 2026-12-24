@@ -211,8 +211,8 @@ namespace FloatingDock
             if (m == "low" && kind == "face")
             {
                 // bitmek uzere olan pil
-                Place(extra, new Rectangle { Width = 9, Height = 5, RadiusX = 1.4, RadiusY = 1.4, Stroke = Br(0xFF6B6B), StrokeThickness = 1 }, 4.5, 18);
-                Place(extra, new Rectangle { Width = 2, Height = 2.6, Fill = Br(0xFF6B6B) }, 5.9, 19.2); Place(extra, new Rectangle { Width = 1, Height = 2.2, Fill = Br(0xFF6B6B) }, 13.8, 19.4);
+                Place(extra, new Rectangle { Width = 9, Height = 5, RadiusX = 1.4, RadiusY = 1.4, Stroke = Br(0xFF6B6B), StrokeThickness = 1 }, 7.5, 18);
+                Place(extra, new Rectangle { Width = 2, Height = 2.6, Fill = Br(0xFF6B6B) }, 8.9, 19.2); Place(extra, new Rectangle { Width = 1, Height = 2.2, Fill = Br(0xFF6B6B) }, 16.8, 19.4);
             }
             if (m == "asleep") { var z = new TextBlock { Text = "z", FontSize = 8, FontWeight = FontWeights.Bold, Foreground = ink, Opacity = 0.8 }; Canvas.SetLeft(z, Width - 9); Canvas.SetTop(z, -2); extra.Children.Add(z); }
             if (kind == "face") Place(extra, Mouth(m), cx, 21.5);
@@ -245,7 +245,7 @@ namespace FloatingDock
                         u.Children.Add(new Path { Data = G("M6,5 L6,10.6 Q6,12.4 7.5,12.4 Q8.8,12.4 8.8,11"), Stroke = Br(theme is "snow" or "sakura" ? 0x5A4A52u : 0xE8EDF2u), StrokeThickness = 1.1, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
                         u.Children.Add(new Path { Data = G("M0,6 A6,6 0 0 1 12,6 Q10,4.5 8,6 Q6,4.5 4,6 Q2,4.5 0,6 Z"), Fill = Br(0xFF6B6B) });
                         u.Children.Add(new Path { Data = G("M4,6 Q3.6,2.4 6,0 Q8.4,2.4 8,6 Q6,4.5 4,6 Z"), Fill = Br(0xFFD3D3) });
-                        Place(extra, u, 3.6, 4.6); break;
+                        Place(extra, u, 4.8, 5); break;
                     }
                 case "cold":
                     {
@@ -424,7 +424,7 @@ namespace FloatingDock
             return back;
         }
 
-        static double IdleSeconds()
+        internal static double IdleSeconds()
         {
             var i = new LASTINPUTINFO { cbSize = 8 };
             return GetLastInputInfo(ref i) ? unchecked((uint)Environment.TickCount - i.dwTime) / 1000.0 : 0;

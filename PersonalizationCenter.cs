@@ -583,6 +583,9 @@ namespace FloatingDock
             own.TextChanged += (s, e) => { S.TopText = own.Text; Changed(); };
             Row("Kendi yazın", "Adın, takımın, ne istersen. Boşsa görünmez", own);
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
+            Group("Gezen surat", "Kapsüldeki surat dock'un üstünde yürür. Tutup taşıyabilir, dürtebilirsin");
+            Row("Dock'un üstünde gezsin", "Tam ekranda, oyunda ve dock gizlenince kendisi kaybolur. Sağ tıklayınca oturtabilir ya da gizleyebilirsin", Tog("Dock'un üstünde gezsin", S.Pet, v => S.Pet = v));
+            Slider("Boyu", null, 0.8, 2, S.PetSize, x => "%" + Math.Round(x * 100), x => S.PetSize = Math.Round(x, 1));
             Group("Pomodoro", "Kapsüle sağ tıkla ya da takvim panelinden başlat. Surat gözlük takıp seninle odaklanır");
             Slider("Odak süresi", null, 10, 60, S.PomoWork, x => Math.Round(x) + " dk", x => S.PomoWork = (int)Math.Round(x));
             Slider("Mola süresi", "Dördüncü turdan sonra üç katı", 3, 20, S.PomoBreak, x => Math.Round(x) + " dk", x => S.PomoBreak = (int)Math.Round(x));

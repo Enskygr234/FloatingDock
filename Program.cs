@@ -166,7 +166,8 @@ namespace FloatingDock
             var dock = DockManager.Start();
             Badges.Start();
             var island = new IslandWindow(dock.GetIcon);
-            dock.Loaded += (s, e) => { island.Show(); if (Demo) Hub.SetDemoMedia(); if (Settings.FirstRun && !Demo || Welcome.Test) Welcome.Open(); if (Environment.GetEnvironmentVariable("FD_POMO_TEST") == "1") Pomodoro.Start(); };
+            Settings.Current.Changed += () => dock.Dispatcher.BeginInvoke(new Action(Pet.Sync));
+            dock.Loaded += (s, e) => { island.Show(); dock.Dispatcher.BeginInvoke(new Action(Pet.Sync), System.Windows.Threading.DispatcherPriority.ApplicationIdle); if (Demo) Hub.SetDemoMedia(); if (Settings.FirstRun && !Demo || Welcome.Test) Welcome.Open(); if (Environment.GetEnvironmentVariable("FD_POMO_TEST") == "1") Pomodoro.Start(); };
             dock.Closed += (s, e) => island.Close();
             app.DispatcherUnhandledException += (s, e) =>
             {

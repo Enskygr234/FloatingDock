@@ -64,6 +64,9 @@ namespace FloatingDock
         public bool PomoQuiet { get; set; }
         public string PomoDay { get; set; } = "";
         /// <summary>v2.2: surat havaya gore giyinsin; adi; dogum gunu ("MM-dd") ve kutlanan son gun.</summary>
+        /// <summary>v2.2: dock'un ustunde gezen surat ve boyu.</summary>
+        public bool Pet { get; set; } = true;
+        public double PetSize { get; set; } = 1.1;
         public bool FaceWeather { get; set; } = true;
         public string FaceName { get; set; } = "";
         public string Birthday { get; set; } = "";

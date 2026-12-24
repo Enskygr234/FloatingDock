@@ -1460,6 +1460,11 @@ namespace FloatingDock
         bool dockHidden;
         DateTime lastWanted = DateTime.Now;
 
+        /// <summary>Gorunen dock govdesi (fiziksel piksel; kayarken o anki yeri).</summary>
+        public (double left, double right, double top, bool shown, double scale) Bar => (pxLeft + PadSide * scale, pxLeft + (ActualWidth - PadSide) * scale, (double)GetValue(PxTopProperty) + PadTop * scale, !dockHidden && !fullscreenHere && IsVisible, scale);
+        /// <summary>Dock'un bir paneli ya da pencere onizlemesi acik.</summary>
+        public bool Busy => AnyFlyoutOpen || preview.IsVisible;
+
         double ShownTopPx() => Math.Round(screen.Bounds.bottom - (DockMargin - PadBottom + ActualHeight) * scale);
         double HiddenTopPx() => Math.Round(screen.Bounds.bottom + 6 * scale);
         /// <summary>Altta baska ekran varsa dock asagi kayinca orada gorunur: kayarken saydamlasarak kaybolsun.</summary>
@@ -1479,7 +1484,7 @@ namespace FloatingDock
 
         void SlideTo(bool hide)
         {
-            dockHidden = hide;
+            dockHidden = hide; if (main) Pet.DockMoved();
             PlayBars(!hide);
             if (hide) preview.HidePreview();
             var dur = TimeSpan.FromMilliseconds(hide ? 200 : 260);

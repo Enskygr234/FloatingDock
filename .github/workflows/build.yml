@@ -475,6 +475,38 @@ jobs:
           } catch { "TEST kiyafet/haber HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 
+          # 5l) v2.2: dock'un ustunde gezen surat
+          try {
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class PT { public struct R { public int L, T, Ri, B; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); }'
+          function Alt($ad) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object System.Drawing.Bitmap 800, 300; $g = [System.Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]($b.Width / 2 - 400)), ($b.Height - 300)), [System.Drawing.Point]::Empty, $bm.Size); $bm.Save("$shots\$ad.png"); $g.Dispose(); $bm.Dispose() }
+          function Yer { $r = New-Object PT+R; [void][PT]::GetWindowRect([PT]::FindWindow($null, "FloatingDock Surat"), [ref]$r); $r }
+          foreach ($st in "classic", "sakura", "ocean") {
+            $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSize = 1.1; TopStyle = $st; FaceTheme = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+            $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; [W5]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700; Alt "gezen-$st"
+            if ($st -ne "classic") { $p.Kill(); $p.WaitForExit(); continue }
+            $xs = @(); for ($i = 0; $i -lt 60; $i++) { $xs += (Yer).L; [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i -in 12, 24, 36, 48) { Alt "gezen-yuru-$i" }; Start-Sleep -Milliseconds 700 }
+            $fark = ($xs | Measure-Object -Maximum).Maximum - ($xs | Measure-Object -Minimum).Minimum
+            "TEST gezen surat yurudu: $(if ($fark -gt 20) { 'TAMAM' } else { 'HATA' }) $fark piksel" | Tee-Object -FilePath $yeni -Append
+            # tut, kaldir, birak
+            $r0 = Yer; $mx = [int](($r0.L + $r0.Ri) / 2); $my = $r0.B - 28
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $mx, $my; Start-Sleep -Milliseconds 60; $r0 = Yer; $mx = [int](($r0.L + $r0.Ri) / 2); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $mx, $my
+            [W5]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); for ($i = 0; $i -lt 16; $i++) { [W5]::mouse_event(1, 1, -10, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
+            $r1 = Yer; Alt "gezen-tutuldu"; [W5]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 260; Alt "gezen-dusuyor"; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; Start-Sleep -Seconds 3; $r2 = Yer; Alt "gezen-indi"
+            "TEST gezen surat tutma: $(if ($r0.B - $r1.B -gt 80 -and [Math]::Abs($r2.B - $r0.B) -le 4) { 'TAMAM' } else { 'HATA' }) yerde $($r0.B), havada $($r1.B), indi $($r2.B)" | Tee-Object -FilePath $yeni -Append
+            # dock'a gelen fareden kacar
+            $r3 = Yer; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($r3.L + $r3.Ri) / 2)), ($b.Height - 45); for ($i = 0; $i -lt 8; $i++) { [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Alt "gezen-kacti"; $r4 = Yer
+            "TEST gezen surat fareden cekildi: $([Math]::Abs($r4.L - $r3.L)) piksel" | Tee-Object -FilePath $yeni -Append
+            # tam boy pencere: dock ile birlikte kaybolur, kapaninca doner
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $h = [PT]::FindWindow($null, "FloatingDock Surat")
+            $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4; $v1 = [PT]::IsWindowVisible($h); Alt "gezen-gizli"; Stop-Process -Id $n.Id -Force; Start-Sleep -Seconds 4; $v2 = [PT]::IsWindowVisible($h); Alt "gezen-dondu"
+            "TEST gezen surat gizlenme: $(if (-not $v1 -and $v2) { 'TAMAM' } else { 'HATA' }) pencerede gorunur=$v1, sonra gorunur=$v2" | Tee-Object -FilePath $yeni -Append
+            $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 15; $p.Refresh(); "TEST gezen surat islemci: 15 saniyede $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms $(if ($p.HasExited) { 'HATA dock kapandi' })" | Tee-Object -FilePath $yeni -Append
+            if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          }
+          } catch { "TEST gezen surat HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force } catch { "cozunurluk degismedi: $_" }
           Start-Sleep -Seconds 2

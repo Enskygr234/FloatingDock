@@ -1,0 +1,209 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace FloatingDock
+{
+    /// <summary>
+    /// Dock'un ustunde gezen surat: yurur, oturur, muzikte ziplar, tutulup tasinir. Dock gizlenince, tam ekranda, oyunda ve guvenlik kilidinde
+    /// ortadan kaybolur. Dururken saniyede dort kez bakar; yalniz hareket ederken 30 kare cizer.
+    /// </summary>
+    sealed class Pet : Window
+    {
+        static Pet me;
+        /// <summary>Ayara gore ac / kapat.</summary>
+        public static void Sync()
+        {
+            try
+            {
+                if (Settings.Current.Pet && me == null && DockManager.Main?.IsLoaded == true) { me = new Pet(); me.Show(); }
+                else if (!Settings.Current.Pet && me != null) { var p = me; me = null; p.Close(); }
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+        /// <summary>Dock kayiyor: birlikte insin / ciksin.</summary>
+        public static void DockMoved() => me?.Fast(600);
+
+        const double W = 104, H = 76, Pad = 6; // pencere (olceksiz) ve ayaklarin altindaki pay
+        static readonly Random rnd = new Random();
+        readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render);
+        readonly Grid body = new Grid { Width = 62, Height = 28 };
+        readonly Ellipse footL = Foot(), footR = Foot();
+        readonly TranslateTransform bob = new TranslateTransform(), stepL = new TranslateTransform(), stepR = new TranslateTransform();
+        readonly ScaleTransform squash = new ScaleTransform(1, 1);
+        readonly RotateTransform tilt = new RotateTransform();
+        readonly Canvas stage = new Canvas { Width = W, Height = H };
+        IntPtr hwnd; Eyes eyes; string look = ""; double size = 1;
+
+        // fiziksel piksel: x orta, y ayak
+        double x = double.NaN, y, vx, vy, target, phase, k = 1;
+        bool walking, air, held, moved, sit; Native.POINT grab; double grabX, grabY, holdVx;
+        DateTime last = DateTime.Now, fastUntil, wowAt, thinkAt = DateTime.Now.AddSeconds(4), danceUntil, danceAt = DateTime.Now.AddSeconds(6);
+
+        static Ellipse Foot() => new Ellipse { Width = 11, Height = 7 };
+
+        Pet()
+        {
+            Title = "FloatingDock Surat"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
+            ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -4000;
+            footL.RenderTransform = stepL; footR.RenderTransform = stepR;
+            Put(footL, W / 2 - 18, H - Pad - 7); Put(footR, W / 2 + 7, H - Pad - 7);
+            body.RenderTransformOrigin = new Point(0.5, 1);
+            body.RenderTransform = new TransformGroup { Children = { squash, tilt, bob } };
+            Put(body, W / 2 - 31, H - Pad - 5 - 28);
+            Content = stage;
+            SourceInitialized += (s, e) =>
+            {
+                hwnd = new WindowInteropHelper(this).Handle;
+                Native.SetWindowLongPtr(hwnd, -20, (IntPtr)((long)Native.GetWindowLongPtr(hwnd, -20) | 0x08000080)); // NOACTIVATE | TOOLWINDOW
+                HwndSource.FromHwnd(hwnd).AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) => { if (msg == 0x0021) { handled = true; return (IntPtr)3; } return IntPtr.Zero; });
+            };
+            MouseLeftButtonDown += Grab; MouseMove += Drag; MouseLeftButtonUp += (s, e) => Drop(); LostMouseCapture += (s, e) => Drop();
+            var sitItem = new MenuItem(); sitItem.Click += (s, e) => { sit = !sit; walking = false; thinkAt = DateTime.Now.AddSeconds(1); };
+            var hide = new MenuItem { Header = "Gizle" }; hide.Click += (s, e) => { Settings.Current.Pet = false; Settings.Current.Save(); };
+            ContextMenu = new ContextMenu { Items = { sitItem, hide } };
+            ContextMenu.Opened += (s, e) => { sitItem.Header = sit ? "Gez" : "Otur"; };
+            timer.Tick += (s, e) => { try { Tick(); } catch (Exception ex) { Program.Log(ex); timer.Stop(); } };
+            Closed += (s, e) => timer.Stop();
+            Dress(); Rate(false); timer.Start();
+        }
+
+        void Put(UIElement e, double l, double t) { Canvas.SetLeft(e, l); Canvas.SetTop(e, t); if (!stage.Children.Contains(e)) stage.Children.Add(e); }
+        void Rate(bool fast) { var t = TimeSpan.FromMilliseconds(fast ? 33 : Perf.Away ? 1000 : 250); if (timer.Interval != t) timer.Interval = t; }
+        void Fast(int ms) { fastUntil = DateTime.Now.AddMilliseconds(ms); Rate(true); }
+
+        /// <summary>Kapsulle ayni kilik: stil, goz, renk, hava.</summary>
+        void Dress()
+        {
+            var key = Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit + Settings.Current.PetSize;
+            if (key == look) return;
+            look = key; size = Math.Clamp(Settings.Current.PetSize, 0.8, 2);
+            stage.LayoutTransform = new ScaleTransform(size, size); Width = W * size; Height = H * size;
+            var l = Eyes.Look();
+            body.Children.Clear();
+            body.Children.Add(new Border { CornerRadius = new CornerRadius(14), Background = l.back, BorderBrush = l.line, BorderThickness = new Thickness(l.width), Effect = l.fx });
+            body.Children.Add(eyes = new Eyes("face"));
+            var foot = new SolidColorBrush(Eyes.Pick); foot.Freeze();
+            var edge = new SolidColorBrush(Color.FromArgb(150, 0x10, 0x13, 0x17)); edge.Freeze();
+            foreach (var f in new[] { footL, footR }) { f.Fill = foot; f.Stroke = edge; f.StrokeThickness = 0.8; }
+        }
+
+        /// <summary>Kendi panellerimizden biri uzerindeyse cekil.</summary>
+        bool Covered(DockWindow d)
+        {
+            if (d.Busy) return true;
+            var fg = Native.GetForegroundWindow(); if (fg == IntPtr.Zero || fg == hwnd) return false;
+            Native.GetWindowThreadProcessId(fg, out uint pid); if (pid != (uint)Environment.ProcessId) return false;
+            return Native.GetWindowRect(fg, out var r) && r.left < x + 50 * k && r.right > x - 50 * k && r.top < y && r.bottom > y - 60 * k;
+        }
+
+        void Tick()
+        {
+            var now = DateTime.Now; double dt = Math.Min(0.05, (now - last).TotalSeconds); last = now;
+            var d = DockManager.Main; if (d == null) return;
+            var (bl, br, bt, shown, sc) = d.Bar;
+            if (Perf.Away || GameMode.Active || SecurityLock.Active || !shown && now > fastUntil || br - bl < 160 || !held && !double.IsNaN(x) && Covered(d))
+            {
+                if (Visibility == Visibility.Visible) Visibility = Visibility.Hidden;
+                walking = air = false; vx = vy = 0; if (!shown) x = double.NaN; else y = bt;
+                Rate(false); return;
+            }
+            Dress();
+            k = sc * size;
+            double lo = bl + 46 * k, hi = br - 46 * k; if (hi < lo) lo = hi = (bl + br) / 2;
+            if (double.IsNaN(x)) { x = Math.Clamp(target == 0 ? hi : target, lo, hi); y = bt; }
+            bool playing = Hub.CurrentMedia?.Playing == true, still = Perf.Saver || !Theme.Motion;
+
+            if (!held)
+            {
+                // zemin: dock'un ustu; disina birakildiysa ekranin alti
+                bool over = x > bl + 8 * k && x < br - 8 * k;
+                double floor = over ? bt : d.Screen.Bounds.bottom;
+                if (!air && Math.Abs(y - floor) < 90 * sc && y >= floor - 90 * sc && over) y = floor; // dock kayarken yapisik kal
+                if (!air && y > floor + 1) { air = true; vy = -Math.Sqrt(2 * 1500 * k * (y - floor + 16 * k)); } // yukari zipla
+                else if (!air && y < floor - 1) { air = true; vy = 0; }
+                if (air)
+                {
+                    vy += 1500 * k * dt; y += vy * dt; x += vx * dt;
+                    if (vy > 0 && y >= floor && (over || y >= d.Screen.Bounds.bottom))
+                    {
+                        y = floor;
+                        if (vy > 520 * k) { vy = -vy * 0.32; squash.ScaleY = 0.72; squash.ScaleX = 1.16; } // seker
+                        else { air = false; vy = vx = 0; squash.ScaleY = 0.86; squash.ScaleX = 1.08; thinkAt = now.AddSeconds(1.5); if (!over) Go(x < bl ? lo : hi); }
+                    }
+                }
+                Native.GetCursorPos(out var c);
+                bool onDock = d.IsMouseOver, asleep = Eyes.IdleSeconds() > 120;
+                if (!air && !asleep)
+                {
+                    if (onDock && over)
+                    {
+                        // fare dock'ta: buyuyen simgelerin onunde durma, uzak uca kos
+                        double end = c.x > (bl + br) / 2 ? lo : hi;
+                        if (Math.Abs(x - end) > 12 * k && Math.Abs(c.x - x) < 190 * k || walking && target == end) { if (still) x = end; else Go(end); }
+                    }
+                    else if (!still && !sit && !walking && !playing && now > thinkAt)
+                    {
+                        if (rnd.Next(3) > 0) Go(lo + rnd.NextDouble() * (hi - lo));
+                        thinkAt = now.AddSeconds(9 + rnd.Next(16));
+                    }
+                }
+                if (asleep || air) walking = false;
+                if (walking && !air)
+                {
+                    double v = (onDock ? 230 : 46) * k * dt, dx = target - x;
+                    if (Math.Abs(dx) <= v) { x = target; walking = false; thinkAt = now.AddSeconds(6 + rnd.Next(12)); } else x += Math.Sign(dx) * v;
+                    phase += dt * (onDock ? 22 : 9);
+                }
+                if (playing && !still && !walking && !air && !asleep && now > danceAt) { danceUntil = now.AddSeconds(5); danceAt = now.AddSeconds(16 + rnd.Next(10)); }
+            }
+            bool dance = now < danceUntil && !walking && !air && !held;
+
+            // durus
+            if (dance) phase += dt * 11;
+            double s = Math.Sin(phase);
+            if (held) { bob.Y = 0; tilt.Angle = Math.Clamp(holdVx * 0.25, -16, 16); stepL.Y = stepR.Y = 2.5; stepL.X = -1; stepR.X = 1; holdVx *= 0.85; }
+            else if (walking) { stepL.X = s * 4; stepR.X = -s * 4; stepL.Y = -Math.Max(0, Math.Cos(phase)) * 3; stepR.Y = -Math.Max(0, -Math.Cos(phase)) * 3; bob.Y = -Math.Abs(s) * 1.6; tilt.Angle = Math.Sign(target - x) * 3; }
+            else if (dance) { bob.Y = -Math.Abs(s) * 7; tilt.Angle = Math.Sin(phase / 2) * 8; stepL.Y = Math.Min(0, bob.Y + 3); stepR.Y = stepL.Y; stepL.X = stepR.X = 0; }
+            else { bob.Y = air ? 0 : 3; tilt.Angle = 0; stepL.X = -2; stepR.X = 2; stepL.Y = stepR.Y = air ? 2 : 0; } // oturunca biraz coker
+            squash.ScaleY += (1 - squash.ScaleY) * 0.25; squash.ScaleX += (1 - squash.ScaleX) * 0.25;
+
+            Move();
+            if (Visibility != Visibility.Visible) Visibility = Visibility.Visible;
+            Native.GetCursorPos(out var m);
+            eyes.Tick(x, y - 20 * k, m.x, m.y, playing);
+            if (held && now > wowAt) { wowAt = now.AddSeconds(1); eyes.Surprise(); }
+            Rate(held || air || walking || dance || now < fastUntil || Math.Abs(1 - squash.ScaleY) > 0.01);
+        }
+
+        void Go(double to) { target = to; walking = true; Rate(true); }
+        void Move() => Screens.MoveTo(hwnd, Math.Round(x - W / 2 * k), Math.Round(y - (H - Pad) * k));
+
+        // ---------------- tutma ----------------
+        void Grab(object s, MouseButtonEventArgs e)
+        {
+            Native.GetCursorPos(out grab); grabX = x - grab.x; grabY = y - grab.y; moved = false;
+            CaptureMouse(); e.Handled = true;
+        }
+        void Drag(object s, MouseEventArgs e)
+        {
+            if (!IsMouseCaptured) return;
+            Native.GetCursorPos(out var c);
+            if (!moved && Math.Abs(c.x - grab.x) + Math.Abs(c.y - grab.y) < 6 * k) return;
+            moved = held = true; walking = air = false;
+            double nx = c.x + grabX; holdVx += nx - x; x = nx; y = c.y + grabY; Move(); Rate(true);
+        }
+        void Drop()
+        {
+            if (IsMouseCaptured) { ReleaseMouseCapture(); return; } // LostMouseCapture ile yeniden gelir
+            if (held) { held = false; air = true; vy = 0; vx = Math.Clamp(holdVx * 6, -500, 500) * k; holdVx = 0; Fast(300); }
+            else if (!moved && grab.x != 0) { eyes.Poke(); if (!air && Theme.Motion && !Perf.Saver) { air = true; vy = -170 * k; Fast(300); } }
+            grab = default; moved = true;
+        }
+    }
+}

@@ -42,7 +42,7 @@ namespace FloatingDock
 
         // fiziksel piksel: x orta, y ayak
         double x = double.NaN, y, vx, vy, target, phase, k = 1;
-        bool walking, air, held, moved, sit; Native.POINT grab; double grabX, grabY, holdVx;
+        bool walking, air, held, moved, sit, rested = true; Native.POINT grab; double grabX, grabY, holdVx;
         DateTime last = DateTime.Now, fastUntil, wowAt, thinkAt = DateTime.Now.AddSeconds(4), danceUntil, danceAt = DateTime.Now.AddSeconds(6);
 
         static Ellipse Foot() => new Ellipse { Width = 11, Height = 7 };
@@ -149,7 +149,7 @@ namespace FloatingDock
                     }
                     else if (!still && !sit && !walking && !playing && now > thinkAt)
                     {
-                        if (rnd.Next(3) > 0) Go(lo + rnd.NextDouble() * (hi - lo));
+                        if (rested || rnd.Next(3) > 0) { rested = false; Go(lo + rnd.NextDouble() * (hi - lo)); } else rested = true; // iki kez ust uste dinlenmesin
                         thinkAt = now.AddSeconds(9 + rnd.Next(16));
                     }
                 }

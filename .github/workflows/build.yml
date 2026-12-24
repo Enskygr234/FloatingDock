@@ -479,7 +479,7 @@ jobs:
           try {
           Add-Type 'using System; using System.Runtime.InteropServices; public static class PT { public struct R { public int L, T, Ri, B; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); }'
           function Alt($ad) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm = New-Object System.Drawing.Bitmap 800, 300; $g = [System.Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen((New-Object System.Drawing.Point ([int]($b.Width / 2 - 400)), ($b.Height - 300)), [System.Drawing.Point]::Empty, $bm.Size); $bm.Save("$shots\$ad.png"); $g.Dispose(); $bm.Dispose() }
-          function Yer { $r = New-Object PT+R; [void][PT]::GetWindowRect([PT]::FindWindow($null, "FloatingDock Surat"), [ref]$r); $r }
+          function Yer { $r = New-Object PT+R; [void][PT]::GetWindowRect([PT]::FindWindow([NullString]::Value, "FloatingDock Surat"), [ref]$r); $r }
           foreach ($st in "classic", "sakura", "ocean") {
             $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSize = 1.1; TopStyle = $st; FaceTheme = $true; TopRest = "face"; EyeStyle = "robot"; FaceMoods = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
             [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
@@ -498,7 +498,7 @@ jobs:
             $r3 = Yer; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($r3.L + $r3.Ri) / 2)), ($b.Height - 45); for ($i = 0; $i -lt 8; $i++) { [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Alt "gezen-kacti"; $r4 = Yer
             "TEST gezen surat fareden cekildi: $([Math]::Abs($r4.L - $r3.L)) piksel" | Tee-Object -FilePath $yeni -Append
             # tam boy pencere: dock ile birlikte kaybolur, kapaninca doner
-            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $h = [PT]::FindWindow($null, "FloatingDock Surat")
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $h = [PT]::FindWindow([NullString]::Value, "FloatingDock Surat")
             $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4; $v1 = [PT]::IsWindowVisible($h); Alt "gezen-gizli"; Stop-Process -Id $n.Id -Force; Start-Sleep -Seconds 4; $v2 = [PT]::IsWindowVisible($h); Alt "gezen-dondu"
             "TEST gezen surat gizlenme: $(if (-not $v1 -and $v2) { 'TAMAM' } else { 'HATA' }) pencerede gorunur=$v1, sonra gorunur=$v2" | Tee-Object -FilePath $yeni -Append
             $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 15; $p.Refresh(); "TEST gezen surat islemci: 15 saniyede $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms $(if ($p.HasExited) { 'HATA dock kapandi' })" | Tee-Object -FilePath $yeni -Append

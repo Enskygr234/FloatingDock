@@ -62,7 +62,7 @@ namespace FloatingDock
 
         public ControlCenter() : base("FloatingDockControlCenter")
         {
-            var root = new StackPanel();
+            var root = fitRoot = new StackPanel();
 
             // ---- ust: Win11 tarzi hizli ayar kutucuklari (3 x 2) ----
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
@@ -167,7 +167,7 @@ namespace FloatingDock
             wifiPart.Children.Add(head);
 
             // ---- ag listesi ----
-            var sv = new ScrollViewer
+            var sv = wifiScroll = new ScrollViewer
             {
                 Content = netList,
                 MaxHeight = 300,
@@ -485,6 +485,7 @@ namespace FloatingDock
 
         void RenderList()
         {
+            Fit();
             netList.Children.Clear();
             if (!hasWifi) { netList.Children.Add(Empty("Bu bilgisayarda Wi-Fi adaptörü bulunamadı.")); return; }
             if (!wifiOn) { netList.Children.Add(Empty("Wi-Fi kapalı. Açmak için anahtarı kullan.")); return; }

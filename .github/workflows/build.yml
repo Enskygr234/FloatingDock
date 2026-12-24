@@ -485,8 +485,8 @@ jobs:
           $n0 += Bas "Bluetooth"; Start-Sleep -Milliseconds 600; Shot "bt-liste"; $a1 = [bool](Bul "Winter Kulakl*Ba*lanmak i*in dokun")
           $n0 += Bas "Winter Kulakl*"; Shot "bt-baglaniyor"; Start-Sleep -Seconds 3; Shot "bt-baglandi"; $a2 = [bool](Bul "Winter Kulakl*Ba*l*, pil %85")
           $n0 += Bas "Salon*"; Start-Sleep -Seconds 3; Shot "bt-baglanamadi"; $a3 = [bool](Bul "Salon*Ba*lanamad*")
-          $n0 += Bas "Winter Kulakl*"; Start-Sleep -Milliseconds 400; Shot "bt-secenek"; $a4 = [bool](Bul "Ba*lant*y* kes")
-          $n0 += Bas "Yeni cihaz ekle"; Start-Sleep -Seconds 2; Shot "bt-ara"; $n0 += Bas "Yeni Kulakl*"; Start-Sleep -Milliseconds 700; Shot "bt-kod"; $n0 += Bas "Ayn*"; Start-Sleep -Seconds 2; Shot "bt-eslendi"; $a5 = [bool](Bul "Yeni Kulakl*Ba*l*")
+          $n0 += Bas "Winter Kulakl*, *"; Start-Sleep -Milliseconds 400; Shot "bt-secenek"; $a4 = [bool](Bul "Ba*lant*y* kes")
+          $n0 += Bas "Yeni cihaz ekle"; Start-Sleep -Seconds 2; Shot "bt-ara"; $n0 += Bas "Yeni Kulakl*, *"; Start-Sleep -Milliseconds 700; Shot "bt-kod"; $n0 += Bas "Ayn*"; Start-Sleep -Milliseconds 2500; Shot "bt-eslendi"; $a5 = [bool](Bul "Yeni Kulakl*, Ba*l*")
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           "TEST bluetooth listesi: $(if ($a1 -and $a2 -and $a3 -and $a4 -and $a5) { 'TAMAM' } else { 'HATA' }) liste=$a1 baglandi=$a2 kapali cihaz=$a3 kes dugmesi=$a4 esleme=$a5 $n0" | Tee-Object -FilePath $yeni -Append
           $p = Start-Process $exe -ArgumentList "--panel", "bluetooth", "12" -PassThru; Start-Sleep -Seconds 7; Shot "bt-yok"; $a6 = -not $p.HasExited; if ($a6) { $p.Kill(); $p.WaitForExit() }

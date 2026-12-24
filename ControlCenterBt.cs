@@ -16,6 +16,28 @@ namespace FloatingDock
         readonly TextBlock btStatus = Text("", Theme.Caption, Theme.TextTertiary);
         readonly Toggle btToggle = new Toggle("Bluetooth");
         Border wifiLink, btLink;
+        StackPanel fitRoot; ScrollViewer wifiScroll, btScroll; FrameworkElement btFocus; bool fitting;
+
+        /// <summary>Kisa ekranda panelin alti kesilmesin: tasan kadarini listeden kis, liste kendi icinde kaysin.</summary>
+        void Fit()
+        {
+            if (fitting) return;
+            fitting = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                fitting = false;
+                if (!IsVisible) return;
+                var sv = btOpen ? btScroll : wifiScroll;
+                double at = sv.VerticalOffset;
+                sv.MaxHeight = 300; UpdateLayout();
+                double need = 0; foreach (UIElement c in fitRoot.Children) need += c.DesiredSize.Height;
+                double over = need - System.Windows.Controls.Primitives.LayoutInformation.GetLayoutSlot(fitRoot).Height;
+                if (over > 0.5) { sv.MaxHeight = Math.Max(110, sv.ActualHeight - over); UpdateLayout(); }
+                sv.ScrollToVerticalOffset(at);
+                if (!btOpen) return;
+                if (btFocus != null) btFocus.BringIntoView(); else if (btSearching) sv.ScrollToEnd();
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
         List<BtDevice> bts = new List<BtDevice>();
         readonly List<BtDevice> near = new List<BtDevice>();
         string btExpanded, btBusy, btErr, btErrText, btForget;
@@ -38,7 +60,7 @@ namespace FloatingDock
             Grid.SetColumn(btToggle, 1); head.Children.Add(btToggle);
             btToggle.Changed += on => _ = SetBluetooth(on);
             btPart.Children.Add(head);
-            btPart.Children.Add(Card(new ScrollViewer { Content = btList, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, PanningMode = PanningMode.VerticalOnly }));
+            btPart.Children.Add(Card(btScroll = new ScrollViewer { Content = btList, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, PanningMode = PanningMode.VerticalOnly }));
         }
 
         /// <summary>Kutucuga basinca kapatmaz: listeyi acar. Kapaliysa once acar. Bir daha basinca Wi-Fi listesine doner.</summary>
@@ -111,7 +133,7 @@ namespace FloatingDock
         // ---------------- liste ----------------
         void RenderBt()
         {
-            btList.Children.Clear();
+            btList.Children.Clear(); btFocus = null; Fit();
             if (!Program.Demo && btRadio == null) { btList.Children.Add(Empty("Bu bilgisayarda Bluetooth bulunamadı.")); return; }
             if (!BtOn) { btList.Children.Add(Empty("Bluetooth kapalı. Açmak için anahtarı kullan.")); return; }
             foreach (var b in bts) btList.Children.Add(BtRow(b));
@@ -162,7 +184,7 @@ namespace FloatingDock
                 if (!b.Connected && b.Audio && !open) { btExpanded = null; _ = ConnectBt(b, true); return; }
                 btExpanded = open ? null : b.Id; RenderBt();
             }, Theme.RadiusMd, (byte)(open || b.Connected || ask ? Theme.SurfaceIdle + 4 : 0), Theme.SurfaceHover);
-            row.Margin = new Thickness(0, 1, 0, 1);
+            row.Margin = new Thickness(0, 1, 0, 1); if (open || ask) btFocus = row;
             row.MouseRightButtonUp += (s, e) => { if (btBusy == null && b.Paired) { e.Handled = true; btExpanded = open ? null : b.Id; RenderBt(); } };
             System.Windows.Automation.AutomationProperties.SetName(row, b.Name + ", " + sub);
             return row;

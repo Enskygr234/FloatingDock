@@ -407,7 +407,6 @@ namespace FloatingDock
         };
     }
 
-    /// <summary>Win11 tarzi acma-kapama anahtari.</summary>
     /// <summary>Clickable'in kutusu: ekran okuyucular (Ekran Okuyucusu, NVDA) da dugme olarak gorsun ve basabilsin.</summary>
     sealed class ClickBorder : Border
     {
@@ -424,6 +423,7 @@ namespace FloatingDock
         }
     }
 
+    /// <summary>Win11 tarzi acma-kapama anahtari.</summary>
     class Toggle : Grid
     {
         readonly Border track = new Border { Width = 40, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1) };

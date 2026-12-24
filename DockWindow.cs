@@ -1036,7 +1036,7 @@ namespace FloatingDock
         }
 
         // tum dock'lar ayni pencere listesini kullanir: her dock'un kendi taramasini yapmasina gerek yok
-        static List<(IntPtr h, string exe, string title, string screen)> sharedWins;
+        static List<(IntPtr h, string exe, string title, string screen, string key)> sharedWins;
         static DateTime sharedAt;
 
         static List<(IntPtr h, string exe, string title, string screen, string key)> SharedAppWindows(bool force)

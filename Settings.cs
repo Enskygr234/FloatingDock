@@ -67,6 +67,9 @@ namespace FloatingDock
         /// <summary>v2.2: dock'un ustunde gezen surat ve boyu.</summary>
         public bool Pet { get; set; } = true;
         public double PetSize { get; set; } = 1.1;
+        /// <summary>Gezmesin, birakildigi yerde otursun (PetX: dock boyunca yeri, 0-1).</summary>
+        public bool PetSit { get; set; }
+        public double PetX { get; set; } = 0.9;
         public bool FaceWeather { get; set; } = true;
         public string FaceName { get; set; } = "";
         public string Birthday { get; set; } = "";

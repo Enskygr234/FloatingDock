@@ -223,7 +223,7 @@ namespace FloatingDock
             var colorItem = new MenuItem { Header = "Renk seçici" };
             colorItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(ColorPicker.Start), DispatcherPriority.ApplicationIdle); // menu kapansin, goruntuye girmesin
             var petItem = new MenuItem(); petItem.Click += (s, e) => { Settings.Current.Pet = !Settings.Current.Pet; Settings.Current.Save(); };
-            menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? "Suratı dock'tan çağır" : "Suratı dock'a sal";
+            menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? "Surat yukarıda kalsın" : "Suratı dock'a sal";
             menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, colorItem); menu.Items.Insert(3, new Separator());
             menu.Items.Add(opts);
             pill.ContextMenu = menu;

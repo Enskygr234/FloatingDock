@@ -8,7 +8,7 @@
 - **Beş yeni stil daha:** Kuzey Işıkları, Okyanus (balık ve baloncuklar), Gün Batımı, Sonbahar (dökülen yapraklar), Terminal (akan 0 ve 1'ler). Her birinin kendi suratı var
 - **Pomodoro arkadaşı:** kapsüle sağ tıkla, başlat. Surat gözlük takıp 25 dakika seninle odaklanır, molada keyiflenir. Süreleri sen seçersin; tam boy pencerede küçülür
 - **Yoran uygulama:** bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler. Panelde en çok yoran uygulama hep yazar
-- **Gezen surat:** kapsüldeki surat dock'un üstünde yürür, oturur, müzikte zıplar. Tutup taşıyabilir, dürtebilirsin; istemezsen sağ tıklayıp gizle
+- **Gezen surat:** kapsüldeki surat dock'un üstünde yürür, oturur, müzikte zıplar. Tutup taşıyabilir, dürtebilirsin; gezmesini istemezsen "Otursun" de, yerinde kalsın ya da "Yukarıda kalsın" de, yalnız kapsülde dursun
 - **Havaya göre kılık:** yağmurda şemsiye, karda atkı, sıcakta güneş gözlüğü. Surata isim verebilir, doğum gününü girebilirsin: o gün parti şapkası takar, konfeti patlatır
 - **Yeni tepkiler:** internet gidince üzülür, gelince sevinir; pil azalınca uykusu gelir, şarja takınca keyiflenir
 - **Mesajın uygulaması:** WhatsApp gibi bir mesaj gelince uygulamanın simgesi, sen bakana kadar kapsülde kalır

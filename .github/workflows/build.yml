@@ -504,6 +504,18 @@ jobs:
             $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 15; $p.Refresh(); "TEST gezen surat islemci: 15 saniyede $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms $(if ($p.HasExited) { 'HATA dock kapandi' })" | Tee-Object -FilePath $yeni -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           }
+          # otursun: yerinden kipirdamaz, fareden kacmaz, yeniden acilinca ayni yerde
+          $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $true; PetX = 0.35; TopStyle = "classic"; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $s0 = (Yer).L; $en = 0
+          for ($i = 0; $i -lt 40; $i++) { $en = [Math]::Max($en, [Math]::Abs((Yer).L - $s0)); [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
+          Alt "gezen-otur"; $r5 = Yer; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($r5.L + $r5.Ri) / 2)), ($b.Height - 45); for ($i = 0; $i -lt 8; $i++) { [W5]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 250 }; Alt "gezen-otur-fare"; $en2 = [Math]::Abs((Yer).L - $s0)
+          # tasi: yeni yeri hatirlansin
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($r5.L + $r5.Ri) / 2)), ($r5.B - 28); Start-Sleep -Milliseconds 300; [W5]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); for ($i = 0; $i -lt 12; $i++) { [W5]::mouse_event(1, 10, -5, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }; Start-Sleep -Milliseconds 700; [W5]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; Start-Sleep -Seconds 4; $s1 = (Yer).L; Alt "gezen-otur-tasindi"
+          $p.Kill(); $p.WaitForExit(); $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $s2 = (Yer).L; Alt "gezen-otur-yeniden"; $p.Kill(); $p.WaitForExit()
+          "TEST gezen surat otursun: $(if ($s0 -gt 0 -and $en -le 1 -and $en2 -le 1 -and $s1 - $s0 -gt 40 -and [Math]::Abs($s2 - $s1) -le 3) { 'TAMAM' } else { 'HATA' }) kipirdama $en, fareyle $en2, ilk yer $s0, tasindi $s1, yeniden acilinca $s2" | Tee-Object -FilePath $yeni -Append
+          # yukarida kalsin: dock'ta surat penceresi olmamali
+          $j | Add-Member -Force Pet $false; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $h = [PT]::FindWindow([NullString]::Value, "FloatingDock Surat"); Alt "gezen-yukarida"; $p.Kill(); $p.WaitForExit()
+          "TEST gezen surat yukarida kalsin: $(if ($h -eq [IntPtr]::Zero) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           } catch { "TEST gezen surat HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
           $orj | Set-Content $set -Encoding utf8
 

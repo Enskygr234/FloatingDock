@@ -1,0 +1,3 @@
+yanlis PIN ile acildi: False, dogru PIN ile acildi: True, surec kapandi: True
+TEST kilit arka plan dag-evi: TAMAM PIN ile acildi
+TEST kilit arka plan kod-odasi: TAMAM PIN ile acildi

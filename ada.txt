@@ -1,0 +1,3 @@
+IslandX: 0.265625
+dock calisiyor (light): True
+dock calisiyor (dark): True

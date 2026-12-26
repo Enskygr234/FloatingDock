@@ -1,0 +1,1 @@
+eski kapandi: True, yeni calisiyor: True

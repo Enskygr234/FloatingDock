@@ -1,0 +1,36 @@
+TAMAM yanlış anahtarla bağlanan telefon reddedildi
+TAMAM eşleşme anahtarıyla bağlandı, bilgisayar: runnervm8z2it
+TAMAM bilgisayarda çalan şarkı telefona geldi: 'Buzul Yolu'
+TAMAM bilgisayardan yazılan cevap telefona gitti: "Tamam, 8'de oradayım"
+TAMAM "Telefonumu bul" telefonu çaldırdı
+TAMAM bilgisayardan susturuldu
+TAMAM telefonda kopyalanan yazı bilgisayarın panosuna geçti
+TAMAM bilgisayarda kopyalanan yazı telefona geldi
+TAMAM gizli işaretli kopya telefona gitmedi
+TAMAM sonraki normal kopya yine gidiyor
+TAMAM dosya İndirilenler\FloatingDock'a eksiksiz geldi, klasör dışına yazılamadı
+TAMAM aynı adlı iki dosya da kaldı, yarım dosya kalmadı: ['ayni (2).txt', 'ayni.txt', 'deneme.bin']
+TAMAM okunamayan dosya atlandı, sıradaki eksiksiz geldi (iptal: {'kilitli.bin'})
+TAMAM telefondan ses düzeyi değişti (-1)
+TAMAM bilgisayar yeteneklerini söyledi: ['pc', 'style', 'pomo', 'power', 'input', 'apps', 'find', 'call']
+TAMAM bilgisayarın durumu geldi: işlemci %11, bellek 3.4/16 GB
+TAMAM stil telefondan değişti
+TAMAM stil geri alındı, bilinmeyen stil yok sayıldı
+TAMAM pomodoro telefondan başladı
+TAMAM pomodoro telefondan bitti
+TAMAM telefondan yazılan şarkı doğru adrese gitti
+TAMAM bilinmeyen yer açılmadı
+TAMAM dock'taki uygulamalar simgeleriyle geldi: ['File Explorer', 'Microsoft Edge']
+TAMAM arama gelince müzik durdu
+TAMAM görüşme bitince müzik devam etti
+TAMAM izin yokken telefon fareyi oynatamadı: (300, 300)
+TAMAM bilgisayarda izin verilince telefon haberdar oldu
+TAMAM telefon fareyi oynattı: (356, 334)
+TAMAM telefondan yazılan metin Not Defteri'ne geçti: 'Merhaba ğüşıö'
+TAMAM tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi
+TAMAM kopan bağlantı yeniden kuruldu
+TAMAM bilgisayar telefonu ağda aradı
+TAMAM ters bağlantı: bilgisayar telefona kendisi bağlandı
+TAMAM ters bağlantıda bilgi akıyor
+TAMAM dock uygulaması telefondan açıldı, listede olmayan açılmadı (0, 0, 1)
+SONUC: hepsi geçti

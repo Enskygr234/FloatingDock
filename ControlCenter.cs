@@ -307,7 +307,7 @@ namespace FloatingDock
             _ = InitBrightnessAsync();
             deviceText.Text = Audio.DeviceName ?? "";
             deviceText.Visibility = string.IsNullOrEmpty(deviceText.Text) ? Visibility.Collapsed : Visibility.Visible;
-            hasWifi = Wlan.HasAdapter;
+            hasWifi = Program.Demo || Wlan.HasAdapter;
             nets = hasWifi ? Wlan.List() : new List<WifiNetwork>();
             wifiOn = !hasWifi || nets.Count > 0 || wifiOn;
             RenderList();

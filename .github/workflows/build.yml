@@ -179,7 +179,7 @@ jobs:
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_cal.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Milliseconds 2200; Shot "telefon-caliyor"
           for ($i = 0; $i -lt 300 -and -not (Test-Path "$($tf)_okunamadi.flag"); $i++) { Start-Sleep -Milliseconds 250 }
-          Start-Sleep -Milliseconds 600; Shot "telefon-okunamadi"
+          foreach ($i in 1..4) { Start-Sleep -Milliseconds 1500; Shot "telefon-okunamadi-$i" }
           for ($i = 0; $i -lt 400 -and -not (Test-Path "$($tf)_arama.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Milliseconds 900; Shot "telefon-arama"
           for ($i = 0; $i -lt 80 -and -not (Test-Path "$($tf)_pil.flag"); $i++) { Start-Sleep -Milliseconds 250 }
@@ -600,7 +600,7 @@ jobs:
           "TEST ayar yedegi yazildi: $(if ((Test-Path "$set.yedek") -and -not (Test-Path "$set.yeni")) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append; Kapat
           # sakin modda indirme haberi cikmaz; kapaliyken Word'un gecici dosyasi haber vermez, tarayicininki verir
           foreach ($sm in $true, $false) {
-            $j = $orj | ConvertFrom-Json; $j | Add-Member -Force CalmMode $sm; $j | Add-Member -Force TopStyle "classic"; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11
+            $j = $orj | ConvertFrom-Json; $j | Add-Member -Force CalmMode $sm; $j | Add-Member -Force IslandX 0.5; $j | Add-Member -Force TopStyle "classic"; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11
             $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; Remove-Item "$dl\Rapor*.docx", "$dl\Tatil*.zip" -ErrorAction SilentlyContinue
             [IO.File]::WriteAllBytes("$dl\~WRD0001.tmp", (New-Object byte[] 50000)); Rename-Item "$dl\~WRD0001.tmp" "Rapor $sm.docx"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-word-$sm" 520 70
             [IO.File]::WriteAllBytes("$dl\t.crdownload", (New-Object byte[] 50000)); Rename-Item "$dl\t.crdownload" "Tatil $sm.zip"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-sakin-$sm" 520 70; Kapat

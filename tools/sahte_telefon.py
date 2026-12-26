@@ -118,6 +118,34 @@ dl = ps("(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').
 p = os.path.join(dl, "FloatingDock", "deneme.bin")
 say(os.path.exists(p) and hashlib.sha256(open(p, "rb").read()).digest() == hashlib.sha256(data).digest(), "dosya İndirilenler\\FloatingDock'a eksiksiz geldi, klasör dışına yazılamadı")
 
+# 7b) ayni adli iki dosya ayni anda: ikisi de kalmali; vazgecilen dosya iz birakmamali
+for f, b in (("b1", b"birinci"), ("b2", b"ikinci!")): L.send({"t": "file_start", "fid": f, "name": "ayni.txt", "size": 7}); L.send({"t": "file_data", "fid": f, "d": base64.b64encode(b).decode()})
+L.send({"t": "file_start", "fid": "b3", "name": "vazgectim.txt", "size": 9}); L.send({"t": "file_abort", "fid": "b3"})
+L.send({"t": "file_end", "fid": "b1"}); L.send({"t": "file_end", "fid": "b2"}); time.sleep(2)
+K = os.path.join(dl, "FloatingDock"); al2 = sorted(open(os.path.join(K, x), "rb").read() for x in os.listdir(K) if x.startswith("ayni"))
+say(al2 == [b"birinci", b"ikinci!"] and not [x for x in os.listdir(K) if "vazgectim" in x or x.endswith(".fdpart")], "aynı adlı iki dosya da kaldı, yarım dosya kalmadı: %s" % os.listdir(K))
+
+# 7c) bilgisayardan: biri baska programda kilitli, biri saglam. Kilitli olan digerini durdurmamali
+ST = os.environ.get("FD_SEND_TEST")
+if ST:
+    import msvcrt
+    kf, sf = os.path.join(ST, "kilitli.bin"), os.path.join(ST, "saglam.bin"); sd = os.urandom(300000)
+    open(kf, "wb").write(os.urandom(500000)); open(sf, "wb").write(sd)
+    h = open(kf, "r+b"); h.seek(300000); msvcrt.locking(h.fileno(), msvcrt.LK_NBLCK, 1000)
+    open(os.path.join(ST, "g.tmp"), "w", encoding="utf-8").write(kf + "\n" + sf); os.rename(os.path.join(ST, "g.tmp"), os.path.join(ST, "gonder.txt"))
+    names, got, aborted, done = {}, {}, set(), False; end = time.time() + 15
+    while time.time() < end and not done:
+        try: m = L.recv(timeout=max(.2, end - time.time()))
+        except socket.timeout: break
+        if m is None: break
+        t, f = m.get("t"), m.get("fid")
+        if t == "file_start": names[f] = m["name"]; got[f] = b""
+        elif t == "file_data": got[f] += base64.b64decode(m["d"])
+        elif t == "file_abort": aborted.add(names.get(f))
+        elif t == "file_end" and names.get(f) == "saglam.bin": done = got[f] == sd
+    h.close(); open(sys.argv[2] + "_okunamadi.flag", "w").write("1"); time.sleep(2)
+    say(done and aborted == {"kilitli.bin"}, "okunamayan dosya atlandı, sıradaki eksiksiz geldi (iptal: %s)" % aborted)
+
 # 8) uzaktan kumanda: ses
 L.send({"t": "cmd", "c": "vol", "v": 0.35}); m = L.wait("media", 4)
 say(m is not None and (m.get("vol", -1) < 0 or abs(m["vol"] - 0.35) < 0.02), "telefondan ses düzeyi değişti (%s)" % (m or {}).get("vol"))

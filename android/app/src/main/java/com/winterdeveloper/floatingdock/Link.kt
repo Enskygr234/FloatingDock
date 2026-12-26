@@ -218,6 +218,7 @@ object Link {
     fun sendFiles(c: Context, uris: List<Uri>) {
         Thread {
             for (u in uris) {
+                var open: String? = null
                 try {
                     var name = "dosya"; var size = -1L
                     c.contentResolver.query(u, null, null, null, null)?.use { cur ->
@@ -228,6 +229,7 @@ object Link {
                     }
                     val fid = LinkCore.random(6).joinToString("") { "%02x".format(it) }
                     if (!send(JSONObject().put("t", "file_start").put("fid", fid).put("name", name).put("size", size.coerceAtLeast(0)))) break
+                    open = fid
                     var sent = 0L
                     c.contentResolver.openInputStream(u)?.use { ins ->
                         val buf = ByteArray(LinkCore.CHUNK)
@@ -240,7 +242,11 @@ object Link {
                         }
                     }
                     if (send(JSONObject().put("t", "file_end").put("fid", fid))) History.add(c, name, false, "")
-                } catch (_: Exception) { break }
+                } catch (_: Exception) {
+                    // okunamayan dosya (buluttaki fotograf gibi): bilgisayarda yarim kalmasin, siradakine gec
+                    open?.let { send(JSONObject().put("t", "file_abort").put("fid", it)) }
+                    if (!connected()) break
+                }
             }
             ui { transfer.value = null }
         }.start()
@@ -280,6 +286,7 @@ object Link {
                 f.out.write(d)
                 ui { transfer.value = Triple(f.name, true, if (f.size > 0) f.got.toFloat() / f.size else 0f) }
             }
+            "file_abort" -> abort(c, fid)
             "file_end" -> {
                 val f = incoming.remove(fid) ?: return
                 f.out.close()

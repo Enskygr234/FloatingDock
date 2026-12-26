@@ -171,7 +171,7 @@ namespace FloatingDock
         void CheckCaps()
         {
             bool caps = (GetKeyState(0x14) & 1) != 0;
-            if (capsWas != null && caps != capsWas && Settings.Current.IslandOsd && !fullscreen) Toast(caps ? "Caps Lock açık" : "Caps Lock kapalı", null, caps ? "\uE84A" : "\uE84B", 1.4);
+            if (capsWas != null && caps != capsWas && Settings.Current.IslandOsd && !Settings.Current.CalmMode && !fullscreen) Toast(caps ? "Caps Lock açık" : "Caps Lock kapalı", null, caps ? "\uE84A" : "\uE84B", 1.4);
             capsWas = caps;
         }
         [DllImport("user32.dll")] static extern short GetKeyState(int k);
@@ -291,7 +291,7 @@ namespace FloatingDock
             Life.NetChanged += ok => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (ok) eyes?.Cheer(5000);
-                if (!Settings.Current.InternetNote || fullscreen || GameMode.Active) return;
+                if (!Settings.Current.InternetNote || Settings.Current.CalmMode || fullscreen || GameMode.Active) return;
                 Toast(ok ? "İnternet geldi" : "İnternet gitti", ok ? Color.FromRgb(0x5E, 0xD6, 0x8C) : Color.FromRgb(0xFF, 0x6B, 0x6B), null, ok ? 3 : 5, ok ? null : () => Open("ms-settings:network-status"));
             }));
             Downloads.Done += p => Dispatcher.BeginInvoke(new Action(() =>
@@ -312,7 +312,7 @@ namespace FloatingDock
             }));
             HeavyApp.Alert += (name, pct) => Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (!Settings.Current.HeavyAlert || Settings.Current.DoNotDisturb || Pomodoro.Quiet || GameMode.Active || fullscreen) return;
+                if (!Settings.Current.HeavyAlert || Settings.Current.CalmMode || Settings.Current.DoNotDisturb || Pomodoro.Quiet || GameMode.Active || fullscreen) return;
                 Toast(name + " işlemciyi yoruyor · %" + pct, Color.FromRgb(0xFF, 0x7A, 0x55), null, 5, () => { try { Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } });
             }));
             Privacy.Changed += () => Dispatcher.BeginInvoke(new Action(OnPrivacy));
@@ -325,7 +325,7 @@ namespace FloatingDock
             if (tickNo % (2 * Perf.IslandPerSecond) == 0 && !Perf.Away) Privacy.Poll();
             CheckCaps();
             if (!Perf.Away) Life.Tick();
-            if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
+            if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !Settings.Current.CalmMode && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
             if (badgeOn && (DateTime.Now - badgeAt).TotalMinutes > 15) { SetBadge(null); ApplyState(); }
             if (state == "line" && eyes != null && FaceKey(Eyes.Now) != eyesKind) state = ""; // hava ya da gun degisti: yeniden giyinsin
             if (tickNo % 4 == 0 && !Party && !fullscreen && !GameMode.Active && Life.TakeParty()) { partyUntil = DateTime.Now.AddSeconds(15); ApplyState(); }

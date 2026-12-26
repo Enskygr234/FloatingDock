@@ -274,7 +274,7 @@ namespace FloatingDock
         /// <summary>Tiklanabilir alan: uzerine gelince hafif aydinlanir.</summary>
         static Grid Zone(UIElement content, string tip, Action click, double pad)
         {
-            var g = new Grid { Height = TileSize, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, ToolTip = NameTip(tip, false) };
+            var g = new ClickGrid(click) { Height = TileSize, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent, ToolTip = NameTip(tip, false) };
             System.Windows.Automation.AutomationProperties.SetName(g, tip);
             var bg = new Border { CornerRadius = new CornerRadius(TileRadius) };
             var st = new ScaleTransform(1, 1);
@@ -680,7 +680,7 @@ namespace FloatingDock
         FrameworkElement MakeItem(UIElement content, string tip, Action click, int indicator, string appKey = null, bool hasWindows = false, Color? tile = null, bool flat = false, int windows = 1)
         {
             double ts = TileSize, r = TileRadius;
-            var grid = new Grid { Width = ts, Height = ts + 4, Margin = new Thickness(tile == null ? 0 : 3, 0, tile == null ? 0 : 3, 0), Background = Brushes.Transparent, ToolTip = NameTip(tip) };
+            var grid = new ClickGrid(click) { Width = ts, Height = ts + 4, Margin = new Thickness(tile == null ? 0 : 3, 0, tile == null ? 0 : 3, 0), Background = Brushes.Transparent, ToolTip = NameTip(tip) };
             ToolTipService.SetInitialShowDelay(grid, 120);
             ToolTipService.SetBetweenShowDelay(grid, 400);
             System.Windows.Automation.AutomationProperties.SetName(grid, tip);
@@ -1228,7 +1228,7 @@ namespace FloatingDock
             if (e == null) return;
             // bu ekranda penceresi yok ama baska ekranda acik: yeni kopya baslatmak yerine oradakini one getir
             if (e.Windows.Count == 0 && e.Elsewhere.Count > 0) { Activate(e.Elsewhere[0]); lastSig = ""; return; }
-            if (e.Windows.Count == 0) { Bounce(key); Launch(e.LaunchPath); return; }
+            if (e.Windows.Count == 0) { Bounce(key); if (LinkGone(e.LaunchPath)) Hub.Toast("Uygulama bulunamadı", e.Name + " silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin.", null, "\uE783"); else Launch(e.LaunchPath); return; }
             var fg = Native.GetForegroundWindow();
             int idx = e.Windows.IndexOf(fg);
             if (idx >= 0)
@@ -1247,9 +1247,31 @@ namespace FloatingDock
                 Native.SwitchToThisWindow(h, true);
         }
 
+        /// <summary>Kisayolun gosterdigi program artik yok mu? (Windows'un "kisayol sorunu" penceresi yerine kendimiz soyleriz)</summary>
+        static bool LinkGone(string path)
+        {
+            if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return false;
+            if (!File.Exists(path)) return true;
+            try
+            {
+                dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                string t = Environment.ExpandEnvironmentVariables((string)sh.CreateShortcut(path).TargetPath ?? "");
+                if (t.Length < 3 || t[1] != ':' || !new DriveInfo(t[..1]).IsReady) return false; // magaza uygulamasi, ag yolu, cikarilmis disk: Windows karar versin
+                return !File.Exists(t) && !Directory.Exists(t);
+            }
+            catch { return false; }
+        }
+
         static void Launch(string path)
         {
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { } // yonetici iznine "Hayir" dedi
+            catch (Exception ex)
+            {
+                Program.Log(ex);
+                bool gone = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 or 1155 or -2147024894 } || !Packaged.Is(path) && path.Contains(':') && !path.StartsWith("ms-") && !File.Exists(path) && !Directory.Exists(path);
+                Hub.Toast(gone ? "Uygulama bulunamadı" : "Uygulama açılamadı", gone ? "Silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin." : ex.Message, null, "\uE783");
+            }
         }
 
         static void SendKeys(params byte[] keys)

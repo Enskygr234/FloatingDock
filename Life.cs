@@ -131,7 +131,7 @@ namespace FloatingDock
     {
         public static event Action<string> Done;
         static FileSystemWatcher watcher;
-        static readonly HashSet<string> Temp = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".crdownload", ".part", ".partial", ".opdownload", ".download", ".tmp" };
+        static readonly HashSet<string> Temp = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".crdownload", ".part", ".partial", ".opdownload", ".download" }; // ".tmp" yok: Word da kaydederken oyle yapar
         static string last; static DateTime lastAt;
 
         public static string Folder
@@ -152,7 +152,7 @@ namespace FloatingDock
                 watcher = new FileSystemWatcher(dir) { NotifyFilter = NotifyFilters.FileName, IncludeSubdirectories = false };
                 watcher.Renamed += (s, e) =>
                 {
-                    if (!Settings.Current.DownloadNote || !Temp.Contains(Path.GetExtension(e.OldFullPath)) || Temp.Contains(Path.GetExtension(e.FullPath))) return;
+                    if (!Settings.Current.DownloadNote || Settings.Current.CalmMode || !Temp.Contains(Path.GetExtension(e.OldFullPath)) || Temp.Contains(Path.GetExtension(e.FullPath))) return;
                     if (e.FullPath == last && (DateTime.Now - lastAt).TotalSeconds < 5) return;
                     last = e.FullPath; lastAt = DateTime.Now; Done?.Invoke(e.FullPath);
                 };

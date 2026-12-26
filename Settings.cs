@@ -57,6 +57,8 @@ namespace FloatingDock
         /// <summary>Windows isi bolgesi CPU isisi degildir (cogu bilgisayarda sabit, uydurma bir deger): istenmedikce gosterme.</summary>
         public bool ApproxTemp { get; set; } = false;
         /// <summary>v2.2: islemciyi uzun sure yoran uygulamayi soyle.</summary>
+        /// <summary>Sakin mod: kucuk haberler (internet, indirme, klavye, pil, yoran uygulama...) susar. Mesajlar, alarm ve kamera uyarisi kalir.</summary>
+        public bool CalmMode { get; set; }
         public bool HeavyAlert { get; set; } = true;
         /// <summary>v2.2 pomodoro: odak ve mola suresi (dk), odakta bildirimler sussun, bugun biten tur.</summary>
         public int PomoWork { get; set; } = 25;
@@ -270,10 +272,16 @@ namespace FloatingDock
             Settings s = null;
             try
             {
-                FirstRun = !File.Exists(FilePath);
-                if (!FirstRun) s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath));
+                FirstRun = !File.Exists(FilePath) && !File.Exists(Backup);
+                if (File.Exists(FilePath)) s = Read(FilePath);
             }
-            catch (Exception ex) { Program.Log(ex); }
+            catch (Exception ex)
+            {
+                Program.Log(ex);
+                try { File.Copy(FilePath, FilePath + ".bozuk", true); } catch { }
+            }
+            // dosya bozulduysa (kayit aninda elektrik kesilmesi) bir onceki kayittan don: PIN ve telefon eslesmesi kaybolmasin
+            if (s == null && File.Exists(Backup)) try { s = Read(Backup); } catch (Exception ex) { Program.Log(ex); }
             s ??= new Settings();
             if (s.DesignVersion < 2030)
             {
@@ -282,6 +290,13 @@ namespace FloatingDock
                 s.Palette = "graphite"; s.Accent = "auto"; s.DockTiles = "none";
             }
             return s;
+        }
+
+        static string Backup => FilePath + ".yedek";
+        static Settings Read(string file)
+        {
+            var t = File.ReadAllText(file);
+            return (string.IsNullOrWhiteSpace(t) || t[0] == '\0' ? null : JsonSerializer.Deserialize<Settings>(t)) ?? throw new InvalidDataException("Ayar dosyası boş: " + file);
         }
 
         public void Save()
@@ -295,12 +310,18 @@ namespace FloatingDock
         {
             lock (FilePath)
             {
-                try
-                {
-                    Directory.CreateDirectory(Dir);
-                    File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-                }
-                catch (Exception ex) { Program.Log(ex); }
+                for (int i = 0; ; i++)
+                    try
+                    {
+                        Directory.CreateDirectory(Dir);
+                        var json = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+                        // once yanina yaz, diske indir, sonra yer degistir: yarim dosya hic olusmaz, onceki kayit yedekte kalir
+                        var tmp = FilePath + ".yeni";
+                        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) { f.Write(json, 0, json.Length); f.Flush(true); }
+                        if (File.Exists(FilePath)) File.Replace(tmp, FilePath, Backup, true); else File.Move(tmp, FilePath);
+                        break;
+                    }
+                    catch (Exception ex) { if (i >= 3) { Program.Log(ex); break; } System.Threading.Thread.Sleep(30); } // liste o an degisiyor ya da dosya baska bir programda acik
             }
         }
 

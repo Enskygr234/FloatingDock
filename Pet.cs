@@ -69,9 +69,18 @@ namespace FloatingDock
             var hide = new MenuItem { Header = "Yukarıda kalsın" }; hide.Click += (s, e) => { Settings.Current.Pet = false; Settings.Current.Save(); };
             ContextMenu = new ContextMenu { Items = { sitItem, hide } };
             ContextMenu.Opened += (s, e) => { sitItem.Header = Sit ? "Gezsin" : "Otursun"; };
-            timer.Tick += (s, e) => { try { Tick(); } catch (Exception ex) { Program.Log(ex); timer.Stop(); } };
+            timer.Tick += (s, e) => { try { Tick(); } catch (Exception ex) { Program.Log(ex); Reset(); } };
             Closed += (s, e) => timer.Stop();
             Dress(); Rate(false); timer.Start();
+        }
+
+        int faults;
+        /// <summary>Beklenmedik hata: donup kalmasin. Gizlen, bastan basla; ust uste olursa kapan (ayar acik kalir, sonraki acilista yine gelir).</summary>
+        void Reset()
+        {
+            walking = air = held = false; vx = vy = 0; x = double.NaN; look = "";
+            try { Visibility = Visibility.Hidden; } catch { }
+            Rate(false); if (++faults >= 5) { timer.Stop(); Close(); }
         }
 
         void Put(UIElement e, double l, double t) { Canvas.SetLeft(e, l); Canvas.SetTop(e, t); if (!stage.Children.Contains(e)) stage.Children.Add(e); }
@@ -156,7 +165,7 @@ namespace FloatingDock
                         double end = c.x > (bl + br) / 2 ? lo : hi;
                         if (Math.Abs(x - end) > 12 * k && Math.Abs(c.x - x) < 190 * k || walking && target == end) { if (still) x = end; else Go(end); }
                     }
-                    else if (!still && !walking && !playing && now > thinkAt)
+                    else if (!still && !walking && now > danceUntil && now > thinkAt)
                     {
                         if (rested || rnd.Next(3) > 0) { rested = false; Go(lo + rnd.NextDouble() * (hi - lo)); } else rested = true; // iki kez ust uste dinlenmesin
                         thinkAt = now.AddSeconds(9 + rnd.Next(16));

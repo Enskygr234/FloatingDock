@@ -66,7 +66,7 @@ namespace FloatingDock
 
             // ---- ust: Win11 tarzi hizli ayar kutucuklari (3 x 2) ----
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
-            wifiTile = new QuickTile(wifiTileIcon, wifiTileSub, "Wi-Fi", () => { if (btOpen) ShowBluetooth(false); else SetWifi(!wifiOn); });
+            wifiTile = new QuickTile(wifiTileIcon, wifiTileSub, "Wi-Fi", WifiTile);
             btTile = new QuickTile(btIcon, btSub, "Bluetooth", BluetoothTile);
             dndTile = new QuickTile(Icon(GQuiet, 16), TileLabel("Rahatsız etme"), "Rahatsız etme", () =>
             {
@@ -317,7 +317,7 @@ namespace FloatingDock
             _ = ScanAsync();
         }
 
-        protected override void OnClosing() { poll.Stop(); CloseBluetooth(); }
+        protected override void OnClosing() { retry = default; poll.Stop(); CloseBluetooth(); }
 
         static void Launch(string s) { try { Process.Start(new ProcessStartInfo(s) { UseShellExecute = true }); } catch { } }
 
@@ -422,6 +422,13 @@ namespace FloatingDock
                 if (radio != null) { wifiOn = radio.State == RadioState.On; UpdateWifiTile(); if (!wifiOn) RenderList(); }
             }
             catch { }
+        }
+
+        /// <summary>Kutucuga yanlislikla basinca internet kesilmesin: kapaliysa acar, aciksa listeyi gosterip agi yeniler. Kapatmak listenin ustundeki anahtarla.</summary>
+        void WifiTile()
+        {
+            if (btOpen) ShowBluetooth(false);
+            if (!hasWifi || !wifiOn) SetWifi(true); else _ = ScanAsync();
         }
 
         async void SetWifi(bool on)
@@ -563,7 +570,7 @@ namespace FloatingDock
             return row;
         }
 
-        PasswordBox pwBox;
+        PasswordBox pwBox; (string ssid, string pw) retry; // yalniz panel acikken bellekte
 
         UIElement Details(WifiNetwork n)
         {
@@ -610,6 +617,23 @@ namespace FloatingDock
                 pwBox.KeyDown += (s, e) => { if (e.Key == Key.Enter) DoConnect(n); };
                 var box = new Grid();
                 box.Children.Add(pwBox); box.Children.Add(hint);
+                // goz: yazdigini goster. Yazilar iki kutuda ayni kalir, baglanan hep PasswordBox'i okur
+                var seen = new TextBox { FontSize = Theme.BodyLarge, FontFamily = UiFont, Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(2, 6, 2, 6), SelectionBrush = Theme.Brush(Accent), Visibility = Visibility.Collapsed };
+                System.Windows.Automation.AutomationProperties.SetName(seen, "Ağ güvenlik anahtarı, görünür");
+                var pb = pwBox;
+                seen.TextChanged += (s, e) => { if (pb.Password != seen.Text) pb.Password = seen.Text; };
+                seen.KeyDown += (s, e) => { if (e.Key == Key.Enter) DoConnect(n); };
+                box.ColumnDefinitions.Add(new ColumnDefinition()); box.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                box.Children.Add(seen);
+                var eye = IconButton("\uE7B3", "Şifreyi göster", () =>
+                {
+                    bool show = seen.Visibility != Visibility.Visible;
+                    if (show) seen.Text = pb.Password;
+                    seen.Visibility = show ? Visibility.Visible : Visibility.Collapsed; pb.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+                    if (show) { seen.CaretIndex = seen.Text.Length; Keyboard.Focus(seen); } else Keyboard.Focus(pb);
+                }, 30, 14);
+                Grid.SetColumn(eye, 1); box.Children.Add(eye);
+                if (retry.ssid == n.Ssid) pwBox.Password = retry.pw; // yanlis yazildiysa bastan yazdirma, duzeltsin
                 // Win11 metin kutusu: koyu dolgu, ince kenar; odakta kenar vurgu rengine doner
                 var field = new Border
                 {
@@ -653,13 +677,14 @@ namespace FloatingDock
                 RenderList(); FocusPassword();
                 return;
             }
+            retry = default;
             busySsid = n.Ssid; errorSsid = null; expanded = null;
             RenderList();
             bool ok = await Wlan.ConnectAsync(n, pw);
             busySsid = null;
             if (!ok)
             {
-                errorSsid = n.Ssid;
+                errorSsid = n.Ssid; if (!n.HasProfile) retry = (n.Ssid, pw);
                 errorText = n.HasProfile ? "Bağlanılamadı" : "Bağlanılamadı — şifre yanlış olabilir";
                 expanded = n.HasProfile ? null : n.Ssid;
             }

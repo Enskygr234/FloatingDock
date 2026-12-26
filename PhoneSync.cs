@@ -367,7 +367,7 @@ namespace FloatingDock
                 {
                     var m = c.ReadJson(c.Session);
                     if (m == null) break;
-                    Application.Current?.Dispatcher.BeginInvoke(new Action(() => Handle(m)));
+                    Application.Current?.Dispatcher.BeginInvoke(new Action(() => Take(m)));
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is SocketException || ex is CryptographicException || ex is ObjectDisposedException || ex is InvalidDataException) { }
@@ -397,6 +397,20 @@ namespace FloatingDock
         }
 
         // ---------------- gelen mesajlar (arayuz is parcaciginda) ----------------
+        static void Take(JsonObject m)
+        {
+            try { Handle(m); }
+            catch (Exception ex)
+            {
+                Program.Log(ex);
+                if (m["t"]?.ToString() is not ("file_start" or "file_data" or "file_end")) return;
+                // disk doldu, klasor yazmaya kapali...: yarim dosyayi sil, kapsulde takili kalma
+                if (incoming.Remove(m["fid"]?.ToString() ?? "", out var f)) f.Abort();
+                Transfer = null; Fire();
+                Hub.Toast("Dosya kaydedilemedi", ex is IOException && (ex.HResult & 0xFFFF) is 0x70 or 0x27 ? "Diskte yer kalmadı." : ex.Message, null, "\uE783");
+            }
+        }
+
         static void Handle(JsonObject m)
         {
             string S(string k) => m[k]?.GetValue<string>() ?? "";
@@ -448,6 +462,7 @@ namespace FloatingDock
                 case "file_start": FileStart(m); break;
                 case "file_data": FileData(m); break;
                 case "file_end": FileEnd(m); break;
+                case "file_abort": if (incoming.Remove(S("fid"), out var gone)) gone.Abort(); Transfer = null; Fire(); break;
                 case "cmd": if (!PhoneRemote.Command(S("c"), S("s"))) Command(S("c"), m["v"]?.GetValue<double>() ?? 0); break;
             }
         }
@@ -532,9 +547,18 @@ namespace FloatingDock
             d.BeginInvoke(new Action(Run));
         }
 
+        /// <summary>CI: FD_SEND_TEST klasorunde "gonder.txt" belirince icindeki dosyalari yollar.</summary>
+        static readonly string sendTest = Environment.GetEnvironmentVariable("FD_SEND_TEST");
+        static void SendTest()
+        {
+            var f = Path.Combine(sendTest, "gonder.txt"); if (!File.Exists(f)) return;
+            var list = File.ReadAllLines(f); File.Delete(f); Application.Current?.Dispatcher.BeginInvoke(new Action(() => _ = SendFiles(list)));
+        }
+
         static int tickNo;
         static void Tick()
         {
+            if (sendTest != null) SendTest();
             tickNo++;
             if (Ringing && !ringAnswered && (DateTime.Now - ringAskedAt).TotalSeconds > 6)
             {
@@ -639,7 +663,7 @@ namespace FloatingDock
             var name = SafeName(m["name"]?.GetValue<string>());
             string final = Path.Combine(Folder, name);
             for (int i = 2; File.Exists(final); i++) final = Path.Combine(Folder, Path.GetFileNameWithoutExtension(name) + " (" + i + ")" + Path.GetExtension(name));
-            var f = new Incoming { Name = name, Final = final, Part = final + ".fdpart", Size = m["size"]?.GetValue<long>() ?? 0 };
+            var f = new Incoming { Name = name, Final = final, Part = final + "." + Guid.NewGuid().ToString("N")[..6] + ".fdpart", Size = m["size"]?.GetValue<long>() ?? 0 };
             f.Stream = new FileStream(f.Part, FileMode.Create, FileAccess.Write);
             incoming[id] = f;
             Transfer = (name, true, 0); Fire();
@@ -662,9 +686,10 @@ namespace FloatingDock
             incoming.Remove(id);
             f.Stream.Dispose();
             if (f.Size > 0 && f.Got != f.Size) { f.Abort(); Transfer = null; Fire(); return; }
-            File.Move(f.Part, f.Final);
+            // ayni adli iki dosya birlikte geldiyse uzerine yazma
+            var path = f.Final; for (int i = 2; File.Exists(path); i++) path = Path.Combine(Folder, Path.GetFileNameWithoutExtension(f.Name) + " (" + i + ")" + Path.GetExtension(f.Name));
+            File.Move(f.Part, path);
             Transfer = null; Fire();
-            var path = f.Final;
             Hub.Toast("Telefondan dosya geldi", f.Name + " · İndirilenler\\FloatingDock", () => Shell("explorer.exe", "/select,\"" + path + "\""));
         }
 
@@ -672,31 +697,48 @@ namespace FloatingDock
         public static void OpenFolder() { Directory.CreateDirectory(Folder); Shell("explorer.exe", "\"" + Folder + "\""); }
 
         /// <summary>Dosyalari sirayla telefona gonderir (Indirilenler/FloatingDock).</summary>
+        static readonly SemaphoreSlim sending = new SemaphoreSlim(1, 1);
         public static async Task<bool> SendFiles(IEnumerable<string> paths)
         {
-            foreach (var p in paths.Where(File.Exists))
+            var list = paths.Where(File.Exists).ToList(); int bad = 0; string why = null;
+            await sending.WaitAsync(); // birakilanlar ust uste binmesin, sirayla gitsin
+            try
             {
-                var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
-                var name = Path.GetFileName(p);
-                long size = new FileInfo(p).Length, sent = 0;
-                if (!Send(new JsonObject { ["t"] = "file_start", ["fid"] = id, ["name"] = name, ["size"] = size })) return false;
-                Transfer = (name, false, 0); Fire();
-                using (var fs = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                foreach (var p in list)
                 {
-                    var buf = new byte[Chunk];
-                    int n;
-                    while ((n = await fs.ReadAsync(buf, 0, buf.Length)) > 0)
+                    var fid = Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
+                    try { if (!await SendOne(p, fid)) { Hub.Toast("Dosya gönderilemedi", "Telefonla bağlantı koptu. " + Path.GetFileName(p), null, "\uE783"); return false; } }
+                    catch (Exception ex)
                     {
-                        var piece = Convert.ToBase64String(buf, 0, n);
-                        if (!await Task.Run(() => Send(new JsonObject { ["t"] = "file_data", ["fid"] = id, ["d"] = piece }))) { Transfer = null; Fire(); return false; }
-                        sent += n;
-                        Transfer = (name, false, size > 0 ? (double)sent / size : 1); Fire();
+                        Program.Log(ex); bad++; why = Path.GetFileName(p) + (ex is IOException ? " başka bir programda açık olabilir" : " okunamadı");
+                        Send(new JsonObject { ["t"] = "file_abort", ["fid"] = fid }); Send(new JsonObject { ["t"] = "file_end", ["fid"] = fid }); // eski telefon uygulamasi boyu tutmayan dosyayi siler
                     }
                 }
-                Send(new JsonObject { ["t"] = "file_end", ["fid"] = id });
             }
-            Transfer = null; Fire();
-            return true;
+            finally { Transfer = null; Fire(); sending.Release(); }
+            if (bad > 0) Hub.Toast(bad == 1 ? "Dosya gönderilemedi" : bad + " dosya gönderilemedi", why, null, "\uE783");
+            return bad == 0;
+        }
+
+        static async Task<bool> SendOne(string p, string id)
+        {
+            var name = Path.GetFileName(p);
+            long size = new FileInfo(p).Length, sent = 0;
+            using (var fs = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) // once ac: okunamiyorsa telefona hic baslatma
+            {
+                if (!Send(new JsonObject { ["t"] = "file_start", ["fid"] = id, ["name"] = name, ["size"] = size })) return false;
+                Transfer = (name, false, 0); Fire();
+                var buf = new byte[Chunk];
+                int n;
+                while ((n = await fs.ReadAsync(buf, 0, buf.Length)) > 0)
+                {
+                    var piece = Convert.ToBase64String(buf, 0, n);
+                    if (!await Task.Run(() => Send(new JsonObject { ["t"] = "file_data", ["fid"] = id, ["d"] = piece }))) return false;
+                    sent += n;
+                    Transfer = (name, false, size > 0 ? (double)sent / size : 1); Fire();
+                }
+            }
+            return Send(new JsonObject { ["t"] = "file_end", ["fid"] = id });
         }
 
         // ---------------- cerceveleme ----------------

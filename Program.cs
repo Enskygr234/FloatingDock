@@ -13,6 +13,25 @@ namespace FloatingDock
         [STAThread]
         static void Main(string[] args)
         {
+            // nobetci arayuz kitapliklarini hic yuklemesin: ayri yontem
+            if (args.Length >= 2 && args[0] == "--guard" && int.TryParse(args[1], out var gp)) { Guard.Run(gp); return; }
+            Start(args);
+        }
+
+        /// <summary>Beklenmedik arayuz hatasi: kaydet, calismaya devam et. Acilista ya da ust uste geliyorsa birak kapansin (guncelleme geri alinir, nobetci yeniden acar).</summary>
+        static bool Survive()
+        {
+            var now = DateTime.UtcNow;
+            if ((now - startedAt).TotalSeconds < 20) return false;
+            faults.RemoveAll(t => (now - t).TotalSeconds > 10); faults.Add(now);
+            return faults.Count <= 12;
+        }
+        static readonly DateTime startedAt = DateTime.UtcNow;
+        static readonly System.Collections.Generic.List<DateTime> faults = new System.Collections.Generic.List<DateTime>();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Start(string[] args)
+        {
             // Guncelleme gozcusu: yeni surumu acar, acilmazsa eskisini geri koyar (Updater)
             if (args.Length >= 4 && args[0] == "--update-watch" && int.TryParse(args[2], out var oldPid)) { Updater.Watch(args[1], oldPid, args[3]); return; }
             Demo = Array.IndexOf(args, "--demo") >= 0;
@@ -173,10 +192,20 @@ namespace FloatingDock
             app.DispatcherUnhandledException += (s, e) =>
             {
                 Log(e.Exception);
+                if (Survive()) { e.Handled = true; return; }
                 dock.RestoreTaskbar();
             };
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { Log(e.ExceptionObject as Exception); dock.RestoreTaskbar(); };
             AppDomain.CurrentDomain.ProcessExit += (s, e) => dock.RestoreTaskbar();
+            // CI: "hata" = arayuzde tek hata, "cok" = surec coksun
+            var crash = Environment.GetEnvironmentVariable("FD_CRASH_TEST");
+            if (crash != null)
+            {
+                var ct = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(crash == "cok" ? 70 : 24) };
+                ct.Tick += (s, e) => { ct.Stop(); if (crash == "cok") Environment.FailFast("deneme"); throw new InvalidOperationException("deneme hatasi"); };
+                ct.Start();
+            }
+            Guard.Launch();
             app.Run(dock);
         }
 

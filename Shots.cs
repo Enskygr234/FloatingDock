@@ -76,8 +76,10 @@ namespace FloatingDock
                 bool full = (b.PixelWidth == GetSystemMetrics(0) && b.PixelHeight == GetSystemMetrics(1)) || (b.PixelWidth == GetSystemMetrics(78) && b.PixelHeight == GetSystemMetrics(79));
                 if (!tool && !full) return;
                 var copy = new WriteableBitmap(new FormatConvertedBitmap(b, PixelFormats.Bgr32, null, 0)); copy.Freeze();
-                last = new Shot { Image = copy, Time = DateTime.Now };
+                var mine = last = new Shot { Image = copy, Time = DateTime.Now };
                 Taken?.Invoke(last);
+                // yalniz Win+PrtSc dosyasiyla eslestirmek icin tutulur: sonra buyuk resmi birak
+                System.Threading.Tasks.Task.Delay(6000).ContinueWith(_ => { if (last == mine) last = null; });
             }
             catch (COMException) { }
             catch (Exception ex) { Program.Log(ex); }

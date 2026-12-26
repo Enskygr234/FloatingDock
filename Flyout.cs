@@ -408,6 +408,22 @@ namespace FloatingDock
     }
 
     /// <summary>Clickable'in kutusu: ekran okuyucular (Ekran Okuyucusu, NVDA) da dugme olarak gorsun ve basabilsin.</summary>
+    /// <summary>ClickBorder'in Grid hali: dock ikonlari ve bolumleri ekran okuyucuda dugme olarak gorunur.</summary>
+    sealed class ClickGrid : Grid
+    {
+        readonly Action click;
+        public ClickGrid(Action click) { this.click = click; }
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+        sealed class Peer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer, System.Windows.Automation.Provider.IInvokeProvider
+        {
+            public Peer(ClickGrid b) : base(b) { }
+            protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => System.Windows.Automation.Peers.AutomationControlType.Button;
+            protected override string GetClassNameCore() => "Button";
+            public override object GetPattern(System.Windows.Automation.Peers.PatternInterface p) => p == System.Windows.Automation.Peers.PatternInterface.Invoke ? this : base.GetPattern(p);
+            public void Invoke() { var b = (ClickGrid)Owner; b.Dispatcher.BeginInvoke(new Action(() => b.click?.Invoke())); }
+        }
+    }
+
     sealed class ClickBorder : Border
     {
         readonly Action click;
@@ -448,6 +464,17 @@ namespace FloatingDock
         }
 
         void Flip() { IsOn = !on; Changed?.Invoke(on); }
+
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+        sealed class Peer : System.Windows.Automation.Peers.FrameworkElementAutomationPeer, System.Windows.Automation.Provider.IToggleProvider
+        {
+            public Peer(Toggle t) : base(t) { }
+            protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => System.Windows.Automation.Peers.AutomationControlType.CheckBox;
+            protected override string GetClassNameCore() => "ToggleSwitch";
+            public override object GetPattern(System.Windows.Automation.Peers.PatternInterface p) => p == System.Windows.Automation.Peers.PatternInterface.Toggle ? this : base.GetPattern(p);
+            public System.Windows.Automation.ToggleState ToggleState => ((Toggle)Owner).on ? System.Windows.Automation.ToggleState.On : System.Windows.Automation.ToggleState.Off;
+            public void Toggle() { var t = (Toggle)Owner; t.Dispatcher.BeginInvoke(new Action(t.Flip)); }
+        }
 
         public bool IsOn { get => on; set { if (value != on) { on = value; Apply(true); } } }
 

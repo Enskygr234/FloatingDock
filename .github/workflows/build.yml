@@ -167,7 +167,7 @@ jobs:
           $tf = Join-Path $shots "telefon.txt"
           (New-Object -ComObject Shell.Application).MinimizeAll()
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
-          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"; $env:FD_INPUT_TEST = "1"; $env:FD_FIND_TEST = "$env:TEMP\fd_adres.txt"
+          $env:FD_REPLY_TEST = "Tamam, 8'de oradayım"; $env:FD_INPUT_TEST = "1"; $env:FD_FIND_TEST = "$env:TEMP\fd_adres.txt"; $env:FD_SEND_TEST = "$env:RUNNER_TEMP\gonder"; New-Item -ItemType Directory -Force $env:FD_SEND_TEST | Out-Null
           $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9
           Remove-Item Env:FD_REPLY_TEST, Env:FD_INPUT_TEST
           $tp = Start-Process python -ArgumentList "tools/sahte_telefon.py", "`"$set`"", "`"$tf`"" -PassThru -NoNewWindow
@@ -178,6 +178,8 @@ jobs:
           Start-Sleep -Milliseconds 2700; Shot "telefon-cevap-yazildi"
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$($tf)_cal.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Milliseconds 2200; Shot "telefon-caliyor"
+          for ($i = 0; $i -lt 300 -and -not (Test-Path "$($tf)_okunamadi.flag"); $i++) { Start-Sleep -Milliseconds 250 }
+          Start-Sleep -Milliseconds 600; Shot "telefon-okunamadi"
           for ($i = 0; $i -lt 400 -and -not (Test-Path "$($tf)_arama.flag"); $i++) { Start-Sleep -Milliseconds 250 }
           Start-Sleep -Milliseconds 900; Shot "telefon-arama"
           for ($i = 0; $i -lt 80 -and -not (Test-Path "$($tf)_pil.flag"); $i++) { Start-Sleep -Milliseconds 250 }
@@ -294,7 +296,7 @@ jobs:
             Start-Sleep -Seconds 14; Shot "guncelle-$($g[0])-1"
             Start-Sleep -Seconds 22; Shot "guncelle-$($g[0])-2"; Start-Sleep -Seconds 14
             $simdi = (Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower()
-            $calisan = @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count
+            $calisan = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $gexe -and $_.CommandLine -notlike '*--guard*' }).Count
             "TEST guncelleme $($g[0]): $(if ($simdi -eq $g[3] -and $calisan -eq 1) { 'TAMAM' } else { 'HATA' }) dogru dosya: $($simdi -eq $g[3]), calisan dock: $calisan, eski surec bitti: $($gp.HasExited)" | Tee-Object -FilePath $yeni -Append
             Remove-Item Env:FD_UPDATE_TEST, Env:FD_UPDATE_AUTO
             if (-not $srv.HasExited) { $srv.Kill() }
@@ -309,7 +311,7 @@ jobs:
           $bk = "$env:LOCALAPPDATA\FloatingDock\onceki\FloatingDock.exe"
           "TEST guncelleme onceki surum saklandi: $(if ((Test-Path $bk) -and (Get-FileHash $bk -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and -not (Test-Path "$gexe.eski")) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           Start-Sleep -Seconds 22
-          "TEST guncelleme onceki surume donus (ayar kaydi: $((Get-Content $set -Raw | ConvertFrom-Json).UpdateCheck -eq $false)): $(if ((Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and @(Get-Process | Where-Object { $_.Path -eq $gexe }).Count -eq 1) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          "TEST guncelleme onceki surume donus (ayar kaydi: $((Get-Content $set -Raw | ConvertFrom-Json).UpdateCheck -eq $false)): $(if ((Get-FileHash $gexe -Algorithm SHA256).Hash.ToLower() -eq $ozet[$yeniSurum] -and @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $gexe -and $_.CommandLine -notlike '*--guard*' }).Count -eq 1) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           Remove-Item Env:FD_UPDATE_TEST, Env:FD_UPDATE_AUTO
           Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           Panel @("--panel", "kisisel", "9", "guncelle", "--demo") "merkez-guncelle" 7
@@ -558,6 +560,57 @@ jobs:
           $j | Add-Member -Force Pet $false; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $h = [PT]::FindWindow([NullString]::Value, "FloatingDock Surat"); Alt "gezen-yukarida"; $p.Kill(); $p.WaitForExit()
           "TEST gezen surat yukarida kalsin: $(if ($h -eq [IntPtr]::Zero) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
           } catch { "TEST gezen surat HATA betik: $_" | Tee-Object -FilePath $yeni -Append }
+          $orj | Set-Content $set -Encoding utf8
+
+          # 5o) v2.2 saglamlik: hata, cokme, zorla kapatma, bozuk ayar, silinmis uygulama; ayarlarda arama, Wi-Fi, sakin mod
+          try {
+          function Cubuk { [PT]::IsWindowVisible([PT]::FindWindow("Shell_TrayWnd", [NullString]::Value)) }
+          function Docklar { @(Get-CimInstance Win32_Process -Filter "Name LIKE 'FloatingDock%'" | Where-Object { $_.CommandLine -notlike "*--guard*" }) }
+          function Nobetciler { @(Get-CimInstance Win32_Process -Filter "Name LIKE 'FloatingDock%'" | Where-Object { $_.CommandLine -like "*--guard*" }) }
+          function Anahtar($ad) { $k = New-Object System.Windows.Automation.AndCondition (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id), (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $ad), (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::CheckBox)); $w = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id)); $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $k).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+          function Kapat { Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }
+          Kapat; $orj | Set-Content $set -Encoding utf8; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300
+          # tek hata: dock calismaya devam etmeli. Ayni dock'ta silinmis uygulama (kisayolu yok bir programi gosteriyor)
+          $pin = "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"; New-Item -ItemType Directory -Force $pin | Out-Null
+          $lk = (New-Object -ComObject WScript.Shell).CreateShortcut("$pin\Silinmis Oyun.lnk"); $lk.TargetPath = "C:\yok\oyun.exe"; $lk.Save()
+          $env:FD_CRASH_TEST = "hata"; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_CRASH_TEST; Start-Sleep -Seconds 12; $c1 = Cubuk
+          $ng = Nobetciler; $nb = if ($ng.Count) { [Math]::Round((Get-Process -Id $ng[0].ProcessId).WorkingSet64 / 1MB, 1) } else { -1 }
+          Start-Sleep -Seconds 20; $gunluk = "$env:LOCALAPPDATA\FloatingDock\error.log"
+          "TEST tek hata dock'u kapatmadi: $(if (-not $p.HasExited -and (Test-Path $gunluk) -and (Select-String -Path $gunluk -Pattern 'deneme hatasi' -Quiet)) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append
+          $s = Bas "Silinmis Oyun*"; Start-Sleep -Milliseconds 1500; Shot "uygulama-yok"; $hp = @(Get-Process | Where-Object { $_.MainWindowTitle -like "*ortcut*" -or $_.MainWindowTitle -like "*oyun*" }).Count
+          "TEST silinmis uygulama soylendi: $(if (-not $s -and (Bul "Uygulama bulunamad*") -and $hp -eq 0) { 'TAMAM' } else { 'HATA' }) $s windows penceresi=$hp" | Tee-Object -FilePath $yeni -Append
+          Remove-Item "$pin\Silinmis Oyun.lnk"
+          # Gorev Yoneticisi'nden kapatma: gorev cubugu geri gelir, dock yeniden acilmaz, nobetci biter
+          $p.Kill(); $p.WaitForExit(); Start-Sleep -Seconds 6; $c2 = Cubuk; Shot "zorla-kapandi"
+          "TEST zorla kapatinca gorev cubugu: $(if (-not $c1 -and $c2 -and $ng.Count -eq 1 -and (Docklar).Count -eq 0 -and (Nobetciler).Count -eq 0) { 'TAMAM' } else { 'HATA' }) dock acikken gorunur=$c1 sonra=$c2 nobetci=$($ng.Count) ($nb MB) kalan=$((Nobetciler).Count)" | Tee-Object -FilePath $yeni -Append
+          # cokme: kendisi yeniden acilir
+          $env:FD_CRASH_TEST = "cok"; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_CRASH_TEST; $p.WaitForExit(110000) | Out-Null; Start-Sleep -Seconds 14; $d = Docklar
+          "TEST cokunce yeniden acildi: $(if ($p.HasExited -and $d.Count -eq 1 -and $d[0].ProcessId -ne $p.Id) { 'TAMAM' } else { 'HATA' }) cikis=$($p.ExitCode) dock=$($d.Count)" | Tee-Object -FilePath $yeni -Append; Shot "cokme-sonrasi"; Kapat
+          # yarim kalmis ayar dosyasi: yedekten donmeli
+          $j = $orj | ConvertFrom-Json; $j | Add-Member -Force TopStyle "neon"; $j | ConvertTo-Json -Depth 8 | Set-Content "$set.yedek" -Encoding utf8; [IO.File]::WriteAllText($set, "{ `"TopStyle`": `"kla"); Remove-Item "$set.bozuk" -ErrorAction SilentlyContinue
+          $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; Kirp2 "ayar-yedekten" 420 60; $u = [bool](Bul "*Ho*geldin*")
+          "TEST bozuk ayar yedekten dondu: $(if (-not $p.HasExited -and (Test-Path "$set.bozuk") -and -not $u) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append; Kapat; $orj | Set-Content $set -Encoding utf8
+          # ayarlarda arama, sonra sakin mod: kaydedince yedek olusur
+          Remove-Item "$set.yedek" -ErrorAction SilentlyContinue
+          $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "40" -PassThru; Start-Sleep -Seconds 6; $s = @(); $s += Bas "Ayarlarda ara"; Set-Clipboard "haber sustur"; [System.Windows.Forms.SendKeys]::SendWait("^v"); Start-Sleep -Milliseconds 900; Shot "ayar-ara"
+          $s += Bas "Sakin mod, *"; Start-Sleep -Milliseconds 1500; Shot "ayar-bulundu"; $e = Bul "Sakin mod"; $ok = [bool]$e; Anahtar "Sakin mod"; Start-Sleep -Milliseconds 1200; Shot "sakin-acik"
+          $s += Bas "Ayarlarda ara"; [System.Windows.Forms.SendKeys]::SendWait("^a"); Set-Clipboard "zzqq"; [System.Windows.Forms.SendKeys]::SendWait("^v"); Start-Sleep -Milliseconds 700; Shot "ayar-ara-yok"
+          $sk = (Get-Content $set -Raw | ConvertFrom-Json).CalmMode
+          "TEST ayarlarda arama ve sakin mod: $(if ($ok -and $sk) { 'TAMAM' } else { 'HATA' }) satir=$ok sakin=$sk $s" | Tee-Object -FilePath $yeni -Append
+          "TEST ayar yedegi yazildi: $(if ((Test-Path "$set.yedek") -and -not (Test-Path "$set.yeni")) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append; Kapat
+          # sakin modda indirme haberi cikmaz; kapaliyken Word'un gecici dosyasi haber vermez, tarayicininki verir
+          foreach ($sm in $true, $false) {
+            $j = $orj | ConvertFrom-Json; $j | Add-Member -Force CalmMode $sm; $j | Add-Member -Force TopStyle "classic"; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11
+            $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; Remove-Item "$dl\Rapor*.docx", "$dl\Tatil*.zip" -ErrorAction SilentlyContinue
+            [IO.File]::WriteAllBytes("$dl\~WRD0001.tmp", (New-Object byte[] 50000)); Rename-Item "$dl\~WRD0001.tmp" "Rapor $sm.docx"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-word-$sm" 520 70
+            [IO.File]::WriteAllBytes("$dl\t.crdownload", (New-Object byte[] 50000)); Rename-Item "$dl\t.crdownload" "Tatil $sm.zip"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-sakin-$sm" 520 70; Kapat
+          }
+          # Wi-Fi kutucugu: aciksa interneti kesmez; sifreyi goster
+          $orj | Set-Content $set -Encoding utf8; $p = Start-Process $exe -ArgumentList "--panel", "wifi", "40", "--demo" -PassThru; Start-Sleep -Seconds 6; $s = @(); $s += Bas "Wi-Fi"; Start-Sleep -Seconds 2; Shot "wifi-basildi"; $w1 = [bool](Bul "Ofis-2.4GHz*")
+          $s += Bas "Ofis-2.4GHz*"; Start-Sleep -Milliseconds 800; Set-Clipboard "kar-tanesi"; [System.Windows.Forms.SendKeys]::SendWait("^v"); Shot "wifi-gizli"; $s += Bas "*ifreyi g*ster"; Start-Sleep -Milliseconds 500; Shot "wifi-gorunur"
+          $e = Bul "A* g*venlik anahtar*, g*"; $v = if ($e) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
+          "TEST wi-fi kutucugu ve sifre gozu: $(if ($w1 -and $v -eq 'kar-tanesi') { 'TAMAM' } else { 'HATA' }) liste duruyor=$w1 gorunen=$v $s" | Tee-Object -FilePath $yeni -Append; Kapat
+          } catch { "TEST saglamlik HATA betik: $_" | Tee-Object -FilePath $yeni -Append; Get-Process | Where-Object { $_.ProcessName -like "FloatingDock*" } | Stop-Process -Force -ErrorAction SilentlyContinue }
           $orj | Set-Content $set -Encoding utf8
 
           # 6) tanitim goruntuleri: koyu tema, Winter Night duvar kagidi, 1600x900

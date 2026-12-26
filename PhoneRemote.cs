@@ -161,7 +161,7 @@ namespace FloatingDock
         /// <summary>Telefonun pili azaldi (20 ve 10) ya da doldu: kapsul soyler.</summary>
         public static void BatteryNote(int was, int now, bool charging)
         {
-            if (now < 0 || !Settings.Current.PhoneBatteryNote) return;
+            if (now < 0 || !Settings.Current.PhoneBatteryNote || Settings.Current.CalmMode) return;
             if (charging) { warned = 101; if (now == 100 && was is >= 0 and < 100) Hub.Capsule("Telefonun şarjı doldu", "\uE8EA", 4); return; }
             int step = now <= 10 ? 10 : now <= 20 ? 20 : 101;
             if (step < warned) { warned = step; Hub.Capsule("Telefonun pili azaldı · %" + now, "\uE8EA", 5); }

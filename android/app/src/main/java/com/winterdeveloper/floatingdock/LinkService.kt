@@ -246,7 +246,7 @@ class LinkService : Service() {
             "pc" -> { val v = parsePc(m); Link.ui { Link.pc.value = v; Prefs.lastStyle = v.style } }
             "apps" -> { val v = parseApps(m); Link.ui { Link.apps.value = v } }
             "clip" -> if (Link.syncClip) Link.setClipboard(this, m.optString("text"))
-            "file_start", "file_data", "file_end" -> Link.onFile(this, m)
+            "file_start", "file_data", "file_end", "file_abort" -> Link.onFile(this, m)
             "reply" -> {
                 val key = m.optString("key")
                 val ok = m.optString("text").isNotBlank() && NotifListener.instance?.reply(key, m.optString("text").take(2000)) == true

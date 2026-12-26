@@ -224,7 +224,10 @@ namespace FloatingDock
             colorItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(ColorPicker.Start), DispatcherPriority.ApplicationIdle); // menu kapansin, goruntuye girmesin
             var petItem = new MenuItem(); petItem.Click += (s, e) => { Settings.Current.Pet = !Settings.Current.Pet; Settings.Current.Save(); };
             menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? "Surat yukarıda kalsın" : "Suratı dock'a sal";
-            menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, colorItem); menu.Items.Insert(3, new Separator());
+            var calm = new MenuItem { Header = "Sakin mod", IsCheckable = true, ToolTip = "Küçük haberler susar; mesajlar, alarm ve kamera uyarısı kalır" };
+            calm.Click += (s, e) => { Settings.Current.CalmMode = calm.IsChecked; Settings.Current.Save(); };
+            menu.Opened += (s, e) => calm.IsChecked = Settings.Current.CalmMode;
+            menu.Items.Insert(0, calm); menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, colorItem); menu.Items.Insert(4, new Separator());
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { if (!hovering) hoverAt = DateTime.Now; if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
@@ -298,7 +301,7 @@ namespace FloatingDock
                 trFill.Width = TrackW * Math.Clamp(t.Value.progress, 0, 1);
             }
             bool ch = PhoneSync.Connected && PhoneSync.Charging;
-            if (phoneSeen && ch && !phoneCharging && PhoneSync.Battery >= 0 && Settings.Current.TopSmart && !Settings.Current.DoNotDisturb)
+            if (phoneSeen && ch && !phoneCharging && PhoneSync.Battery >= 0 && Settings.Current.TopSmart && !Settings.Current.DoNotDisturb && !Settings.Current.CalmMode)
             {
                 ShowBattery(PhoneSync.Battery, true, 4);
                 batTitle.Text = "Telefon şarj oluyor";

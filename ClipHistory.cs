@@ -13,7 +13,36 @@ using System.Windows.Threading;
 
 namespace FloatingDock
 {
-    sealed class ClipItem { public string Text; public BitmapSource Image; public DateTime Time; public bool Pinned; }
+    sealed class ClipItem
+    {
+        public string Text; public DateTime Time; public bool Pinned;
+        /// <summary>Panelde gorunen kucuk resim. Asil resim PNG olarak durur: 4K bir goruntu 33 MB yerine 1-3 MB tutar.</summary>
+        public BitmapSource Image; public byte[] Png; public int W, H;
+
+        /// <summary>Arka planda sikistir, sonra buyuk resmi birak.</summary>
+        public void Shrink()
+        {
+            var full = Image; W = full.PixelWidth; H = full.PixelHeight;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(full));
+                    using var ms = new System.IO.MemoryStream(); enc.Save(ms); var png = ms.ToArray();
+                    double k = Math.Min(1, 720.0 / Math.Max(W, H));
+                    var small = new WriteableBitmap(k < 1 ? new TransformedBitmap(full, new ScaleTransform(k, k)) : full); small.Freeze();
+                    Png = png; Image = small;
+                }
+                catch (Exception ex) { Program.Log(ex); }
+            });
+        }
+        public BitmapSource Full()
+        {
+            if (Png == null) return Image;
+            var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = new System.IO.MemoryStream(Png); b.EndInit(); b.Freeze();
+            return b;
+        }
+    }
 
     /// <summary>
     /// Pano gecmisi: son kopyalanan yazi ve resimler. Yalniz bellekte durur, diske yazilmaz, FloatingDock kapaninca silinir.
@@ -58,7 +87,7 @@ namespace FloatingDock
                         // Windows panosundan gelen resimde saydamlik guvenilmez: duz renge cevir
                         var f = new FormatConvertedBitmap(b, PixelFormats.Bgr32, null, 0);
                         var copy = new WriteableBitmap(f); copy.Freeze();
-                        Add(new ClipItem { Image = copy, Time = DateTime.Now });
+                        Add(new ClipItem { Image = copy, W = copy.PixelWidth, H = copy.PixelHeight, Time = DateTime.Now });
                     }
                     return;
                 }
@@ -80,8 +109,9 @@ namespace FloatingDock
                 var old = items.FirstOrDefault(i => i.Text == n.Text);
                 if (old != null) { n.Pinned = old.Pinned; items.Remove(old); }
             }
-            else if (items.Count > 0 && items[0].Image is BitmapSource last && last.PixelWidth == n.Image.PixelWidth && last.PixelHeight == n.Image.PixelHeight && (DateTime.Now - items[0].Time).TotalSeconds < 2) return; // ayni kopya iki kez bildirilir
+            else if (items.Count > 0 && items[0].Image != null && items[0].W == n.W && items[0].H == n.H && (DateTime.Now - items[0].Time).TotalSeconds < 2) return; // ayni kopya iki kez bildirilir
             items.Insert(0, n);
+            if (n.Image != null) n.Shrink();
             // resimler yer kaplar: en cok 6 tane; toplam 30 (sabitlenenler kalir)
             foreach (var x in items.Where(i => i.Image != null && !i.Pinned).Skip(6).Concat(items.Where(i => !i.Pinned).Skip(Max)).Distinct().ToList()) items.Remove(x);
             Changed?.Invoke();
@@ -94,7 +124,7 @@ namespace FloatingDock
 
         public static bool Copy(ClipItem i)
         {
-            try { if (i.Text != null) Clipboard.SetText(i.Text); else Clipboard.SetImage(i.Image); return true; }
+            try { if (i.Text != null) Clipboard.SetText(i.Text); else Clipboard.SetImage(i.Full()); return true; }
             catch (Exception ex) { Program.Log(ex); return false; }
         }
 
@@ -104,7 +134,7 @@ namespace FloatingDock
             void T(string t, int min) => items.Add(new ClipItem { Text = t, Time = DateTime.Now.AddMinutes(-min) });
             T("Toplantı yarın 14.00'te, linki akşam atarım", 1);
             T("https://enskygr234.github.io", 6);
-            items.Add(new ClipItem { Image = Wallpapers.Render("winter-night", 640, 360), Time = DateTime.Now.AddMinutes(-9) });
+            items.Add(new ClipItem { Image = Wallpapers.Render("winter-night", 640, 360), W = 640, H = 360, Time = DateTime.Now.AddMinutes(-9) });
             T("dotnet build -c Release", 22); items[3].Pinned = true;
             T("Cuma günü alınacaklar:\nsüt, ekmek, yumurta", 48);
         }
@@ -193,7 +223,7 @@ namespace FloatingDock
                 t.TextWrapping = TextWrapping.Wrap; t.MaxHeight = 58;
                 sp.Children.Add(t);
             }
-            var when = Text((i.Image != null ? i.Image.PixelWidth + "×" + i.Image.PixelHeight + " · " : "") + Hub.Ago(i.Time), Theme.Caption, Theme.TextTertiary);
+            var when = Text((i.Image != null ? i.W + "×" + i.H + " · " : "") + Hub.Ago(i.Time), Theme.Caption, Theme.TextTertiary);
             when.Margin = new Thickness(0, 3, 0, 0); sp.Children.Add(when);
             g.Children.Add(sp);
             var pin = IconButton(i.Pinned ? "\uE77A" : "\uE718", i.Pinned ? "Sabitlemeyi kaldır" : "Sabitle", () => ClipHistory.TogglePin(i), 30, 13);

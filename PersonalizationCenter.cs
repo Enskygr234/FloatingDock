@@ -139,6 +139,15 @@ namespace FloatingDock
             var left = new Grid { Margin = new Thickness(0, 0, 8, 12) };
             left.RowDefinitions.Add(new RowDefinition());
             left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var leftTop = new DockPanel(); left.Children.Add(leftTop);
+            var find = SearchBox("Ayarlarda ara", Find); find.Margin = new Thickness(2, 0, 2, 8);
+            findBox = (TextBox)((Grid)find.Child).Children[0];
+            findBox.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape && findBox.Text.Length > 0) { findBox.Text = ""; e.Handled = true; }
+                else if (e.Key == Key.Enter && firstHit != null) { firstHit(); e.Handled = true; }
+            };
+            DockPanel.SetDock(find, System.Windows.Controls.Dock.Top); leftTop.Children.Add(find);
             foreach (var c in Categories)
             {
                 var row = new Grid { Margin = new Thickness(12, 10, 10, 10) };
@@ -156,7 +165,7 @@ namespace FloatingDock
                 navButtons[key] = b;
                 nav.Children.Add(b);
             }
-            left.Children.Add(new ScrollViewer { Content = nav, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
+            leftTop.Children.Add(navScroll = new ScrollViewer { Content = nav, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden });
             var back = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
             back.Children.Add(Flyout.Divider(0, 8));
             var rv = new Grid { Margin = new Thickness(12, 8, 10, 8) };
@@ -216,8 +225,83 @@ namespace FloatingDock
             card.Children.Add(overlay);
 
             Content = card;
-            PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape && overlay.IsVisible) { overlay.Visibility = Visibility.Collapsed; e.Handled = true; } };
+            PreviewKeyDown += (s, e) => { if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { findBox.Focus(); findBox.SelectAll(); e.Handled = true; } else if (e.Key == Key.Escape && overlay.IsVisible) { overlay.Visibility = Visibility.Collapsed; e.Handled = true; } };
         }
+
+        // ================= ayarlarda arama =================
+        TextBox findBox; ScrollViewer navScroll; Action firstHit;
+
+        /// <summary>"Işık", "isik", "IŞIK" ayni sayilsin.</summary>
+        static string Fold(string s)
+        {
+            var b = new System.Text.StringBuilder(s.Length);
+            foreach (var ch in s.ToLower(new System.Globalization.CultureInfo("tr-TR")))
+                b.Append(ch switch { 'ı' => 'i', 'ş' => 's', 'ğ' => 'g', 'ü' => 'u', 'ö' => 'o', 'ç' => 'c', 'â' => 'a', 'î' => 'i', 'û' => 'u', '-' => ' ', _ => ch });
+            return b.ToString();
+        }
+
+        /// <summary>Insanlarin yazacagi baska sozcukler.</summary>
+        static readonly (string word, string also)[] Also =
+        {
+            ("surat", "yuz goz adam karakter maskot"), ("bildirim", "haber uyari mesaj"), ("sakin", "sustur sessiz rahatsiz etme bildirim kapat"), ("duvar", "arka plan resim wallpaper"),
+            ("koyu", "karanlik gece dark"), ("performans", "hiz kasma donma yavas fps pil"), ("pin", "sifre parola kilit"), ("telefon", "android qr esle bagla"), ("boyut", "buyuk kucuk buyut kucult"),
+            ("opaklik", "saydam seffaf"), ("otomatik gizle", "saklan kaybol"), ("kapsul", "ada ust dock"), ("isi", "sicaklik derece cpu"), ("calistir", "win r"), ("guncelle", "surum yeni"), ("hava", "sehir konum yagmur")
+        };
+
+        public void TestFind(string q) => findBox.Text = q;
+
+        void Find(string text)
+        {
+            var words = Fold(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            firstHit = null;
+            if (words.Length == 0) { navScroll.Content = nav; return; }
+            string Name(string page) => Categories.First(c => c.key == page).name;
+            int Score((string page, string title, string desc) i)
+            {
+                string t = Fold(i.title), all = t + " " + Fold(i.desc) + " " + Fold(Name(i.page));
+                foreach (var (w, also) in Also) if (t.Contains(w)) all += " " + also;
+                int n = 0;
+                foreach (var w in words) { if (!all.Contains(w)) return 0; n += t.StartsWith(w) ? 4 : t.Contains(" " + w) ? 3 : t.Contains(w) ? 2 : 1; }
+                return n;
+            }
+            var hits = SettingsIndex.Items.Concat(Categories.Select(c => (page: c.key, title: c.name, desc: c.desc))).Select((i, n) => (i, n, s: Score(i))).Where(x => x.s > 0)
+                .OrderByDescending(x => x.s).ThenBy(x => x.n).Select(x => x.i).Take(14).ToList();
+            var list = new StackPanel();
+            foreach (var h in hits)
+            {
+                var sp = new StackPanel { Margin = new Thickness(12, 8, 10, 8) };
+                var t = Flyout.Text(h.title, Theme.Body, Theme.TextPrimary, Theme.Bold); t.TextWrapping = TextWrapping.Wrap; sp.Children.Add(t);
+                sp.Children.Add(Flyout.Text(Name(h.page), Theme.Caption, Theme.TextTertiary));
+                void Go() { Select(h.page); Reveal(h.title); }
+                firstHit ??= Go;
+                var b = Flyout.Clickable(sp, Go, Theme.RadiusMd); b.Margin = new Thickness(0, 1, 0, 1);
+                System.Windows.Automation.AutomationProperties.SetName(b, h.title + ", " + Name(h.page));
+                list.Children.Add(b);
+            }
+            if (hits.Count == 0) { var none = Flyout.Text("“" + text.Trim() + "” bulunamadı", Theme.Body, Theme.TextTertiary); none.TextWrapping = TextWrapping.Wrap; none.Margin = new Thickness(12, 10, 10, 10); list.Children.Add(none); }
+            navScroll.Content = list; navScroll.ScrollToTop();
+        }
+
+        /// <summary>Sayfada o ayara kaydir, bir an parlat.</summary>
+        void Reveal(string title) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            TextBlock Look(DependencyObject o)
+            {
+                for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n; i++)
+                {
+                    var c = VisualTreeHelper.GetChild(o, i);
+                    if (c is TextBlock tb && tb.Text == title) return tb;
+                    if (Look(c) is { } r) return r;
+                }
+                return null;
+            }
+            var hit = Look(pane); if (hit == null) return;
+            DependencyObject row = hit; while (VisualTreeHelper.GetParent(row) is { } p && p != pane) row = p;
+            var el = (FrameworkElement)row;
+            paneScroll.ScrollToVerticalOffset(Math.Max(0, el.TranslatePoint(new Point(0, 0), pane).Y - 60));
+            var was = hit.Foreground; hit.Foreground = Theme.Brush(Theme.Accent);
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) }; t.Tick += (s, e) => { t.Stop(); hit.Foreground = was; }; t.Start();
+        }), DispatcherPriority.Loaded);
 
         // ================= gezinme =================
         public void Select(string key)
@@ -592,6 +676,7 @@ namespace FloatingDock
             Row("Odakta bildirimleri sustur", "Gelenler takvim panelinde birikir, molada bakarsın", Tog("Odakta bildirimleri sustur", S.PomoQuiet, v => S.PomoQuiet = v));
             Row("Başlat", Pomodoro.Today > 0 ? "Bugün " + Pomodoro.Today + " tur bitirdin" : "Kapsüle sağ tıklayıp da başlatabilirsin", Flyout.SecondaryButton("Pomodoro başlat", Pomodoro.Start));
             Group("Davranış");
+            Row("Sakin mod", "Küçük haberler susar: internet, indirme, klavye dili, pil, yoran uygulama. Mesajlar, alarm ve kamera uyarısı kalır", Tog("Sakin mod", S.CalmMode, v => S.CalmMode = v));
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
             Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
             Row("Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler", Tog("Yoran uygulamayı söylesin", S.HeavyAlert, v => S.HeavyAlert = v));

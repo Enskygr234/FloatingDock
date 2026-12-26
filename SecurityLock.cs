@@ -76,11 +76,36 @@ namespace FloatingDock
             armedAt = DateTime.Now.AddSeconds(ArmSeconds);
             if (!Hook()) { Program.Log(new Exception("Güvenlik kilidi: klavye/fare izlenemedi")); Unhook(); return; }
             Active = true;
-            foreach (var s in Screens.All()) { var w = new LockWindow(s); windows.Add(w); w.Show(); w.Cover(); }
+            CoverScreens();
             tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             tick.Tick += (a, b) => Tick();
             tick.Start();
             Render();
+        }
+
+        static string covered = ""; static DateTime hookedAt;
+
+        /// <summary>Her ekrani ortecek pencere. Kilitliyken ekran takilir, cikar ya da cozunurluk degisirse yeniden kurulur; yenisi acilmadan eskisi kapanmaz.</summary>
+        static void CoverScreens()
+        {
+            var all = Screens.All();
+            var now = string.Join(";", all.Select(s => s.Bounds.left + "," + s.Bounds.top + "," + s.Width + "," + s.Height + "," + s.Primary));
+            if (windows.Count > 0 && now == covered || all.Count == 0) return;
+            covered = now;
+            var old = windows.ToList(); windows.Clear();
+            foreach (var s in all) { var w = new LockWindow(s); windows.Add(w); w.Show(); w.Cover(); }
+            foreach (var w in old) w.ForceClose();
+        }
+
+        /// <summary>Bilgisayar cok yogunken Windows yavas kalan tus kancasini haber vermeden kaldirir: ara sira yenisini kur, sonra eskisini birak.</summary>
+        static void Rehook()
+        {
+            if ((DateTime.Now - hookedAt).TotalSeconds < 4) return;
+            hookedAt = DateTime.Now;
+            var mod = GetModuleHandle(null);
+            var k = SetWindowsHookEx(13, keyProc, mod, 0); var m = SetWindowsHookEx(14, mouseProc, mod, 0);
+            if (k != IntPtr.Zero) { if (keyHook != IntPtr.Zero) UnhookWindowsHookEx(keyHook); keyHook = k; }
+            if (m != IntPtr.Zero) { if (mouseHook != IntPtr.Zero) UnhookWindowsHookEx(mouseHook); mouseHook = m; }
         }
 
         static void Open()
@@ -104,6 +129,7 @@ namespace FloatingDock
         static void Tick()
         {
             var now = DateTime.Now;
+            try { Rehook(); CoverScreens(); } catch (Exception ex) { Program.Log(ex); }
             if (now < armedAt) GetCursorPos(out anchor);
             if (blocked && now >= waitUntil) { blocked = false; tries = 0; }
             if (touched && !alarm && now >= alarmAt) { alarm = true; alarmAt = now; Siren.Start(); Photo(); }

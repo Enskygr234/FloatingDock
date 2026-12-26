@@ -81,7 +81,19 @@ namespace FloatingDock
 
         public static void Start()
         {
-            timer ??= new System.Threading.Timer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(3), TimeSpan.FromMinutes(15));
+            if (timer != null) return;
+            timer = new System.Threading.Timer(_ => _ = TurnAsync(), null, TimeSpan.FromSeconds(3), System.Threading.Timeout.InfiniteTimeSpan);
+            Life.NetChanged += ok => { if (ok && LastError != null) { fails = 0; timer.Change(2000, System.Threading.Timeout.Infinite); } };
+        }
+
+        static int fails;
+        /// <summary>15 dakikada bir. Alinamadiysa (acilista internet gec gelir) 15 sn, 30 sn, 1 dk... sonra yeniden dene.</summary>
+        static async Task TurnAsync()
+        {
+            bool ok = false;
+            try { ok = await RefreshAsync(); } catch (Exception ex) { Program.Log(ex); }
+            fails = ok || !Enabled ? 0 : Math.Min(fails + 1, 7);
+            timer.Change(TimeSpan.FromSeconds(fails == 0 ? 900 : Math.Min(900, 15 * (1 << (fails - 1)))), System.Threading.Timeout.InfiniteTimeSpan);
         }
 
         // Save -> Changed olayi arayuze dokunur: UI is parcaciginda kaydet
@@ -223,7 +235,7 @@ namespace FloatingDock
         /// <summary>Su an kuru ve onumuzdeki bir saat icinde yagis basliyorsa bir kez uyar (ayni yagis icin 3 saat susar).</summary>
         static void CheckRain(WeatherData d)
         {
-            if (!Settings.Current.WeatherRainAlert) return;
+            if (!Settings.Current.WeatherRainAlert || Settings.Current.CalmMode) return;
             if (RainStart(d, out int minutes, out bool snow) && minutes <= 60 && DateTime.Now >= rainAlertQuietUntil)
             {
                 rainAlertQuietUntil = DateTime.Now.AddHours(3);

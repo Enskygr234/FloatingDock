@@ -109,14 +109,58 @@ namespace FloatingDock
             return false;
         }
 
+        static DateTime Later(DateTime a, DateTime b) => a > b ? a : b;
         bool StartRoam(DockWindow d, double bt, Native.POINT c)
         {
             if (!Settings.Current.PetRoam || Sit || !Spot(d, bt, c, out var sx, out var sy)) return false;
-            roam = true; steps = force != null ? 2 : 4 + rnd.Next(4); scared = 0; Hop(sx, sy, 70 * k, true); return true;
+            roam = true; steps = force == "imlec" ? 9 : force != null ? 2 : 4 + rnd.Next(4); scared = 0; grabAt = force == "imlec" ? default : force != null ? DateTime.MaxValue : Later(grabAt, DateTime.Now.AddSeconds(5)); Hop(sx, sy, 70 * k, true); return true;
         }
+
+        // ---- imleci kapma: yalniz bos masaustunde, fare bosta dururken; kullanici oynatinca ya da tiklayinca aninda birakir
+        bool hunt, carry; Native.POINT prey; DateTime grabAt, carryUntil;
+        static bool Buttons => ((GetAsyncKeyState(1) | GetAsyncKeyState(2) | GetAsyncKeyState(4)) & 0x8000) != 0;
+        double Head => 36 * k;
+
+        bool StartHunt(DockWindow d, double bt, Native.POINT c)
+        {
+            if (!Settings.Current.PetGrab || DateTime.Now < grabAt || Buttons || Eyes.IdleSeconds() < 2) return false;
+            var a = Area(d, bt); double tx = c.x, ty = c.y + Head;
+            if (tx < a.l || tx > a.r || ty < a.t || ty > a.b || !Free(tx, ty, false)) return false;
+            grabAt = DateTime.Now.AddSeconds(90 + rnd.Next(120)); prey = c; target = tx; targetY = ty; hunt = walking = true; running = false; return true;
+        }
+
+        /// <summary>true: bu karede imlecle ugrasiyor.</summary>
+        bool HuntStep(DockWindow d, double bt, Native.POINT c, double dt)
+        {
+            if (!hunt && !carry) return false;
+            var now = DateTime.Now;
+            bool mine = Math.Abs(c.x - prey.x) <= 3 && Math.Abs(c.y - prey.y) <= 3 && !Buttons;
+            if (!mine || carry && now > carryUntil)
+            {
+                // elinden alindi ya da suresi doldu: birak, takla atip uzaklas
+                if (!mine && carry) eyes.Surprise();
+                hunt = carry = walking = false; tiredUntil = default; fleeAt = now.AddSeconds(0.25); restUntil = now.AddSeconds(1); return true;
+            }
+            double v = (carry ? 150 : 190) * k * dt, gx = target - x, gy = targetY - y, g = Math.Sqrt(gx * gx + gy * gy); phase += dt * 15;
+            if (g > v) { x += gx / g * v; y += gy / g * v; }
+            else if (hunt)
+            {
+                x = target; y = targetY;
+                if (!Spot(d, bt, c, out var sx, out var sy)) { hunt = walking = false; return true; }
+                hunt = false; carry = true; target = sx; targetY = sy; carryUntil = now.AddSeconds(2.2); squash.ScaleY = 0.8; squash.ScaleX = 1.12;
+            }
+            else carryUntil = now;
+            if (carry && Free(x, y, true)) { SetCursorPos((int)x, (int)(y - Head)); Native.GetCursorPos(out prey); }
+            else if (carry) carryUntil = now; // pencereye dayandi: orada birak
+            return true;
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
 
         void Home(double bt)
         {
+            hunt = carry = false;
             double to = Math.Clamp(x, spanLo, spanHi); roamAt = DateTime.Now.AddSeconds(120 + rnd.Next(150));
             Hop(to, bt, 60 * k, false, () => { roam = false; scared = 0; });
         }
@@ -124,8 +168,9 @@ namespace FloatingDock
         void RoamStep(DockWindow d, double bt, Native.POINT c, double dt, bool still, bool asleep)
         {
             var now = DateTime.Now;
-            if (still) { roam = walking = running = false; x = Math.Clamp(x, spanLo, spanHi); y = bt; return; }
+            if (still) { roam = walking = running = hunt = carry = false; x = Math.Clamp(x, spanLo, spanHi); y = bt; return; }
             if (now > seeAt) { seeAt = now.AddMilliseconds(400); if (!Settings.Current.PetRoam || Sit || !Free(x, y, true)) { Home(bt); return; } }
+            if (HuntStep(d, bt, c, dt)) return;
             double dx = x - c.x, dy = y - 20 * k - c.y, far = Math.Sqrt(dx * dx + dy * dy);
             if (far < 125 * k && now > fleeAt && now > tiredUntil && !asleep)
             {
@@ -146,6 +191,7 @@ namespace FloatingDock
             }
             else if (now > restUntil && now > danceUntil)
             {
+                if (steps > 0 && !asleep && StartHunt(d, bt, c)) return;
                 if (steps <= 0 || asleep || !Spot(d, bt, c, out var sx, out var sy)) Home(bt);
                 else { target = sx; targetY = sy; walking = true; }
             }
@@ -159,13 +205,13 @@ namespace FloatingDock
             {
                 case "takla": Hop(end, bt, 80 * k, true); return true;
                 case "dal": dive = 0; diveTo = end; walking = false; return true;
-                case "masaustu": return StartRoam(d, bt, c);
+                case "masaustu": case "imlec": return StartRoam(d, bt, c);
             }
             return false;
         }
 
         /// <summary>Gezi ya da kacis yarida kaldi (tutuldu, gizlendi).</summary>
-        void Stop() { roam = hopping = running = spin = false; hopEnd = null; dive = -1; sink = 0; }
+        void Stop() { hunt = carry = roam = hopping = running = spin = false; hopEnd = null; dive = -1; sink = 0; }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Native.POINT p);
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);

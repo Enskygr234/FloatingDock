@@ -571,6 +571,31 @@ jobs:
             }
             if ($p.HasExited) { "TEST surat kacis HATA dock kapandi" | Tee-Object -FilePath $yeni -Append } else { $p.Kill(); $p.WaitForExit() }
           }
+          # imleci kapma: bos duran imleci tasir, birakir; oynatinca aninda birakir; ayar kapaliyken dokunmaz
+          foreach ($gr in $true, $false) {
+            $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $false; PetRoam = $true; PetGrab = $gr; TopStyle = "classic"; FaceTheme = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            $env:FD_PET_TEST = "imlec"; $al = $false; $kop = "denenmedi"; $sure = -1; $tur = 0
+            foreach ($cek in $false, $true) {
+              if (-not $gr -and $cek) { continue }
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 9; Titre; Start-Sleep -Milliseconds 400
+              $a0 = Yer; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($a0.L + $a0.Ri) / 2)), ($scr.Height - 45); for ($i = 0; $i -lt 12; $i++) { Titre; Start-Sleep -Milliseconds 80 }
+              $ev = New-Object System.Drawing.Point 200, 560; [System.Windows.Forms.Cursor]::Position = $ev; Titre; Start-Sleep -Milliseconds 100; $ev = [System.Windows.Forms.Cursor]::Position; $t0 = $null
+              for ($i = 0; $i -lt 400; $i++) {
+                $c = [System.Windows.Forms.Cursor]::Position
+                if (-not $t0 -and [Math]::Abs($c.X - $ev.X) + [Math]::Abs($c.Y - $ev.Y) -gt 25) {
+                  $t0 = Get-Date
+                  if (-not $cek) { Shot "imlec-kapti" } else { [W5]::mouse_event(1, 40, -30, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200; $k1 = [System.Windows.Forms.Cursor]::Position; Start-Sleep -Milliseconds 1500; $k2 = [System.Windows.Forms.Cursor]::Position; $kop = "$([Math]::Abs($k1.X - $k2.X) + [Math]::Abs($k1.Y - $k2.Y))"; Shot "imlec-kurtuldu"; break }
+                }
+                if ($t0 -and $c -eq $onceki) { $dur++ } else { $dur = 0 }; $onceki = $c
+                if ($t0 -and $dur -ge 10) { $sure = [Math]::Round(((Get-Date) - $t0).TotalSeconds, 1); $al = $true; $tasi = [Math]::Abs($c.X - $ev.X) + [Math]::Abs($c.Y - $ev.Y); Shot "imlec-birakti"; break }
+                Start-Sleep -Milliseconds 60
+              }
+              if ($p.HasExited) { "TEST surat imlec HATA dock kapandi" | Tee-Object -FilePath $yeni -Append } else { $p.Kill(); $p.WaitForExit() }
+            }
+            Remove-Item Env:FD_PET_TEST
+            if ($gr) { "TEST surat imleci kapti: $(if ($al -and $sure -lt 5 -and $kop -eq '0') { 'TAMAM' } else { 'HATA' }) tasidi $tasi piksel, $sure sn; oynatinca sonraki kayma $kop" | Tee-Object -FilePath $yeni -Append }
+            else { "TEST surat imlec ayari kapali: $(if (-not $al -and -not $t0) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $yeni -Append }
+          }
           # otursun: yerinden kipirdamaz, fareden kacmaz, yeniden acilinca ayni yerde
           $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $true; PetX = 0.35; TopStyle = "classic"; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $s0 = (Yer).L; $en = 0

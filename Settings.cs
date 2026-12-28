@@ -73,6 +73,8 @@ namespace FloatingDock
         public bool PetSit { get; set; }
         /// <summary>Gezen surat bos masaustune de insin.</summary>
         public bool PetRoam { get; set; } = true;
+        /// <summary>Masaustunde gezerken bos duran imleci kapip kacirsin.</summary>
+        public bool PetGrab { get; set; } = true;
         public double PetX { get; set; } = 0.9;
         public bool FaceWeather { get; set; } = true;
         public string FaceName { get; set; } = "";

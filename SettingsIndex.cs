@@ -63,6 +63,7 @@ namespace FloatingDock
             ("ust", "Gezen surat", "Kapsüldeki surat dock'un üstünde yürür. Tutup taşıyabilir, dürtebilirsin. Tam ekranda, oyunda ve dock gizlenince kendisi kaybolur"),
             ("ust", "Ne yapsın", "Otursun: bıraktığın yerde kalır, hiç gezmez. Yukarıda kalsın: dock'a inmez, yalnız kapsülde durur"),
             ("ust", "Masaüstünde dolansın", "Ara sıra dock'tan atlayıp boş masaüstünde gezer, fareden oraya da kaçar. Açık pencerelerin üstüne çıkmaz"),
+            ("ust", "İmleci kapsın", "Masaüstünde gezerken boş duran imleci alıp biraz kaçırır. Fareyi oynatınca ya da tıklayınca hemen bırakır"),
             ("ust", "Boyu", ""),
             ("ust", "Pomodoro", "Kapsüle sağ tıkla ya da takvim panelinden başlat. Surat gözlük takıp seninle odaklanır"),
             ("ust", "Odak süresi", ""),

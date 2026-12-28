@@ -546,6 +546,31 @@ jobs:
             $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 15; $p.Refresh(); "TEST gezen surat islemci: 15 saniyede $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms $(if ($p.HasExited) { 'HATA dock kapandi' })" | Tee-Object -FilePath $yeni -Append
             if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           }
+          # kacislar: takla, dalip obur uctan cikma, masaustune atlama ve orada kovalamaca
+          $scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          function Titre { [W5]::mouse_event(1, 1 - 2 * ($script:tt++ % 2), 0, 0, [UIntPtr]::Zero) }
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class PM { [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool r); }'
+          foreach ($kc in "takla", "dal", "masaustu") {
+            $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $false; PetRoam = $true; TopStyle = "classic"; FaceTheme = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $env:FD_PET_TEST = $kc; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_PET_TEST; Start-Sleep -Seconds 9; Titre; Start-Sleep -Milliseconds 400
+            $a0 = Yer; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($a0.L + $a0.Ri) / 2)), ($scr.Height - 45); $iz = @()
+            for ($i = 0; $i -lt 34; $i++) { Titre; $iz += Yer; if ($kc -ne "masaustu" -and $i -in 4, 8, 12, 16) { Alt "kac-$kc-$i" }; Start-Sleep -Milliseconds 55 }
+            $ust = ($iz | ForEach-Object { $_.B } | Measure-Object -Minimum).Minimum; $alt2 = ($iz | ForEach-Object { $_.B } | Measure-Object -Maximum).Maximum; $son = $iz[-1]; $yan = [Math]::Abs($son.L - $a0.L)
+            if ($kc -eq "takla") { "TEST surat takla: $(if ($a0.B - $ust -gt 40 -and [Math]::Abs($son.B - $a0.B) -le 4 -and $yan -gt 40) { 'TAMAM' } else { 'HATA' }) yukseklik $($a0.B - $ust), yana $yan" | Tee-Object -FilePath $yeni -Append }
+            elseif ($kc -eq "dal") { "TEST surat dalma: $(if ($alt2 - $a0.B -gt 40 -and [Math]::Abs($son.B - $a0.B) -le 4 -and $yan -gt 40) { 'TAMAM' } else { 'HATA' }) derinlik $($alt2 - $a0.B), yana $yan" | Tee-Object -FilePath $yeni -Append }
+            else {
+              Shot "kac-masaustu"; "TEST surat masaustune atladi: $(if ($a0.B - $son.B -gt 40) { 'TAMAM' } else { 'HATA' }) $($a0.B - $son.B) piksel yukarida" | Tee-Object -FilePath $yeni -Append
+              # fareyle kovala: kacar, dorduncude yorulur
+              $kac = 0; for ($i = 0; $i -lt 6; $i++) { $q = Yer; if ($a0.B - $q.B -lt 30) { break }; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($q.L + $q.Ri) / 2) + 50), ($q.B - 60); Titre; Start-Sleep -Milliseconds 1700; $q2 = Yer; if ([Math]::Abs($q2.L - $q.L) + [Math]::Abs($q2.B - $q.B) -gt 60) { $kac++ }; if ($i -eq 1) { Shot "kac-kovala" } }
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $don = -1; for ($i = 0; $i -lt 100; $i++) { Titre; if ([Math]::Abs((Yer).B - $a0.B) -le 4) { $don = $i; break }; Start-Sleep -Milliseconds 600 }; Start-Sleep -Seconds 2; Shot "kac-dondu"
+              "TEST surat kovalamaca ve donus: $(if ($kac -ge 2 -and $don -ge 0) { 'TAMAM' } else { 'HATA' }) $kac kez kacti, dock'a dondu=$don" | Tee-Object -FilePath $yeni -Append
+              # masaustu pencereyle kapaliyken cikmaz (pencere tam boy degil: dock gorunur)
+              $n = Start-Process notepad -PassThru; Start-Sleep -Seconds 2; [void][PM]::MoveWindow($n.MainWindowHandle, 0, 0, $scr.Width, $scr.Height - 130, $true); Start-Sleep -Seconds 1; $a1 = Yer
+              [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($a1.L + $a1.Ri) / 2)), ($scr.Height - 45); $en3 = 0; for ($i = 0; $i -lt 30; $i++) { Titre; $en3 = [Math]::Max($en3, $a1.B - (Yer).B); Start-Sleep -Milliseconds 60 }; Shot "kac-pencere"; Stop-Process -Id $n.Id -Force
+              "TEST surat pencerenin ustune cikmadi: $(if ($en3 -lt 30) { 'TAMAM' } else { 'HATA' }) $en3" | Tee-Object -FilePath $yeni -Append
+            }
+            if ($p.HasExited) { "TEST surat kacis HATA dock kapandi" | Tee-Object -FilePath $yeni -Append } else { $p.Kill(); $p.WaitForExit() }
+          }
           # otursun: yerinden kipirdamaz, fareden kacmaz, yeniden acilinca ayni yerde
           $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $true; PetX = 0.35; TopStyle = "classic"; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
           [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; $s0 = (Yer).L; $en = 0
@@ -606,7 +631,7 @@ jobs:
             [IO.File]::WriteAllBytes("$dl\t.crdownload", (New-Object byte[] 50000)); Rename-Item "$dl\t.crdownload" "Tatil $sm.zip"; Start-Sleep -Milliseconds 1300; Kirp2 "haber-sakin-$sm" 520 70; Kapat
           }
           # Wi-Fi kutucugu: aciksa interneti kesmez; sifreyi goster
-          $orj | Set-Content $set -Encoding utf8; $p = Start-Process $exe -ArgumentList "--panel", "wifi", "40", "--demo" -PassThru; Start-Sleep -Seconds 6; $s = @(); $s += Bas "Wi-Fi"; Start-Sleep -Seconds 2; Shot "wifi-basildi"; $w1 = [bool](Bul "Ofis-2.4GHz*")
+          $orj | Set-Content $set -Encoding utf8; $p = Start-Process $exe -ArgumentList "--panel", "wifi", "40", "--demo" -PassThru; Start-Sleep -Seconds 6; $s = @(); $s += Bas "Wi-Fi"; Start-Sleep -Seconds 2; Shot "wifi-basildi"; $w1 = $false; for ($i = 0; $i -lt 8 -and -not $w1; $i++) { $w1 = [bool](Bul "Ofis-2.4GHz*"); Start-Sleep -Milliseconds 400 }
           $s += Bas "Ofis-2.4GHz*"; Start-Sleep -Milliseconds 800; Set-Clipboard "kar-tanesi"; [System.Windows.Forms.SendKeys]::SendWait("^v"); Shot "wifi-gizli"; $s += Bas "*ifreyi g*ster"; Start-Sleep -Milliseconds 500; Shot "wifi-gorunur"
           $e = Bul "A* g*venlik anahtar*, g*"; $v = if ($e) { $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
           "TEST wi-fi kutucugu ve sifre gozu: $(if ($w1 -and $v -eq 'kar-tanesi') { 'TAMAM' } else { 'HATA' }) liste duruyor=$w1 gorunen=$v $s" | Tee-Object -FilePath $yeni -Append; Kapat

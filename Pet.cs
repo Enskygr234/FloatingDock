@@ -46,6 +46,130 @@ namespace FloatingDock
         DateTime last = DateTime.Now, fastUntil, wowAt, thinkAt = DateTime.Now.AddSeconds(4), danceUntil, danceAt = DateTime.Now.AddSeconds(6);
 
         static bool Sit => Settings.Current.PetSit;
+
+        // ---------------- masaustu gezisi ve kacislar ----------------
+        readonly RotateTransform flip = new RotateTransform { CenterY = -14 }; // govdenin ortasindan doner
+        bool roam, hopping, spin, running; double hopT, hopDur, hopH, hx, hy, hx2, hy2, targetY, dive = -1, diveTo, sink; int spinDir = 1, steps, scared; Action hopEnd;
+        DateTime roamAt = DateTime.Now.AddSeconds(90), restUntil, seeAt, fleeAt, tiredUntil, trickAt;
+        /// <summary>CI: kacis turunu sabitler ("takla", "dal", "masaustu").</summary>
+        static readonly string force = Environment.GetEnvironmentVariable("FD_PET_TEST");
+
+        void Hop(double tx, double ty, double h, bool turn, Action end = null)
+        {
+            hopping = true; walking = running = air = false; hopT = 0; hx = x; hy = y; hx2 = tx; hy2 = ty; hopH = h; spin = turn; spinDir = tx < x ? -1 : 1; hopEnd = end;
+            hopDur = Math.Clamp(0.45 + Math.Sqrt((tx - x) * (tx - x) + (ty - y) * (ty - y)) / (1300 * k), 0.5, 1.1); Rate(true);
+        }
+
+        void HopStep(double dt)
+        {
+            hopT = Math.Min(1, hopT + dt / hopDur);
+            x = hx + (hx2 - hx) * hopT; y = hy + (hy2 - hy) * hopT - 4 * hopH * hopT * (1 - hopT);
+            if (hopT < 1) return;
+            hopping = false; squash.ScaleY = 0.8; squash.ScaleX = 1.12; restUntil = thinkAt = DateTime.Now.AddSeconds(1.2);
+            var e = hopEnd; hopEnd = null; e?.Invoke();
+        }
+
+        /// <summary>Dock'un arkasina dalar, obur ucta cikar.</summary>
+        void DiveStep(double dt)
+        {
+            dive += dt;
+            if (dive < 0.3) sink = 70 * dive / 0.3;
+            else if (dive < 0.55) { sink = 70; x = diveTo; }
+            else if (dive < 0.85) { x = diveTo; sink = 70 * (0.85 - dive) / 0.3; }
+            else { sink = 0; dive = -1; squash.ScaleY = 1.2; squash.ScaleX = 0.9; thinkAt = DateTime.Now.AddSeconds(3); }
+        }
+
+        /// <summary>Oranin altinda bos masaustu mu var? (Acik pencerenin ustunde dolasip isini bolmesin.)</summary>
+        bool Free(double px, double py, bool ours)
+        {
+            var h = WindowFromPoint(new Native.POINT { x = (int)px, y = (int)(py + 10 * k) }); if (h == IntPtr.Zero) return true;
+            h = GetAncestor(h, 2); var n = new System.Text.StringBuilder(64); GetClassName(h, n, 64);
+            if (n.ToString() is "Progman" or "WorkerW") return true;
+            if (!ours) return false;
+            Native.GetWindowThreadProcessId(h, out uint pid); return pid == (uint)Environment.ProcessId; // yolu masaustu bilesenimizden gecebilir
+        }
+
+        (double l, double t, double r, double b) Area(DockWindow d, double bt)
+        {
+            var s = d.Screen.Bounds; double sc = k / size;
+            return (s.left + 70 * k, s.top + 90 * sc + 70 * k, s.right - 70 * k, bt - 40 * k); // ustte kapsule, altta dock'a karisma
+        }
+
+        /// <summary>Fareden uzak, ustu acik bir yer.</summary>
+        bool Spot(DockWindow d, double bt, Native.POINT c, out double sx, out double sy)
+        {
+            var a = Area(d, bt); sx = sy = 0;
+            if (a.r - a.l < 100 || a.b - a.t < 60) return false;
+            for (int i = 0; i < 14; i++)
+            {
+                sx = a.l + rnd.NextDouble() * (a.r - a.l); sy = a.t + rnd.NextDouble() * (a.b - a.t);
+                if (Math.Abs(sx - c.x) + Math.Abs(sy - c.y) > 260 * k && Free(sx, sy, false)) return true;
+            }
+            return false;
+        }
+
+        bool StartRoam(DockWindow d, double bt, Native.POINT c)
+        {
+            if (!Settings.Current.PetRoam || Sit || !Spot(d, bt, c, out var sx, out var sy)) return false;
+            roam = true; steps = force != null ? 2 : 4 + rnd.Next(4); scared = 0; Hop(sx, sy, 70 * k, true); return true;
+        }
+
+        void Home(double bt)
+        {
+            double to = Math.Clamp(x, spanLo, spanHi); roamAt = DateTime.Now.AddSeconds(120 + rnd.Next(150));
+            Hop(to, bt, 60 * k, false, () => { roam = false; scared = 0; });
+        }
+
+        void RoamStep(DockWindow d, double bt, Native.POINT c, double dt, bool still, bool asleep)
+        {
+            var now = DateTime.Now;
+            if (still) { roam = walking = running = false; x = Math.Clamp(x, spanLo, spanHi); y = bt; return; }
+            if (now > seeAt) { seeAt = now.AddMilliseconds(400); if (!Settings.Current.PetRoam || Sit || !Free(x, y, true)) { Home(bt); return; } }
+            double dx = x - c.x, dy = y - 20 * k - c.y, far = Math.Sqrt(dx * dx + dy * dy);
+            if (far < 125 * k && now > fleeAt && now > tiredUntil && !asleep)
+            {
+                fleeAt = now.AddSeconds(0.8);
+                if (++scared > 3) { scared = 0; walking = running = false; tiredUntil = now.AddSeconds(8); restUntil = now.AddSeconds(4); eyes.Surprise(); return; } // yoruldu: simdi yakalanabilir
+                var a = Area(d, bt); double u = Math.Max(1, far), tx = Math.Clamp(x + dx / u * 280 * k, a.l, a.r), ty = Math.Clamp(y + dy / u * 200 * k, a.t, a.b);
+                if (Math.Abs(tx - c.x) + Math.Abs(ty - c.y) < 170 * k || !Free(tx, ty, false)) { if (!Spot(d, bt, c, out tx, out ty)) { Home(bt); return; } } // koseye sikisti
+                if (rnd.Next(2) == 0) Hop(tx, ty, 60 * k, true); else { target = tx; targetY = ty; walking = running = true; }
+                return;
+            }
+            if (walking)
+            {
+                double v = (running ? 340 : 55) * k * dt, gx = target - x, gy = targetY - y, g = Math.Sqrt(gx * gx + gy * gy);
+                phase += dt * (running ? 24 : 9);
+                if (g > v) { x += gx / g * v; y += gy / g * v; return; }
+                x = target; y = targetY; walking = running = false; steps--; restUntil = now.AddSeconds(1.5 + rnd.NextDouble() * 4);
+                if (rnd.Next(3) == 0) Hop(x, y, 34 * k, rnd.Next(2) == 0); // kendi kendine eglenir
+            }
+            else if (now > restUntil && now > danceUntil)
+            {
+                if (steps <= 0 || asleep || !Spot(d, bt, c, out var sx, out var sy)) Home(bt);
+                else { target = sx; targetY = sy; walking = true; }
+            }
+        }
+
+        /// <summary>Fare dock'a gelince: kosmak (false), takla, dalip obur ucta cikmak ya da masaustune atlamak.</summary>
+        bool Trick(DockWindow d, double bt, Native.POINT c, double end)
+        {
+            trickAt = DateTime.Now.AddSeconds(3);
+            switch (force ?? new[] { "kos", "takla", "dal", "masaustu" }[rnd.Next(4)])
+            {
+                case "takla": Hop(end, bt, 80 * k, true); return true;
+                case "dal": dive = 0; diveTo = end; walking = false; return true;
+                case "masaustu": return StartRoam(d, bt, c);
+            }
+            return false;
+        }
+
+        /// <summary>Gezi ya da kacis yarida kaldi (tutuldu, gizlendi).</summary>
+        void Stop() { roam = hopping = running = spin = false; hopEnd = null; dive = -1; sink = 0; }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Native.POINT p);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+
         static Ellipse Foot() => new Ellipse { Width = 11, Height = 7 };
 
         Pet()
@@ -55,7 +179,7 @@ namespace FloatingDock
             footL.RenderTransform = stepL; footR.RenderTransform = stepR;
             Put(footL, W / 2 - 18, H - Pad - 7); Put(footR, W / 2 + 7, H - Pad - 7);
             body.RenderTransformOrigin = new Point(0.5, 1);
-            body.RenderTransform = new TransformGroup { Children = { squash, tilt, bob } };
+            body.RenderTransform = new TransformGroup { Children = { squash, flip, tilt, bob } };
             Put(body, W / 2 - 31, H - Pad - 5 - 28);
             Content = stage;
             SourceInitialized += (s, e) =>
@@ -78,7 +202,7 @@ namespace FloatingDock
         /// <summary>Beklenmedik hata: donup kalmasin. Gizlen, bastan basla; ust uste olursa kapan (ayar acik kalir, sonraki acilista yine gelir).</summary>
         void Reset()
         {
-            walking = air = held = false; vx = vy = 0; x = double.NaN; look = "";
+            Stop(); walking = air = held = false; vx = vy = 0; x = double.NaN; look = "";
             try { Visibility = Visibility.Hidden; } catch { }
             Rate(false); if (++faults >= 5) { timer.Stop(); Close(); }
         }
@@ -106,7 +230,7 @@ namespace FloatingDock
         /// <summary>Kendi panellerimizden biri uzerindeyse cekil.</summary>
         bool Covered(DockWindow d)
         {
-            if (d.Busy) return true;
+            if (d.Busy && !roam) return true;
             var fg = Native.GetForegroundWindow(); if (fg == IntPtr.Zero || fg == hwnd) return false;
             Native.GetWindowThreadProcessId(fg, out uint pid); if (pid != (uint)Environment.ProcessId) return false;
             return Native.GetWindowRect(fg, out var r) && r.left < x + 50 * k && r.right > x - 50 * k && r.top < y && r.bottom > y - 60 * k;
@@ -120,6 +244,7 @@ namespace FloatingDock
             if (Perf.Away || GameMode.Active || SecurityLock.Active || !shown && now > fastUntil || br - bl < 160 || !held && !double.IsNaN(x) && Covered(d))
             {
                 if (Visibility == Visibility.Visible) Visibility = Visibility.Hidden;
+                if (roam || hopping || dive >= 0) { Stop(); x = double.NaN; }
                 walking = air = false; vx = vy = 0; if (!shown) x = double.NaN; else y = bt;
                 Rate(false); return;
             }
@@ -130,7 +255,11 @@ namespace FloatingDock
             spanLo = lo; spanHi = hi;
             bool playing = Hub.CurrentMedia?.Playing == true, still = Perf.Saver || !Theme.Motion;
 
-            if (!held)
+            Native.GetCursorPos(out var c); bool asleep = Eyes.IdleSeconds() > 120;
+            if (!held && hopping) HopStep(dt);
+            else if (!held && dive >= 0) { y = bt; DiveStep(dt); }
+            else if (!held && roam) RoamStep(d, bt, c, dt, still, asleep);
+            else if (!held)
             {
                 // zemin: dock'un ustu; disina birakildiysa ekranin alti
                 bool over = x > bl + 8 * k && x < br - 8 * k;
@@ -148,8 +277,7 @@ namespace FloatingDock
                         else { air = false; vy = vx = 0; squash.ScaleY = 0.86; squash.ScaleX = 1.08; thinkAt = now.AddSeconds(1.5); if (!over) Go(x < bl ? lo : hi); }
                     }
                 }
-                Native.GetCursorPos(out var c);
-                bool onDock = d.IsMouseOver, asleep = Eyes.IdleSeconds() > 120;
+                bool onDock = d.IsMouseOver;
                 if (!air && !asleep)
                 {
                     if (Sit != wasSit) { wasSit = Sit; placed = Sit; } // gezerken "otursun" denince burasi yeri olsun
@@ -163,11 +291,14 @@ namespace FloatingDock
                     {
                         // fare dock'ta: buyuyen simgelerin onunde durma, uzak uca kos
                         double end = c.x > (bl + br) / 2 ? lo : hi;
-                        if (Math.Abs(x - end) > 12 * k && Math.Abs(c.x - x) < 190 * k || walking && target == end) { if (still) x = end; else Go(end); }
+                        bool near = Math.Abs(x - end) > 12 * k && Math.Abs(c.x - x) < 190 * k;
+                        if (near && !still && now > trickAt && Trick(d, bt, c, end)) { }
+                        else if (near || walking && target == end) { if (still) x = end; else Go(end); }
                     }
                     else if (!still && !walking && now > danceUntil && now > thinkAt)
                     {
-                        if (rested || rnd.Next(3) > 0) { rested = false; Go(lo + rnd.NextDouble() * (hi - lo)); } else rested = true; // iki kez ust uste dinlenmesin
+                        if (now > roamAt && StartRoam(d, bt, c)) { }
+                        else if (rested || rnd.Next(3) > 0) { rested = false; Go(lo + rnd.NextDouble() * (hi - lo)); } else rested = true; // iki kez ust uste dinlenmesin
                         thinkAt = now.AddSeconds(9 + rnd.Next(16));
                     }
                 }
@@ -178,30 +309,37 @@ namespace FloatingDock
                     if (Math.Abs(dx) <= v) { x = target; walking = false; thinkAt = now.AddSeconds(6 + rnd.Next(12)); } else x += Math.Sign(dx) * v;
                     phase += dt * (onDock ? 22 : 9);
                 }
-                if (playing && !Sit && !still && !walking && !air && !asleep && now > danceAt) { danceUntil = now.AddSeconds(5); danceAt = now.AddSeconds(16 + rnd.Next(10)); }
             }
-            bool dance = now < danceUntil && !walking && !air && !held;
+            if (!held)
+            {
+                if (playing && !Sit && !still && !walking && !air && !hopping && dive < 0 && !asleep && now > danceAt) { danceUntil = now.AddSeconds(5); danceAt = now.AddSeconds(16 + rnd.Next(10)); }
+            }
+            bool dance = now < danceUntil && !walking && !air && !held && !hopping && dive < 0;
 
             // durus
             if (dance) phase += dt * 11;
             double s = Math.Sin(phase);
             if (held) { bob.Y = 0; tilt.Angle = Math.Clamp(holdVx * 0.25, -16, 16); stepL.Y = stepR.Y = 2.5; stepL.X = -1; stepR.X = 1; holdVx *= 0.85; }
+            else if (hopping) { bob.Y = spin ? -8 * Math.Sin(Math.PI * hopT) : 0; tilt.Angle = 0; stepL.X = -1; stepR.X = 1; stepL.Y = stepR.Y = 2; }
             else if (walking) { stepL.X = s * 4; stepR.X = -s * 4; stepL.Y = -Math.Max(0, Math.Cos(phase)) * 3; stepR.Y = -Math.Max(0, -Math.Cos(phase)) * 3; bob.Y = -Math.Abs(s) * 1.6; tilt.Angle = Math.Sign(target - x) * 3; }
             else if (dance) { bob.Y = -Math.Abs(s) * 7; tilt.Angle = Math.Sin(phase / 2) * 8; stepL.Y = Math.Min(0, bob.Y + 3); stepR.Y = stepL.Y; stepL.X = stepR.X = 0; }
             else { bob.Y = air ? 0 : 3; tilt.Angle = 0; stepL.X = -2; stepR.X = 2; stepL.Y = stepR.Y = air ? 2 : 0; } // oturunca biraz coker
             squash.ScaleY += (1 - squash.ScaleY) * 0.25; squash.ScaleX += (1 - squash.ScaleX) * 0.25;
 
+            flip.Angle = hopping && spin ? spinDir * 360 * hopT * hopT * (3 - 2 * hopT) : 0;
+            footL.Opacity = footR.Opacity = hopping && spin && hopT > 0.08 && hopT < 0.92 ? 0 : 1; // takla atarken ayaklarini toplar
+            stage.Clip = sink > 0 ? new RectangleGeometry(new Rect(0, 0, W, Math.Max(0, H - Pad - sink))) : null; // dock'un arkasinda kalan yani gorunmez
             Move();
             if (Visibility != Visibility.Visible) Visibility = Visibility.Visible;
             Native.GetCursorPos(out var m);
             eyes.Tick(x, y - 20 * k, m.x, m.y, playing);
             if (held && now > wowAt) { wowAt = now.AddSeconds(1); eyes.Surprise(); }
-            Rate(held || air || walking || dance || now < fastUntil || Math.Abs(1 - squash.ScaleY) > 0.01);
+            Rate(held || air || hopping || dive >= 0 || walking || dance || now < fastUntil || Math.Abs(1 - squash.ScaleY) > 0.01);
         }
 
         void Remember() { if (spanHi > spanLo) Settings.Current.PetX = Math.Clamp((x - spanLo) / (spanHi - spanLo), 0, 1); }
         void Go(double to) { target = to; walking = true; Rate(true); }
-        void Move() => Screens.MoveTo(hwnd, Math.Round(x - W / 2 * k), Math.Round(y - (H - Pad) * k));
+        void Move() => Screens.MoveTo(hwnd, Math.Round(x - W / 2 * k), Math.Round(y - (H - Pad - sink) * k));
 
         // ---------------- tutma ----------------
         void Grab(object s, MouseButtonEventArgs e)
@@ -214,14 +352,14 @@ namespace FloatingDock
             if (!IsMouseCaptured) return;
             Native.GetCursorPos(out var c);
             if (!moved && Math.Abs(c.x - grab.x) + Math.Abs(c.y - grab.y) < 6 * k) return;
-            moved = held = true; walking = air = false;
+            Stop(); moved = held = true; walking = air = false;
             double nx = c.x + grabX; holdVx += nx - x; x = nx; y = c.y + grabY; Move(); Rate(true);
         }
         void Drop()
         {
             if (IsMouseCaptured) { ReleaseMouseCapture(); return; } // LostMouseCapture ile yeniden gelir
             if (held) { held = false; placed = true; air = true; vy = 0; vx = Math.Clamp(holdVx * 6, -500, 500) * k; holdVx = 0; Fast(300); }
-            else if (!moved && grab.x != 0) { eyes.Poke(); if (!air && Theme.Motion && !Perf.Saver) { air = true; vy = -170 * k; Fast(300); } }
+            else if (!moved && grab.x != 0) { eyes.Poke(); if (roam) { if (!hopping) Hop(x, y, 26 * k, false); } else if (!air && !hopping && dive < 0 && Theme.Motion && !Perf.Saver) { air = true; vy = -170 * k; Fast(300); } }
             grab = default; moved = true;
         }
     }

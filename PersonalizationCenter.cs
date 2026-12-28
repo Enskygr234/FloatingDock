@@ -669,6 +669,7 @@ namespace FloatingDock
             Slider("Sıcaklık uyarısı", "Bu değerden sonra sayı turuncu olur", 60, 100, S.TopHot, x => Math.Round(x) + "°C", x => S.TopHot = (int)Math.Round(x));
             Group("Gezen surat", "Kapsüldeki surat dock'un üstünde yürür. Tutup taşıyabilir, dürtebilirsin. Tam ekranda, oyunda ve dock gizlenince kendisi kaybolur");
             Row("Ne yapsın", "Otursun: bıraktığın yerde kalır, hiç gezmez. Yukarıda kalsın: dock'a inmez, yalnız kapsülde durur", Seg(new[] { "Gezsin", "Otursun", "Yukarıda kalsın" }, new[] { "walk", "sit", "up" }, !S.Pet ? "up" : S.PetSit ? "sit" : "walk", v => { S.Pet = v != "up"; if (v != "up") S.PetSit = v == "sit"; }));
+            Row("Masaüstünde dolansın", "Ara sıra dock'tan atlayıp boş masaüstünde gezer, fareden oraya da kaçar. Açık pencerelerin üstüne çıkmaz", Tog("Masaüstünde dolansın", S.PetRoam, v => S.PetRoam = v));
             Slider("Boyu", null, 0.8, 2, S.PetSize, x => "%" + Math.Round(x * 100), x => S.PetSize = Math.Round(x, 1));
             Group("Pomodoro", "Kapsüle sağ tıkla ya da takvim panelinden başlat. Surat gözlük takıp seninle odaklanır");
             Slider("Odak süresi", null, 10, 60, S.PomoWork, x => Math.Round(x) + " dk", x => S.PomoWork = (int)Math.Round(x));

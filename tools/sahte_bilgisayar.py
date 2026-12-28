@@ -137,7 +137,7 @@ try:
     tap("Klavye", "Keyboard"); time.sleep(.6); tap("Bilgisayara yazılacak metin", "Text for your PC"); sh("input text merhaba"); time.sleep(1); shot("kumanda-klavye")
     tap("Yaz", "Type"); m = c.wait(lambda m: m["t"] == "type", 5); say(m is not None and m["text"] == "merhaba", "yazi bilgisayara gitti: %r" % (m and m["text"]))
     sh("input keyevent 4"); time.sleep(1); tap("Enter"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "enter", 5) is not None, "Enter tusu gitti")
-    tap("Ekran görüntüsü", "Screenshot"); say(c.wait(lambda m: m["t"] == "shot", 5) is not None, "ekran goruntusu istendi"); time.sleep(.5); shot("kumanda-ekran")
+    tap("Ekran görüntüsü", "Screenshot", kay=True); say(c.wait(lambda m: m["t"] == "shot", 5) is not None, "ekran goruntusu istendi"); time.sleep(.5); shot("kumanda-ekran")
     tap("Sunum", "Slides"); time.sleep(.6); shot("kumanda-sunum"); tap("İleri", "Next"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "right", 5) is not None, "sunumda ileri gitti")
     tap("Ayarlar", "Settings"); time.sleep(1); shot("ayarlar"); tap("Kar Cam"); m = c.wait(lambda m: m["t"] == "cmd" and m["c"] == "style", 5); say(m is not None and m["s"] == "snow", "stil telefondan secildi: %r" % (m and m.get("s")))
     # ana ekran widget'i: ayarlardaki canli ornek gercek widget'in kendisidir

@@ -580,6 +580,7 @@ jobs:
               [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 9; Titre; Start-Sleep -Milliseconds 400
               $a0 = Yer; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($a0.L + $a0.Ri) / 2)), ($scr.Height - 45); for ($i = 0; $i -lt 12; $i++) { Titre; Start-Sleep -Milliseconds 80 }
               $ev = New-Object System.Drawing.Point 200, 560; [System.Windows.Forms.Cursor]::Position = $ev; Titre; Start-Sleep -Milliseconds 100; $ev = [System.Windows.Forms.Cursor]::Position; $t0 = $null
+              Start-Sleep -Milliseconds 1200; Shot "imlec-once-$gr-$cek"
               for ($i = 0; $i -lt 400; $i++) {
                 $c = [System.Windows.Forms.Cursor]::Position
                 if (-not $t0 -and [Math]::Abs($c.X - $ev.X) + [Math]::Abs($c.Y - $ev.Y) -gt 25) {

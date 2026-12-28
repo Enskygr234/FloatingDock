@@ -139,7 +139,9 @@ namespace FloatingDock
             {
                 // elinden alindi ya da suresi doldu: birak, takla atip uzaklas
                 if (!mine && carry) eyes.Surprise();
-                hunt = carry = walking = false; tiredUntil = default; fleeAt = now.AddSeconds(0.25); restUntil = now.AddSeconds(1); return true;
+                hunt = carry = walking = false; tiredUntil = default; fleeAt = now.AddSeconds(1.5);
+                if (Spot(d, bt, c, out var fx, out var fy)) Hop(fx, fy, 60 * k, true); else Home(bt);
+                return true;
             }
             double v = (carry ? 150 : 190) * k * dt, gx = target - x, gy = targetY - y, g = Math.Sqrt(gx * gx + gy * gy); phase += dt * 15;
             if (g > v) { x += gx / g * v; y += gy / g * v; }
@@ -169,10 +171,10 @@ namespace FloatingDock
         {
             var now = DateTime.Now;
             if (still) { roam = walking = running = hunt = carry = false; x = Math.Clamp(x, spanLo, spanHi); y = bt; return; }
-            if (now > seeAt) { seeAt = now.AddMilliseconds(400); if (!Settings.Current.PetRoam || Sit || !Free(x, y, true)) { Home(bt); return; } }
+            if (now > seeAt) { seeAt = now.AddMilliseconds(400); if (!Settings.Current.PetRoam || Sit || !Free(x, y, true)) { Home(bt); return; } if (steps > 0 && !running && !hunt && !carry && !asleep && now > restUntil) StartHunt(d, bt, c); }
             if (HuntStep(d, bt, c, dt)) return;
             double dx = x - c.x, dy = y - 20 * k - c.y, far = Math.Sqrt(dx * dx + dy * dy);
-            if (far < 125 * k && now > fleeAt && now > tiredUntil && !asleep)
+            if (far < 125 * k && Eyes.IdleSeconds() < 2 && now > fleeAt && now > tiredUntil && !asleep)
             {
                 fleeAt = now.AddSeconds(0.8);
                 if (++scared > 3) { scared = 0; walking = running = false; tiredUntil = now.AddSeconds(8); restUntil = now.AddSeconds(4); eyes.Surprise(); return; } // yoruldu: simdi yakalanabilir
@@ -191,7 +193,6 @@ namespace FloatingDock
             }
             else if (now > restUntil && now > danceUntil)
             {
-                if (steps > 0 && !asleep && StartHunt(d, bt, c)) return;
                 if (steps <= 0 || asleep || !Spot(d, bt, c, out var sx, out var sy)) Home(bt);
                 else { target = sx; targetY = sy; walking = true; }
             }

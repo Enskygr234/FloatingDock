@@ -80,9 +80,10 @@ namespace FloatingDock
         }
 
         /// <summary>Oranin altinda bos masaustu mu var? (Acik pencerenin ustunde dolasip isini bolmesin.)</summary>
-        bool Free(double px, double py, bool ours)
+        bool Free(double px, double py, bool ours) => Bare(px, py + 10 * k, ours) && Bare(px - 34 * k, py - 38 * k, ours) && Bare(px + 34 * k, py - 38 * k, ours); // ayak ve basinin iki yani
+        bool Bare(double px, double py, bool ours)
         {
-            var h = WindowFromPoint(new Native.POINT { x = (int)px, y = (int)(py + 10 * k) }); if (h == IntPtr.Zero) return true;
+            var h = WindowFromPoint(new Native.POINT { x = (int)px, y = (int)py }); if (h == IntPtr.Zero) return true;
             h = GetAncestor(h, 2); var n = new System.Text.StringBuilder(64); GetClassName(h, n, 64);
             if (n.ToString() is "Progman" or "WorkerW") return true;
             if (!ours) return false;

@@ -208,6 +208,7 @@ object Link {
     fun scroll(d: Int) = send(JSONObject().put("t", "scroll").put("d", d))
     fun click(b: String) = send(JSONObject().put("t", "click").put("b", b))
     fun type(s: String) = send(JSONObject().put("t", "type").put("text", s))
+    fun shot() = send(JSONObject().put("t", "shot"))
     fun key(k: String) = send(JSONObject().put("t", "key").put("k", k))
 
     @Volatile var lastClip: String? = null

@@ -26,6 +26,7 @@
 ### Telefon uygulaması yenilendi
 - **Yeni görünüm:** ana ekranda kapsülün suratı var, bilgisayarda hangi stili seçtiysen telefon da onu giyer
 - **Fare ve klavye:** telefon dokunmatik fare, klavye ve sunum kumandası olur. Önce bilgisayarda izin verirsin
+- **Bilgisayarın ekranını çek:** klavye sekmesindeki "Ekran görüntüsü"ne bas, bilgisayarın ekranı telefonuna gelsin
 - **Bilgisayarın durumu:** işlemci, bellek, ısı ve en çok yoran uygulama telefonda görünür
 - Pomodoro'yu, kapsülün stilini, uyutmayı ve kapatmayı telefondan yönetirsin
 - **Şarkı aç:** telefona şarkının adını yaz; bilgisayarda Spotify, YouTube Music ya da YouTube'da açılsın

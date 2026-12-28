@@ -85,9 +85,14 @@ namespace FloatingDock
             catch (Exception ex) { Program.Log(ex); }
         }
 
+        /// <summary>Telefondan istenen goruntu: dosyasi bizden, kapsulde onizleme acilmasin.</summary>
+        static volatile string quiet;
+        public static string SaveQuiet(Shot s) { quiet = FileFor(s); return Save(s); }
+        static string FileFor(Shot s) => System.IO.Path.Combine(Folder, "Ekran görüntüsü " + s.Time.ToString("yyyy-MM-dd HH.mm.ss") + ".png");
+
         static async void FromFile(string path)
         {
-            if (!Settings.Current.ShotPreview) return;
+            if (!Settings.Current.ShotPreview || string.Equals(path, quiet, StringComparison.OrdinalIgnoreCase)) return;
             await System.Threading.Tasks.Task.Delay(500); // dosya yazilirken acma
             if (last != null && last.Path == null && (DateTime.Now - last.Time).TotalSeconds < 4) { last.Path = path; Taken?.Invoke(last); return; }
             try
@@ -105,7 +110,7 @@ namespace FloatingDock
         {
             if (s.Path != null && File.Exists(s.Path)) return s.Path;
             Directory.CreateDirectory(Folder);
-            var file = System.IO.Path.Combine(Folder, "Ekran görüntüsü " + s.Time.ToString("yyyy-MM-dd HH.mm.ss") + ".png");
+            var file = FileFor(s);
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(s.Image));
             using (var f = File.Create(file)) enc.Save(f);
             s.Path = file;

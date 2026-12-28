@@ -186,6 +186,18 @@ import ctypes, ctypes.wintypes as wt
 U = ctypes.windll.user32
 def pos(): p0 = wt.POINT(); U.GetCursorPos(ctypes.byref(p0)); return p0.x, p0.y
 U.SetCursorPos(300, 300); L.send({"t": "mouse", "x": 40, "y": 0}); time.sleep(1); say(pos() == (300, 300), "izin yokken telefon fareyi oynatamadı: %s" % (pos(),))
+def ekran(sn):
+    end = time.time() + sn; names, got = {}, {}
+    while time.time() < end:
+        try: m = L.recv(timeout=max(.2, end - time.time()))
+        except socket.timeout: break
+        if m is None: break
+        t, f = m.get("t"), m.get("fid")
+        if t == "file_start": names[f] = (m["name"], m["size"]); got[f] = b""
+        elif t == "file_data": got[f] += base64.b64decode(m["d"])
+        elif t == "file_end" and f in got: return names[f][0], names[f][1], got[f]
+    return None
+L.send({"t": "shot"}); say(ekran(4) is None, "izin yokken ekran görüntüsü verilmedi")
 L.send({"t": "input_ask"}); say(pc(lambda x: x["input"], 10) is not None, "bilgisayarda izin verilince telefon haberdar oldu")
 U.SetCursorPos(300, 300)
 for _ in range(5): L.send({"t": "mouse", "x": 10, "y": 6})
@@ -196,6 +208,10 @@ U.FindWindowW.restype = U.FindWindowExW.restype = wt.HWND; U.FindWindowExW.argty
 nw = U.FindWindowW("Notepad", None); ed = U.FindWindowExW(nw, None, "Edit", None); buf = ctypes.create_unicode_buffer(200)
 if ed: U.SendMessageW(ed, 0x0D, 200, buf)
 say(buf.value == "Merhaba ğüşıö", "telefondan yazılan metin Not Defteri'ne geçti: %r" % buf.value); np.kill()
+L.send({"t": "shot"}); e = ekran(20); import struct
+olcu = struct.unpack(">II", e[2][16:24]) if e and e[2][:8] == b"\x89PNG\r\n\x1a\n" else None
+say(e is not None and len(e[2]) == e[1] and olcu == (U.GetSystemMetrics(0), U.GetSystemMetrics(1)), "ekran görüntüsü telefona geldi: %s %s" % (e and e[0], olcu))
+if e: open(sys.argv[2] + "_ekran.png", "wb").write(e[2])
 L.send({"t": "watch", "on": False}); U.SetCursorPos(20, 300)
 
 # 9) eski bir cerceveyi tekrar gondermek baglantiyi koparmali

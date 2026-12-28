@@ -84,7 +84,7 @@ namespace FloatingDock
             Canvas.SetTop(lens, py0 + 24 + s.Height > ActualHeight ? py0 - 24 - s.Height : py0 + 24);
         }
 
-        static BitmapSource Capture(int x, int y, int w, int h)
+        internal static BitmapSource Capture(int x, int y, int w, int h)
         {
             IntPtr scr = GetDC(IntPtr.Zero), mem = CreateCompatibleDC(scr), bmp = CreateCompatibleBitmap(scr, w, h), old = SelectObject(mem, bmp);
             try

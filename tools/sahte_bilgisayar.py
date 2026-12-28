@@ -15,7 +15,7 @@ class Conn:
     def __init__(s, sock):
         s.s = sock; s.q = 0; s.rq = 0; s.key = KEY; s.s.settimeout(15)
         h = s.recv(); assert h["t"] == "hello" and h["id"] == ID, h
-        s.dev = h["dev"]; n = os.urandom(16); s.send({"t": "welcome", "v": 1, "name": "TEST-PC", "f": ["pc", "style", "pomo", "power", "input", "apps", "find", "call"], "nonce": base64.b64encode(n).decode()})
+        s.dev = h["dev"]; n = os.urandom(16); s.send({"t": "welcome", "v": 1, "name": "TEST-PC", "f": ["pc", "style", "pomo", "power", "input", "apps", "find", "call", "shot"], "nonce": base64.b64encode(n).decode()})
         s.key = hmac.new(KEY, b"FD1-session" + base64.b64decode(h["nonce"]) + n, hashlib.sha256).digest()
     def send(s, m):
         s.q += 1; m["q"] = s.q; n = os.urandom(12); c = AESGCM(s.key).encrypt(n, json.dumps(m).encode(), AAD)
@@ -137,6 +137,7 @@ try:
     tap("Klavye", "Keyboard"); time.sleep(.6); tap("Bilgisayara yazılacak metin", "Text for your PC"); sh("input text merhaba"); time.sleep(1); shot("kumanda-klavye")
     tap("Yaz", "Type"); m = c.wait(lambda m: m["t"] == "type", 5); say(m is not None and m["text"] == "merhaba", "yazi bilgisayara gitti: %r" % (m and m["text"]))
     sh("input keyevent 4"); time.sleep(1); tap("Enter"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "enter", 5) is not None, "Enter tusu gitti")
+    tap("Ekran görüntüsü", "Screenshot"); say(c.wait(lambda m: m["t"] == "shot", 5) is not None, "ekran goruntusu istendi"); time.sleep(.5); shot("kumanda-ekran")
     tap("Sunum", "Slides"); time.sleep(.6); shot("kumanda-sunum"); tap("İleri", "Next"); say(c.wait(lambda m: m["t"] == "key" and m["k"] == "right", 5) is not None, "sunumda ileri gitti")
     tap("Ayarlar", "Settings"); time.sleep(1); shot("ayarlar"); tap("Kar Cam"); m = c.wait(lambda m: m["t"] == "cmd" and m["c"] == "style", 5); say(m is not None and m["s"] == "snow", "stil telefondan secildi: %r" % (m and m.get("s")))
     # ana ekran widget'i: ayarlardaki canli ornek gercek widget'in kendisidir

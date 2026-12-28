@@ -413,6 +413,7 @@ fun LinkScreen() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Keyboard() {
     val p = LocalPalette.current
+    val ctx = LocalContext.current as Activity
     val text = rememberTextFieldState()
     val send = { if (text.text.isNotEmpty()) { Link.type(text.text.toString()); text.clearText() } }
     Page0 {
@@ -429,6 +430,9 @@ fun LinkScreen() {
             for ((l, k) in listOf("Enter" to "enter", L.t("Sil", "Backspace") to "back", L.t("Boşluk", "Space") to "space", "Esc" to "esc", "Tab" to "tab", "←" to "left", "↑" to "up", "↓" to "down", "→" to "right",
                 L.t("Kopyala", "Copy") to "copy", L.t("Yapıştır", "Paste") to "paste", L.t("Geri al", "Undo") to "undo", "Windows" to "win", "Alt + Tab" to "alttab", L.t("Masaüstü", "Desktop") to "desktop", L.t("Tam ekran", "Full screen") to "f11"))
                 Btn(l, false) { Link.key(k) }
+            if (Link.can("shot")) Btn(L.t("Ekran görüntüsü", "Screenshot"), false) {
+                toast(ctx, if (Link.shot()) L.t("Ekran görüntüsü geliyor, Dosyalar'da bulursun", "Screenshot on its way, see Files") else L.t("Bilgisayara bağlı değil", "Not connected to your computer"))
+            }
         }
     }
 }

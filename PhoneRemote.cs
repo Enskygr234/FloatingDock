@@ -15,7 +15,7 @@ namespace FloatingDock
     static class PhoneRemote
     {
         /// <summary>"welcome" mesajinda telefona bildirilen yetenekler.</summary>
-        public static JsonArray Features() => new JsonArray("pc", "style", "pomo", "power", "input", "apps", "find", "call");
+        public static JsonArray Features() => new JsonArray("pc", "style", "pomo", "power", "input", "apps", "find", "call", "shot");
 
         static bool watching; static DateTime watchAt; static string last = "";
         public static void Watch(bool on) { watching = on; watchAt = DateTime.Now; last = ""; if (on) { HeavyApp.Kick(); Push(); } }
@@ -67,6 +67,7 @@ namespace FloatingDock
                     return true;
                 case "type": { var t = S("text"); if (InputOk) Type(t.Length > 2000 ? t[..2000] : t); return true; }
                 case "key": if (InputOk) Key(S("k")); return true;
+                case "shot": if (InputOk) _ = Shot(); return true;
             }
             return false;
         }
@@ -170,6 +171,23 @@ namespace FloatingDock
         static void Shutdown(string a) { try { Process.Start(new ProcessStartInfo("shutdown.exe", a) { UseShellExecute = false, CreateNoWindow = true }); } catch (Exception ex) { Program.Log(ex); } }
 
         // ---------------- fare ve klavye ----------------
+        static DateTime shotAt;
+        /// <summary>Telefondaki "Ekran görüntüsü": imlecin oldugu ekrani ceker, bilgisayara kaydeder, telefona yollar. Bilgisayardaki de gorsun diye kapsul soyler.</summary>
+        static async System.Threading.Tasks.Task Shot()
+        {
+            if ((DateTime.Now - shotAt).TotalSeconds < 1.5) return; // ust uste basma
+            shotAt = DateTime.Now;
+            try
+            {
+                var b = Screens.FromCursor().Bounds;
+                var img = ColorPicker.Capture(b.left, b.top, b.right - b.left, b.bottom - b.top);
+                var s = new Shots.Shot { Image = img, Time = DateTime.Now };
+                var file = await System.Threading.Tasks.Task.Run(() => Shots.SaveQuiet(s));
+                if (await PhoneSync.SendFiles(new[] { file })) Hub.Toast("Ekran görüntüsü telefona gitti", "Telefondan istendi. Bilgisayara da kaydedildi", null, "\uE722");
+            }
+            catch (Exception ex) { Program.Log(ex); Hub.Toast("Ekran görüntüsü alınamadı", ex.Message, null, "\uE783"); }
+        }
+
         static bool InputOk => Settings.Current.PhoneInput && !SecurityLock.Active;
         static DateTime asked;
 

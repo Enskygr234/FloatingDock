@@ -15,7 +15,8 @@ namespace FloatingDock
     /// </summary>
     sealed class Pet : Window
     {
-        static Pet me;
+        static Pet me, two; // two: Pro'daki ikinci arkadas
+        readonly bool second;
         /// <summary>Ayara gore ac / kapat.</summary>
         public static void Sync()
         {
@@ -23,11 +24,14 @@ namespace FloatingDock
             {
                 if (Settings.Current.Pet && me == null && DockManager.Main?.IsLoaded == true) { me = new Pet(); me.Show(); }
                 else if (!Settings.Current.Pet && me != null) { var p = me; me = null; p.Close(); }
+                bool pair = me != null && Pro.CatOn && Settings.Current.Pet2 != "";
+                if (pair && two == null) { two = new Pet(true); two.Show(); }
+                else if (!pair && two != null) { var p = two; two = null; p.Close(); }
             }
             catch (Exception ex) { Program.Log(ex); }
         }
         /// <summary>Dock kayiyor: birlikte insin / ciksin.</summary>
-        public static void DockMoved() => me?.Fast(600);
+        public static void DockMoved() { me?.Fast(600); two?.Fast(600); }
 
         const double W = 104, H = 98, Pad = 6; // pencere (olceksiz) ve ayaklarin altindaki pay
         static readonly Random rnd = new Random();
@@ -124,7 +128,7 @@ namespace FloatingDock
 
         bool StartHunt(DockWindow d, double bt, Native.POINT c)
         {
-            if (!Settings.Current.PetGrab || DateTime.Now < grabAt || Buttons || Eyes.IdleSeconds() < 2) return false;
+            if (second || !Settings.Current.PetGrab || DateTime.Now < grabAt || Buttons || Eyes.IdleSeconds() < 2) return false;
             var a = Area(d, bt); double tx = c.x, ty = c.y + Head;
             if (tx < a.l || tx > a.r || ty < a.t || ty > a.b || !Free(tx, ty, false)) return false;
             grabAt = DateTime.Now.AddSeconds(90 + rnd.Next(120)); prey = c; target = tx; targetY = ty; hunt = walking = true; running = false; return true;
@@ -221,9 +225,9 @@ namespace FloatingDock
 
         static Ellipse Foot() => new Ellipse { Width = 11, Height = 7 };
 
-        Pet()
+        Pet(bool ikinci = false)
         {
-            Title = "FloatingDock Surat"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
+            second = ikinci; Title = second ? "FloatingDock Surat 2" : "FloatingDock Surat"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Left = Top = -4000;
             footL.RenderTransform = stepL; footR.RenderTransform = stepR;
             Put(footL, W / 2 - 18, H - Pad - 7); Put(footR, W / 2 + 7, H - Pad - 7);
@@ -240,7 +244,9 @@ namespace FloatingDock
             MouseLeftButtonDown += Grab; MouseMove += Drag; MouseLeftButtonUp += (s, e) => Drop(); LostMouseCapture += (s, e) => Drop();
             var sitItem = new MenuItem(); sitItem.Click += (s, e) => { Settings.Current.PetSit = !Sit; walking = false; thinkAt = DateTime.Now.AddSeconds(1); Settings.Current.Save(); };
             var hide = new MenuItem { Header = "Yukarıda kalsın" }; hide.Click += (s, e) => { Settings.Current.Pet = false; Settings.Current.Save(); };
-            ContextMenu = new ContextMenu { Items = { sitItem, hide } };
+            var food = new MenuItem { Header = "Mama ver" }; food.Click += (s, e) => { walking = false; Act(CatView.Eat, 6); };
+            ContextMenu = new ContextMenu { Items = { food, sitItem, hide } };
+            ContextMenu.Opened += (s, e) => food.Visibility = cat != null ? Visibility.Visible : Visibility.Collapsed;
             ContextMenu.Opened += (s, e) => { sitItem.Header = Sit ? "Gezsin" : "Otursun"; };
             timer.Tick += (s, e) => { try { Tick(); } catch (Exception ex) { Program.Log(ex); Reset(); } };
             Closed += (s, e) => timer.Stop();
@@ -263,7 +269,7 @@ namespace FloatingDock
         /// <summary>Kapsulle ayni kilik: stil, goz, renk, hava.</summary>
         void Dress()
         {
-            var key = Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit + Settings.Current.PetSize + (Pro.CatOn ? Settings.Current.CatColor : "");
+            var key = Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit + Settings.Current.PetSize + (Pro.CatOn ? Kind + Worn : "");
             if (key == look) return;
             look = key; size = Math.Clamp(Settings.Current.PetSize, 0.8, 2);
             stage.LayoutTransform = new ScaleTransform(size, size); Width = W * size; Height = H * size;
@@ -276,7 +282,7 @@ namespace FloatingDock
             foreach (var f in new[] { footL, footR }) { f.Fill = foot; f.Stroke = edge; f.StrokeThickness = 0.8; }
             // Pro: suratin yerine tuylu kedi (surat arkada durur: goz, saskinlik ve durtme mantigi ortak)
             cat = null;
-            if (Pro.CatOn && new CatView() is var c && c.Load(Settings.Current.CatColor))
+            if (Pro.CatOn && new CatView() is var c && c.Load(Kind, Worn))
             {
                 cat = c;
                 fur.Children.Clear(); fur.Children.Add(c); fur.Width = 83; fur.Height = 90; fur.RenderTransformOrigin = new Point(0.5, 1);
@@ -289,6 +295,17 @@ namespace FloatingDock
         }
 
         // ---------------- Pro: kedi ----------------
+        string Kind => second ? Settings.Current.Pet2 : Settings.Current.CatColor;
+        string Worn => second ? "" : Settings.Current.PetWear;
+        void Act(int a, double sec) { act = a; actAt = DateTime.Now; actUntil = actAt.AddSeconds(sec); thinkAt = Later(thinkAt, actUntil); }
+        /// <summary>Iki arkadas ust uste binmesin.</summary>
+        double Beside(double t)
+        {
+            var o = second ? me : two; if (o == null || o.roam || double.IsNaN(o.x)) return t;
+            double at = o.walking ? o.target : o.x, gap = 88 * k; if (Math.Abs(t - at) >= gap) return t;
+            double a = at + (t < at ? -gap : gap); if (a < spanLo || a > spanHi) a = at + (t < at ? gap : -gap);
+            return Math.Clamp(a, spanLo, spanHi);
+        }
         CatView cat; readonly Grid fur = new Grid(); double catX; bool catRight; int act; DateTime actAt, actUntil, blinkAt;
 
         /// <summary>Suratin durumundan kedinin karesini secer.</summary>
@@ -303,15 +320,17 @@ namespace FloatingDock
             if (hopping || air) { tilt.Angle = 0; bob.Y = 0; cat.Show(CatView.Leap, 0, catRight); return; }
             if (walking) { tilt.Angle = 0; bob.Y = 0; cat.Show(CatView.Walk, (int)(phase / (2 * Math.PI) * 8) % 8, catRight); return; }
             if (!dance) bob.Y = 0;
-            if (asleep) { cat.Show(CatView.Nap, Beat(3), catRight); return; }
+            if (asleep) { cat.Show(Settings.Current.PetBed ? CatView.Bed : CatView.Nap, Beat(3), catRight); return; }
             if (!busy && now > actUntil && !still)
             {
-                act = act != 0 ? 0 : new[] { 0, CatView.Lick, CatView.Lick, CatView.Yawn, CatView.Nap }[rnd.Next(5)]; actAt = now;
-                actUntil = now.AddSeconds(act == CatView.Yawn ? 1.7 : act == CatView.Lick ? 3.5 : act == CatView.Nap ? 25 + rnd.Next(20) : 6 + rnd.Next(9));
-                if (act == CatView.Nap) thinkAt = Later(thinkAt, actUntil); // sekerleme bolunmesin
+                int a = act != 0 ? 0 : force switch { "mama" => CatView.Eat, "yumak" => CatView.Play, "yatak" => CatView.Nap, _ => new[] { 0, CatView.Lick, CatView.Lick, CatView.Yawn, CatView.Nap, CatView.Play, CatView.Eat }[rnd.Next(7)] };
+                if (a == CatView.Play && !Settings.Current.PetYarn || a == CatView.Eat && !Settings.Current.PetFood) a = CatView.Yawn;
+                Act(a, a switch { 0 => 6 + rnd.Next(9), CatView.Yawn => 1.7, CatView.Lick => 3.5, CatView.Nap => 25 + rnd.Next(20), _ => 6 }); // isini yarida birakip yurumesin
+                if (a == 0) thinkAt = now.AddSeconds(rnd.Next(5));
             }
             if (act == CatView.Yawn) { cat.Show(act, Math.Min(7, (int)((now - actAt).TotalSeconds / 0.21))); return; }
-            if (act == CatView.Nap) { cat.Show(act, Beat(3), catRight); return; }
+            if (act == CatView.Eat || act == CatView.Play) { cat.Show(act, Beat(act == CatView.Eat ? 8 : 9), act == CatView.Eat && catRight); return; }
+            if (act == CatView.Nap) { cat.Show(Settings.Current.PetBed ? CatView.Bed : act, Beat(3), catRight); return; }
             if (act == CatView.Lick) { cat.Show(act, Beat(7)); return; }
             if (now > blinkAt.AddSeconds(0.2)) blinkAt = now.AddSeconds(2.5 + rnd.NextDouble() * 4);
             double dx = m.x - x;
@@ -342,7 +361,7 @@ namespace FloatingDock
             Dress();
             k = sc * size;
             double lo = bl + 46 * k, hi = br - 46 * k; if (hi < lo) lo = hi = (bl + br) / 2;
-            if (double.IsNaN(x)) { x = Sit ? lo + Math.Clamp(Settings.Current.PetX, 0, 1) * (hi - lo) : Math.Clamp(target == 0 ? hi : target, lo, hi); y = bt; }
+            if (double.IsNaN(x)) { double seat = Math.Clamp(Settings.Current.PetX, 0, 1); if (second) seat = seat > 0.5 ? seat - 0.45 : seat + 0.45; x = Sit ? lo + seat * (hi - lo) : Math.Clamp(target == 0 ? second ? lo : hi : target, lo, hi); y = bt; }
             spanLo = lo; spanHi = hi;
             bool playing = Hub.CurrentMedia?.Playing == true, still = Perf.Saver || !Theme.Motion;
 
@@ -389,7 +408,7 @@ namespace FloatingDock
                     else if (!still && !walking && now > danceUntil && now > thinkAt)
                     {
                         if (now > roamAt && StartRoam(d, bt, c)) { }
-                        else if (rested || rnd.Next(3) > 0) { rested = false; Go(lo + rnd.NextDouble() * (hi - lo)); } else rested = true; // iki kez ust uste dinlenmesin
+                        else if (rested || rnd.Next(3) > 0) { rested = false; Go(Beside(lo + rnd.NextDouble() * (hi - lo))); } else rested = true; // iki kez ust uste dinlenmesin
                         thinkAt = now.AddSeconds(9 + rnd.Next(16));
                     }
                 }
@@ -429,7 +448,7 @@ namespace FloatingDock
             Rate(held || air || hopping || dive >= 0 || walking || dance || now < fastUntil || Math.Abs(1 - squash.ScaleY) > 0.01);
         }
 
-        void Remember() { if (spanHi > spanLo) Settings.Current.PetX = Math.Clamp((x - spanLo) / (spanHi - spanLo), 0, 1); }
+        void Remember() { if (!second && spanHi > spanLo) Settings.Current.PetX = Math.Clamp((x - spanLo) / (spanHi - spanLo), 0, 1); }
         void Go(double to) { target = to; walking = true; Rate(true); }
         void Move() => Screens.MoveTo(hwnd, Math.Round(x - W / 2 * k), Math.Round(y - (H - Pad - sink) * k));
 
@@ -451,7 +470,7 @@ namespace FloatingDock
         {
             if (IsMouseCaptured) { ReleaseMouseCapture(); return; } // LostMouseCapture ile yeniden gelir
             if (held) { held = false; placed = true; air = true; vy = 0; vx = Math.Clamp(holdVx * 6, -500, 500) * k; holdVx = 0; Fast(300); }
-            else if (!moved && grab.x != 0) { eyes.Poke(); if (roam) { if (!hopping) Hop(x, y, 26 * k, false); } else if (!air && !hopping && dive < 0 && Theme.Motion && !Perf.Saver) { air = true; vy = -170 * k; Fast(300); } }
+            else if (!moved && grab.x != 0) { eyes.Poke(); if (cat != null && Settings.Current.PetPurr && Pro.IsCat(Kind)) CatView.Purr(); if (roam) { if (!hopping) Hop(x, y, 26 * k, false); } else if (!air && !hopping && dive < 0 && Theme.Motion && !Perf.Saver) { air = true; vy = -170 * k; Fast(300); } }
             grab = default; moved = true;
         }
     }

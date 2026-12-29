@@ -73,6 +73,13 @@ namespace FloatingDock
         public string PetKind { get; set; } = "klasik";
         public string CatColor { get; set; } = "uclu";
         public bool ProTrial { get; set; }
+        /// <summary>Pro: kiyafetler ("bere,atki"), ikinci hayvan (bos: yok), esyalari ve mirlama.</summary>
+        public string PetWear { get; set; } = "";
+        public string Pet2 { get; set; } = "";
+        public bool PetBed { get; set; } = true;
+        public bool PetYarn { get; set; } = true;
+        public bool PetFood { get; set; } = true;
+        public bool PetPurr { get; set; }
         /// <summary>Gezmesin, birakildigi yerde otursun (PetX: dock boyunca yeri, 0-1).</summary>
         public bool PetSit { get; set; }
         /// <summary>Gezen surat bos masaustune de insin.</summary>

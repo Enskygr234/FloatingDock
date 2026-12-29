@@ -27,13 +27,14 @@ jobs:
           @'
           from PIL import Image, ImageDraw
           import zipfile, io, os
-          z = zipfile.ZipFile(os.path.expanduser('~/Downloads/kedi.fdpro'), 'w')
-          C = ['#e39a3c','#e3c13c','#9ae33c','#3ce35f','#3ce3d5','#3c8ae3','#6b3ce3','#e33cd0','#e33c5a','#ffffff']
-          for n, k in enumerate(['sari','gri','siyah','beyaz','uclu']):
-              im = Image.new('RGBA', (1680, 2280)); d = ImageDraw.Draw(im)
-              for r in range(10):
+          z = zipfile.ZipFile(os.path.expanduser('~/Downloads/hayvanlar.fdpro'), 'w')
+          C = ['#e39a3c','#e3c13c','#9ae33c','#3ce35f','#3ce3d5','#3c8ae3','#6b3ce3','#e33cd0','#e33c5a','#ffffff','#777777','#a05a2c','#8a5be0']
+          for n, k in enumerate(['sari','gri','siyah','beyaz','uclu','kopek','tavsan','tilki','panda','bere','sihirbaz','tac','gozluk','tasma','papyon','atki']):
+              im = Image.new('RGBA', (1680, 2964)); d = ImageDraw.Draw(im)
+              for r in range(13):
                   for c in range(8):
                       x, y = c*210, r*228; h = 110 if r in (6,7,8) else 10
+                      if n > 8: d.rectangle((x+30+(n%3)*50, y+h, x+75+(n%3)*50, y+h+30), fill=['red','white','black','lime','cyan','yellow','blue'][n-9]); continue
                       d.ellipse((x+20, y+h, x+190, y+226), fill=C[r], outline='black', width=5); d.polygon([(x+22,y+170),(x+60,y+150),(x+60,y+190)], fill='black'); d.text((x+70, y+150), f'{r}.{c} {k}', fill='black', font_size=30)
               b = io.BytesIO(); im.quantize(256, method=Image.Quantize.FASTOCTREE).save(b, 'PNG'); z.writestr(k+'.png', b.getvalue())
           z.close()
@@ -53,14 +54,14 @@ jobs:
           # magaza sayfasi: yukle -> satin al -> renk sec -> sifirla. Dugmeler ekran goruntusunden olculen yerlerde
           $yer = if (Test-Path .github\pro-dugme.json) { Get-Content .github\pro-dugme.json -Raw | ConvertFrom-Json }
           $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", "pro", "--demo" -PassThru; Start-Sleep -Seconds 9; Shot "1-magaza-dosyasiz"
-          if ($yer) { Tikla $yer.yukle[0] $yer.yukle[1]; Start-Sleep -Seconds 3; Shot "2-magaza-yuklendi"; "TEST dosya yuklendi : $(if (Test-Path "$dir\pro\kedi.fdpro") { 'TAMAM' } else { 'HATA' })" | Tee-Object $t -Append
+          if ($yer) { Tikla $yer.yukle[0] $yer.yukle[1]; Start-Sleep -Seconds 3; Shot "2-magaza-yuklendi"; "TEST dosya yuklendi : $(if (Test-Path "$dir\pro\hayvanlar.fdpro") { 'TAMAM' } else { 'HATA' })" | Tee-Object $t -Append
             Tikla $yer.al[0] $yer.al[1]; Start-Sleep -Seconds 4; Shot "3-magaza-alindi"; $j = Get-Content $set -Raw | ConvertFrom-Json; "TEST deneme satin alma : $(if ($j.ProTrial -and $j.PetKind -eq 'kedi') { 'TAMAM' } else { 'HATA' }) $($j.PetKind) $($j.CatColor)" | Tee-Object $t -Append
             Tikla $yer.renk[0] $yer.renk[1]; Start-Sleep -Seconds 3; $j = Get-Content $set -Raw | ConvertFrom-Json; "TEST renk secimi : $(if ($j.CatColor -eq 'gri') { 'TAMAM' } else { 'HATA' }) $($j.CatColor)" | Tee-Object $t -Append; Shot "4-magaza-gri" }
           if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
           # dock'un ustunde
-          New-Item -ItemType Directory -Force "$dir\pro" | Out-Null; Copy-Item "$env:USERPROFILE\Downloads\kedi.fdpro" "$dir\pro\kedi.fdpro" -Force
+          New-Item -ItemType Directory -Force "$dir\pro" | Out-Null; Copy-Item "$env:USERPROFILE\Downloads\hayvanlar.fdpro" "$dir\pro\hayvanlar.fdpro" -Force
           function Ayar($h) { $j = if (Test-Path $set) { Get-Content $set -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }; foreach ($k in $h.Keys) { $j | Add-Member -Force $k $h[$k] }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8 }
-          Ayar @{ ProTrial = $true; PetKind = "kedi"; CatColor = "sari"; Pet = $true; PetSit = $false; PetSize = 1.1 }
+          Ayar @{ ProTrial = $true; PetKind = "kedi"; CatColor = "sari"; PetWear = "bere,atki"; Pet2 = ""; Pet = $true; PetSit = $false; PetSize = 1.1 }
           Fare 20 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; Shot "5-dock"
           $xs = @(); for ($i = 0; $i -lt 75; $i++) { $xs += (Yer).L; [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i % 5 -eq 0) { Pet ("6-kedi-{0:d2}" -f $i) }; Start-Sleep -Milliseconds 700 }
           $f = ($xs | Measure-Object -Maximum).Maximum - ($xs | Measure-Object -Minimum).Minimum; "TEST kedi yurudu : $(if ($f -gt 20) { 'TAMAM' } else { 'HATA' }) $f piksel" | Tee-Object $t -Append
@@ -75,6 +76,10 @@ jobs:
             if ($kc -eq "masaustu") { Start-Sleep -Seconds 2; Shot "7-masaustu"; "TEST kedi masaustune indi : $(if ($a.B - (Yer).B -gt 40) { 'TAMAM' } else { 'HATA' })" | Tee-Object $t -Append }
             "TEST kedi $kc : $(if ($p.HasExited) { 'HATA dock kapandi' } else { 'TAMAM' })" | Tee-Object $t -Append; if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
           }
+          foreach ($kc in "mama", "yumak", "yatak") { Fare 20 300; $env:FD_PET_TEST = $kc; $p = Start-Process $exe -PassThru; Remove-Item Env:FD_PET_TEST; Start-Sleep -Seconds 11; for ($i = 0; $i -lt 45; $i++) { [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i % 6 -eq 3) { Pet ("9-$kc-{0:d2}" -f $i) }; Start-Sleep -Milliseconds 500 }; if ($p.HasExited) { "TEST $kc : HATA kapandi" | Tee-Object $t -Append } else { $p.Kill(); $p.WaitForExit() } }
+          Ayar @{ Pet2 = "panda" }; Fare 20 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 12; $h2 = [W]::FindWindow([NullString]::Value, "FloatingDock Surat 2"); $enaz = 9999
+          for ($i = 0; $i -lt 40; $i++) { [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); $q = New-Object W+R; [void][W]::GetWindowRect($h2, [ref]$q); $enaz = [Math]::Min($enaz, [Math]::Abs($q.L - (Yer).L)); if ($i -in 2, 20) { Shot "9-iki-$i" }; Start-Sleep -Milliseconds 600 }
+          $p.Refresh(); "TEST ikinci arkadas : $(if ($h2 -ne [IntPtr]::Zero -and !$p.HasExited) { 'TAMAM' } else { 'HATA' }) en yakin $enaz piksel, bellek $([Math]::Round($p.PrivateMemorySize64 / 1MB)) MB" | Tee-Object $t -Append; if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
           Ayar @{ PetKind = "klasik" }; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; Pet "8-klasik"; if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
           Get-Content "$dir\*.log" -ErrorAction SilentlyContinue | Select-Object -Last 60 | Set-Content "$o\gunluk.txt"; Get-ChildItem $dir | Out-String | Add-Content "$o\gunluk.txt"
           if (!(Test-Path $t)) { "bos" | Set-Content $t }; Get-Content $t

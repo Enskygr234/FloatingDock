@@ -37,7 +37,7 @@ namespace FloatingDock
             ("guncelle", "\uE895", "Güncelleme", "Yeni sürümü tek tıkla kur"),
             ("bilesen", "", "Masaüstü Kartları", "Hava durumu, müzik ve Bugün kartları"),
 #if PRO_DENEME
-            ("pro", "\uE719", "Pro Mağaza", "Tüylü kedi ve sırada olanlar"),
+            ("pro", "\uE719", "Pro Mağaza", "Tüylü hayvanlar, kıyafetler ve sırada olanlar"),
 #endif
         };
 
@@ -338,7 +338,7 @@ namespace FloatingDock
                 case "oyun": BuildGame(); preview.Mode = "desktop"; previewCaption.Text = "Oyun başlayınca dock ve üst kapsül ekrandan çekilir."; break;
                 case "kilit": BuildLock(); preview.Mode = "dock"; previewCaption.Text = "Kilit düğmesi dock'ta, Wi-Fi simgesinin yanında durur."; break;
                 case "guncelle": BuildUpdate(); preview.Mode = "dock"; previewCaption.Text = "Güncellerken dock birkaç saniye kapanıp yeni sürümle açılır. Ayarların kalır."; break;
-                case "pro": ProShop.Build(pane, () => Select("pro")); preview.Mode = "dock"; previewCaption.Text = "Kedi bu resimde değil, gerçek dock'un üstünde gezer."; break;
+                case "pro": ProShop.Build(pane, () => Select("pro")); preview.Mode = "dock"; previewCaption.Text = "Arkadaşın bu resimde değil, gerçek dock'un üstünde gezer."; break;
                 case "bilesen": BuildWidgets(); preview.Mode = "widgets"; previewCaption.Text = "Kartlar masaüstünde pencerelerin arkasında durur."; break;
                 default: BuildDock(); preview.Mode = "dock"; previewCaption.Text = "Değiştirdiğin her şey burada ve gerçek dock'ta hemen görünür."; break;
             }

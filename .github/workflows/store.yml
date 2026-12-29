@@ -1,0 +1,111 @@
+name: Store paketi
+
+on:
+  push:
+    branches: ["surum-2.2", "main"]
+    paths: ["*.cs", "*.csproj", "store/**", ".github/workflows/store.yml"]
+  workflow_dispatch:
+
+jobs:
+  paket:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Paketle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=none -o duzen
+          if ($LASTEXITCODE) { throw "derleme" }
+          Copy-Item store/varliklar duzen/varliklar -Recurse
+          $bin = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1 | ForEach-Object DirectoryName
+          $v = ([xml](Get-Content FloatingDock.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $v = "$v.0" # Store son haneyi 0 ister
+          New-Item -ItemType Directory -Force cikti | Out-Null
+          function Yap($ad, $yayinci, $gorunen, $dosya) {
+            $m = (Get-Content store/AppxManifest.xml -Raw -Encoding utf8).Replace("@NAME@", $ad).Replace("@PUBLISHER@", [Security.SecurityElement]::Escape($yayinci)).Replace("@PUBLISHERDISPLAY@", [Security.SecurityElement]::Escape($gorunen)).Replace("@VERSION@", $v)
+            [IO.File]::WriteAllText("$pwd\duzen\AppxManifest.xml", $m)
+            Remove-Item duzen\resources.pri -ErrorAction SilentlyContinue
+            & "$bin\makepri.exe" createconfig /cf "$env:RUNNER_TEMP\pri.xml" /dq tr-TR /o | Out-Null
+            & "$bin\makepri.exe" new /pr duzen /cf "$env:RUNNER_TEMP\pri.xml" /mn duzen\AppxManifest.xml /of duzen\resources.pri /o | Select-Object -Last 4
+            if ($LASTEXITCODE) { throw "makepri" }
+            & "$bin\makeappx.exe" pack /d duzen /p $dosya /o | Select-Object -Last 3
+            if ($LASTEXITCODE) { throw "makeappx" }
+          }
+          Yap "WinterDeveloper.FloatingDockDeneme" "CN=FloatingDock Deneme" "Winter Developer" "cikti\FloatingDock-deneme.msix"
+          $c = New-SelfSignedCertificate -Type Custom -Subject "CN=FloatingDock Deneme" -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-Certificate -Cert $c -FilePath "$env:RUNNER_TEMP\d.cer" | Out-Null; Import-Certificate -FilePath "$env:RUNNER_TEMP\d.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          & "$bin\signtool.exe" sign /fd SHA256 /sha1 $c.Thumbprint "cikti\FloatingDock-deneme.msix"
+          if ($LASTEXITCODE) { throw "signtool" }
+          Copy-Item "cikti\FloatingDock-deneme.msix" "$env:RUNNER_TEMP\deneme.msix"; Remove-Item "cikti\FloatingDock-deneme.msix"
+          $k = Get-Content store/kimlik.json -Raw | ConvertFrom-Json
+          if ($k.name -notlike "BURAYA*") { Yap $k.name $k.publisher $k.publisherDisplayName "cikti\FloatingDock-Store.msix" } else { "Kimlik bekleniyor (store/kimlik.json)" | Set-Content cikti\KIMLIK-BEKLENIYOR.txt }
+
+      - name: Kurulu paketi dene
+        shell: powershell
+        continue-on-error: true
+        run: |
+          $son = "$pwd\cikti\test.txt"; function Yaz($s) { $s | Tee-Object -FilePath $son -Append }
+          function Sonuc($ad, $ok, $ek) { Yaz "TEST $ad : $(if ($ok) { 'TAMAM' } else { 'HATA' }) $ek" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class T { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); }'
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height; $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $m.Save("$pwd\cikti\$n.png"); $g.Dispose(); $m.Dispose() }
+          function Bul($ad) { $k = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $ad; [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $k) }
+          function Bas($ad) { $e = Bul $ad; if (-not $e) { return $false }; $r = $e.Current.BoundingRectangle; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($r.X + $r.Width / 2)), ([int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 200; [T]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [T]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); $true }
+          function Cubuk { [T]::IsWindowVisible([T]::FindWindow("Shell_TrayWnd", [NullString]::Value)) }
+          function Docklar { @(Get-CimInstance Win32_Process -Filter "Name='FloatingDock.exe'") }
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Yaz "cozunurluk: $_" }
+          Start-Sleep -Seconds 2; (New-Object -ComObject Shell.Application).MinimizeAll()
+          $c0 = Cubuk
+          Add-AppxPackage "$env:RUNNER_TEMP\deneme.msix"; $pk = Get-AppxPackage WinterDeveloper.FloatingDockDeneme
+          Sonuc "kurulum" ($pk -and $pk.Status -eq 'Ok') $pk.PackageFullName
+          $veri = "$env:LOCALAPPDATA\Packages\$($pk.PackageFamilyName)\LocalState"
+          function Ac { Start-Process "shell:AppsFolder\$($pk.PackageFamilyName)!App" }
+          Ac; Start-Sleep -Seconds 12; Shot "1-soru"
+          Sonuc "once soruyor, cubuk yerinde" ((Cubuk) -and (Bul "Evet, yerine ge$([char]0xE7)")) ""
+          $b = Bas "Evet, yerine ge$([char]0xE7)"; Start-Sleep -Seconds 12; Shot "2-dock"
+          Sonuc "onaydan sonra cubuk gizli" ($b -and -not (Cubuk)) "dock=$((Docklar).Count)"
+          Sonuc "ayarlar paketin kendi klasorunde" ((Test-Path "$veri\settings.json") -and -not (Test-Path "$env:LOCALAPPDATA\FloatingDock\settings.json")) $veri
+          # kapatinca geri gelir (nobetci)
+          (Docklar | Where-Object { $_.CommandLine -notlike "*--guard*" }) | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep -Seconds 6
+          Sonuc "zorla kapaninca cubuk geldi" (Cubuk) "kalan=$((Docklar).Count)"
+          # paketin icinden: acilista baslatma, duvar kagidi
+          Ac; Start-Sleep -Seconds 12; Sonuc "ikinci acilista sormadi" (-not (Cubuk)) ""
+          Get-Process FloatingDock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 4
+          $ic = { param($a) Invoke-CommandInDesktopPackage -PackageFamilyName $pk.PackageFamilyName -AppId App -Command "$($pk.InstallLocation)\FloatingDock.exe" -Args $a }
+          & $ic "--store-test"; Start-Sleep -Seconds 10; if (Test-Path "$veri\store-test.txt") { Get-Content "$veri\store-test.txt" -Encoding UTF8 | ForEach-Object { Yaz $_ } } else { Yaz "TEST paket ici : HATA dosya yok" }
+          & $ic "--wallpaper-test `"$veri\dk.txt`" apply winter-night"; Start-Sleep -Seconds 12; Shot "3-duvar"
+          $dk = if (Test-Path "$veri\dk.txt") { Get-Content "$veri\dk.txt" -Encoding UTF8 -Raw } else { "dosya yok" }
+          $yol = if ($dk -match "Sonra: .*? -> (.*?\.\w{3,4})") { $Matches[1] } else { "" }
+          Sonuc "duvar kagidi Windows'un gorebildigi yerde" ($yol -and (Test-Path -LiteralPath $yol)) $yol
+          # kaldirma: dock acikken kaldirilinca cubuk geri gelmeli
+          Ac; Start-Sleep -Seconds 12; $c1 = Cubuk; Copy-Item "$veri\error.log" "$pwd\cikti\error.log" -ErrorAction SilentlyContinue
+          Get-AppxPackage WinterDeveloper.FloatingDockDeneme | Remove-AppxPackage; Start-Sleep -Seconds 6; Shot "4-kaldirildi"
+          Sonuc "acikken kaldirinca cubuk geldi" (-not $c1 -and (Cubuk)) "once=$c1 sonra=$(Cubuk) kalan=$((Docklar).Count)"
+          Yaz "bitti"
+
+      - name: Windows Uygulama Sertifika denetimi
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          $a = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $a)) { "appcert yok" | Tee-Object cikti\wack.txt; return }
+          & $a reset | Out-Null
+          & $a test -appxpackagepath "$env:RUNNER_TEMP\deneme.msix" -reportoutputpath "$pwd\cikti\wack.xml" | Select-Object -Last 15
+          if (Test-Path cikti\wack.xml) { $x = [xml](Get-Content cikti\wack.xml -Raw); "GENEL: $($x.REPORT.OVERALL_RESULT)" | Tee-Object cikti\wack.txt; $x.SelectNodes("//TEST") | ForEach-Object { "$($_.RESULT.InnerText) | $($_.NAME) | $(($_.SelectNodes('.//MESSAGE') | Select-Object -First 3 | ForEach-Object { $_.TEXT }) -join ' ; ')" } | Tee-Object cikti\wack.txt -Append }
+
+      - name: ci-store dalina yukle
+        if: always()
+        shell: pwsh
+        run: |
+          cd cikti; git init -q; git checkout -q -b ci-store
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          git add -A; git commit -qm "Store $env:GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-store

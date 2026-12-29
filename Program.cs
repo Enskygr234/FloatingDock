@@ -15,6 +15,7 @@ namespace FloatingDock
         {
             // nobetci arayuz kitapliklarini hic yuklemesin: ayri yontem
             if (args.Length >= 2 && args[0] == "--guard" && int.TryParse(args[1], out var gp)) { Guard.Run(gp); return; }
+            if (args.Length == 1 && args[0] == "--store-test") { Store.Test(); return; }
             Start(args);
         }
 
@@ -162,6 +163,7 @@ namespace FloatingDock
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             Theme.InstallResources(app);
+            Store.AskOnce(app);
             // "Sistem temasini izle" seciliyse Windows acik/koyu ya da vurgu rengi degisince yeniden baslat
             bool startDark = Theme.Dark; var startAccent = Theme.Accent;
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) =>
@@ -235,7 +237,7 @@ namespace FloatingDock
         {
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock");
+                var dir = Store.DataDir;
                 Directory.CreateDirectory(dir);
                 File.AppendAllText(Path.Combine(dir, "error.log"), DateTime.Now + "  " + ex + Environment.NewLine);
             }

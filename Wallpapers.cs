@@ -21,7 +21,7 @@ namespace FloatingDock
     /// </summary>
     static class Wallpapers
     {
-        public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock", "Wallpapers");
+        public static readonly string Dir = Path.Combine(Store.DataDir, "Wallpapers");
         public static string CustomDir => Path.Combine(Dir, "custom");
         const string RenderVersion = "v3";
 

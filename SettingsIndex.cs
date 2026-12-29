@@ -114,6 +114,7 @@ namespace FloatingDock
             ("calistir", "Geçmişi tut", "Son 30 komut, yalnız bu bilgisayarda"),
             ("calistir", "Windows'un geçmişini de göster", ""),
             ("calistir", "Yeni ekle", ""),
+            ("guncelle", "FloatingDock ", ""),
             ("guncelle", "Yeni sürüm çıkınca haber ver", "Günde iki kez GitHub'a bakar, kendiliğinden kurmaz"),
             ("guncelle", "Yenisinde sorun mu var?", "Bir önceki sürüm bilgisayarında saklı. Dönünce haber verme kapanır"),
             ("performans", "Performans", "Hemen uygulanır"),

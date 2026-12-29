@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap desktop rescap">
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>FloatingDock</DisplayName>
+    <PublisherDisplayName>@PUBLISHERDISPLAY@</PublisherDisplayName>
+    <Logo>varliklar\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="tr-TR" />
+  </Resources>
+  <Applications>
+    <Application Id="App" Executable="FloatingDock.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="FloatingDock" Description="Ekranın altında duran dock, üstünde bilgi kapsülü" BackgroundColor="transparent"
+                          Square150x150Logo="varliklar\Square150x150Logo.png" Square44x44Logo="varliklar\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="varliklar\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="FloatingDock.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="FloatingDockStartup" Enabled="false" DisplayName="FloatingDock" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="webcam" />
+    <DeviceCapability Name="bluetooth" />
+    <DeviceCapability Name="radios" />
+  </Capabilities>
+</Package>

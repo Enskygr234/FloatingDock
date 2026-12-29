@@ -21,7 +21,7 @@ namespace FloatingDock
         /// <summary>Ayar aciksa tum bilinen uygulamalarin balonlarini kapatir (program basinda ve ayar acilinca).</summary>
         public static void Apply()
         {
-            if (!Settings.Current.HideWindowsBanners) return;
+            if (!Settings.Current.HideWindowsBanners || Store.Packaged) return;
             lock (gate)
             {
                 bool changed = false;
@@ -33,7 +33,7 @@ namespace FloatingDock
         /// <summary>Yeni bir uygulama bildirim gonderdi: onun balonunu da kapat (ilk bildirimi Windows gostermis olabilir).</summary>
         public static void Track(string appId)
         {
-            if (!Settings.Current.HideWindowsBanners || string.IsNullOrEmpty(appId)) return;
+            if (!Settings.Current.HideWindowsBanners || Store.Packaged || string.IsNullOrEmpty(appId)) return;
             lock (gate) { if (HideOne(appId)) Settings.Current.SaveQuiet(); }
         }
 

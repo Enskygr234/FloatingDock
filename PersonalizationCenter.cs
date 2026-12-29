@@ -928,6 +928,12 @@ namespace FloatingDock
         // ================= Guncelleme =================
         void BuildUpdate()
         {
+            if (Store.Packaged)
+            {
+                Row("FloatingDock " + Updater.Short(Updater.Current), "Microsoft Store'dan kurulu. Yeni sürümleri Store kendisi kurar",
+                    Flyout.SecondaryButton("Store'da güncellemelere bak", () => WindowsStart.OpenSettings("ms-windows-store://downloadsandupdates")));
+                return;
+            }
             var box = new StackPanel(); pane.Children.Add(box);
             TextBlock pct = null; ColumnDefinition done = null, left = null; Updater.Stage? shown = null;
             void Render()

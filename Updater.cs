@@ -60,6 +60,7 @@ namespace FloatingDock
         /// <summary>Dock acildiktan bir dakika sonra, sonra 12 saatte bir bakar (ayar aciksa).</summary>
         public static void Start(string[] args)
         {
+            if (Store.Packaged) return; // Store gunceller
             int i = Array.IndexOf(args, "--updated");
             string from = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
             if (from != null) After(TimeSpan.FromSeconds(4), () => Hub.Toast("FloatingDock " + Short(Current) + " kuruldu", "Yenilikleri görmek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE73E"));

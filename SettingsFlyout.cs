@@ -80,7 +80,7 @@ namespace FloatingDock
                 if (v) { s.HideWindowsBanners = true; s.Save(); Banners.Apply(); }
                 else Banners.Restore(false);
             };
-            root.Children.Add(Row("Windows bildirim balonlarını gizle", "Bildirimler yalnız adada görünür. Dock kapanınca Windows'un balonları geri gelir", banners));
+            if (!Store.Packaged) root.Children.Add(Row("Windows bildirim balonlarını gizle", "Bildirimler yalnız adada görünür. Dock kapanınca Windows'un balonları geri gelir", banners));
 
             // ---- ada ----
             root.Children.Add(Group("Ada"));
@@ -93,7 +93,9 @@ namespace FloatingDock
             root.Children.Add(BuildCityRow());
             root.Children.Add(Row("Yağmur uyarısı", "Yağış yaklaşınca adada haber verir", Live(new Toggle("Yağmur uyarısı") { IsOn = s.WeatherRainAlert }, v => s.WeatherRainAlert = v)));
 
-            // ---- Windows'un kendi Baslat menusu ----
+            // ---- Windows'un kendi Baslat menusu ---- (Store paketi Windows'un kayit defterine yazamaz)
+            if (!Store.Packaged)
+            {
             root.Children.Add(Group("Windows Başlat menüsü"));
             int[] layouts = { 1, 0, 2 };
             root.Children.Add(Block("Düzen", "Windows Başlat'ında sabitlenenlere mi önerilere mi daha çok yer ayrılsın",
@@ -111,6 +113,7 @@ namespace FloatingDock
             nsLinks.Children.Add(LinkButton("", "Güç düğmesinin yanındaki klasörler", () => { WindowsStart.OpenSettings("ms-settings:personalization-start-places"); HideFlyout(); }));
             nsLinks.Children.Add(LinkButton("", "Windows Başlat menüsünü aç", () => { HideFlyout(); WindowsStart.OpenNative(); }));
             root.Children.Add(nsLinks);
+            }
 
             // ---- sistem ----
             root.Children.Add(Group("Sistem"));
@@ -118,6 +121,7 @@ namespace FloatingDock
             root.Children.Add(Row("Windows açılışında başlat", null, autoStart));
             winKey.Changed += v => SetWinKey?.Invoke(v);
             root.Children.Add(Row("Windows tuşu bu Başlat menüsünü açsın", null, winKey));
+            if (Store.Packaged) root.Children.Add(Row("Görev çubuğunun yerine geç", "Windows görev çubuğu gizlenir, FloatingDock kapanınca geri gelir", Restarting(new Toggle("Görev çubuğunun yerine geç") { IsOn = s.StoreHideTaskbar }, v => s.StoreHideTaskbar = v)));
 
             restartNote.Visibility = Visibility.Collapsed;
             restartNote.Margin = new Thickness(2, 10, 0, 0);

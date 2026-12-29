@@ -10,7 +10,7 @@ namespace FloatingDock
     /// <summary>Kullanici ayarlari: %LOCALAPPDATA%\FloatingDock\settings.json</summary>
     class Settings
     {
-        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock");
+        static readonly string Dir = Store.DataDir;
         static readonly string FilePath = Path.Combine(Dir, "settings.json");
 
         /// <summary>"system" | "dark" | "light"</summary>
@@ -177,6 +177,9 @@ namespace FloatingDock
         /// <summary>Masaustunde hava / muzik / bugun kartlari (kil kabuk).</summary>
         public bool DesktopWidgets { get; set; } = true;
         /// <summary>Windows'un kendi bildirim balonlarini kapat: bildirimler yalniz adada gorunur.</summary>
+        /// <summary>Yalniz Store paketinde: soruldu mu, gorev cubugu gizlensin mi.</summary>
+        public bool StoreAsked { get; set; }
+        public bool StoreHideTaskbar { get; set; }
         public bool HideWindowsBanners { get; set; }
         /// <summary>Balonlari kapatirken degistirdigimiz uygulamalarin eski "ShowBanner" degerleri (null = deger yoktu). Geri almak icin.</summary>
         public Dictionary<string, int?> BannerBackup { get; set; } = new Dictionary<string, int?>();
@@ -274,6 +277,7 @@ namespace FloatingDock
         static Settings Load()
         {
             Settings s = null;
+            Store.Import();
             try
             {
                 FirstRun = !File.Exists(FilePath) && !File.Exists(Backup);

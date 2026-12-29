@@ -31,7 +31,7 @@ namespace FloatingDock
     /// </summary>
     class StartMenu : Flyout
     {
-        internal static readonly string PinFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock", "start-pins.txt");
+        internal static readonly string PinFile = Path.Combine(Store.DataDir, "start-pins.txt");
         const double TileSize = 100, TileRadius = 32, Cell = 140;
 
         readonly TextBox search = new TextBox();

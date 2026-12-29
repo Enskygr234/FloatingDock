@@ -45,7 +45,7 @@ namespace FloatingDock
         static double TileRadius => Math.Round(TileSize * 0.23);
         static double PillRadius => Math.Clamp(Settings.Current.DockRadius, 0, (TileSize + 14) / 2);
         const byte VK_LWIN = 0x5B;
-        static readonly string StateDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock");
+        static readonly string StateDir = Store.DataDir;
         static readonly string StateFile = System.IO.Path.Combine(StateDir, "taskbar-state.txt");
 
         IntPtr hwnd, tray;
@@ -508,7 +508,7 @@ namespace FloatingDock
         /// <summary>Windows tusu ve Win+R dinlemesini ayarlara gore ac / kapat. Paneller farenin bulundugu ekranda acilir.</summary>
         void ApplyKeys()
         {
-            bool win = WinKeyHook.Enabled, run = Settings.Current.RunBox;
+            bool win = WinKeyHook.Enabled && Store.HidesTaskbar, run = Settings.Current.RunBox;
             if (!win && !run) { winKey?.Stop(); return; }
             winKey ??= new WinKeyHook(() => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().Toggle(start, null))), () => Dispatcher.BeginInvoke(new Action(() => OpenRun(false))));
             winKey.Win = win; winKey.Run = run;
@@ -1357,7 +1357,7 @@ namespace FloatingDock
                 HideTaskbar();
                 // tepsi sunucusu kendi "Shell_TrayWnd" penceresini acar ve gorev cubugu mesajlarini o alir:
                 // Explorer'in cubugunu gizledikten SONRA baslat
-                if (Settings.Current.TrayButton) Tray.Start();
+                if (Settings.Current.TrayButton && Store.HidesTaskbar) Tray.Start();
                 ApplyKeys();
                 bool runWas = Settings.Current.RunBox;
                 Settings.Current.Changed += () => { if (runWas != Settings.Current.RunBox) { runWas = Settings.Current.RunBox; ApplyKeys(); } };
@@ -1395,6 +1395,7 @@ namespace FloatingDock
 
         void HideTaskbar()
         {
+            if (!Store.HidesTaskbar) return;
             tray = Native.ExplorerTray();
             if (tray == IntPtr.Zero) return;
             var abd = new Native.APPBARDATA { cbSize = Marshal.SizeOf<Native.APPBARDATA>(), hWnd = tray };
@@ -1415,7 +1416,7 @@ namespace FloatingDock
 
         void KeepTaskbarHidden()
         {
-            if (restored) return;
+            if (restored || !Store.HidesTaskbar) return;
             var t = Native.ExplorerTray();
             if (t != IntPtr.Zero && Native.IsWindowVisible(t)) Native.ShowWindow(t, 0);
             if (hideSecondary) foreach (var s in SecondaryTrays()) if (Native.IsWindowVisible(s)) Native.ShowWindow(s, 0);
@@ -1436,7 +1437,7 @@ namespace FloatingDock
         public void SyncSecondaryTaskbars(bool hide)
         {
             if (!main || restored) return;
-            hideSecondary = hide;
+            hide &= Store.HidesTaskbar; hideSecondary = hide;
             if (hide) KeepTaskbarHidden();
             else ShowSecondaryTaskbars();
         }
@@ -1527,7 +1528,7 @@ namespace FloatingDock
         /// <summary>Dock'un bir paneli ya da pencere onizlemesi acik.</summary>
         public bool Busy => AnyFlyoutOpen || preview.IsVisible;
 
-        double ShownTopPx() => Math.Round(screen.Bounds.bottom - (DockMargin - PadBottom + ActualHeight) * scale);
+        double ShownTopPx() => Math.Round((Store.HidesTaskbar ? screen.Bounds.bottom : screen.Work.bottom) - (DockMargin - PadBottom + ActualHeight) * scale);
         double HiddenTopPx() => Math.Round(screen.Bounds.bottom + 6 * scale);
         /// <summary>Altta baska ekran varsa dock asagi kayinca orada gorunur: kayarken saydamlasarak kaybolsun.</summary>
         bool FadeWhenHidden => Screens.HasScreenBelow(screen, Screens.All());

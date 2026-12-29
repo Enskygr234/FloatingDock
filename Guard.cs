@@ -12,7 +12,7 @@ namespace FloatingDock
     /// </summary>
     static class Guard
     {
-        static string StateFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FloatingDock", "taskbar-state.txt");
+        static string StateFile => Path.Combine(Store.DataDir, "taskbar-state.txt");
 
         public static void Launch()
         {

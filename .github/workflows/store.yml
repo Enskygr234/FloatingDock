@@ -51,7 +51,7 @@ jobs:
         shell: powershell
         continue-on-error: true
         run: |
-          $son = "$pwd\cikti\test.txt"; function Yaz($s) { $s | Tee-Object -FilePath $son -Append }
+          $ErrorActionPreference = "Continue"; $son = "$pwd\cikti\test.txt"; function Yaz($s) { Write-Host $s; [IO.File]::AppendAllText($son, "$s`r`n") }
           function Sonuc($ad, $ok, $ek) { Yaz "TEST $ad : $(if ($ok) { 'TAMAM' } else { 'HATA' }) $ek" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           Add-Type 'using System; using System.Runtime.InteropServices; public static class T { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); }'
@@ -66,8 +66,8 @@ jobs:
           Add-AppxPackage "$env:RUNNER_TEMP\deneme.msix"; $pk = Get-AppxPackage WinterDeveloper.FloatingDockDeneme
           Sonuc "kurulum" ($pk -and $pk.Status -eq 'Ok') $pk.PackageFullName
           $veri = "$env:LOCALAPPDATA\Packages\$($pk.PackageFamilyName)\LocalState"
-          function Ac { Start-Process "shell:AppsFolder\$($pk.PackageFamilyName)!App" }
-          Ac; Start-Sleep -Seconds 12; Shot "1-soru"
+          function PaketAc { Start-Process "shell:AppsFolder\$($pk.PackageFamilyName)!App" }
+          PaketAc; Start-Sleep -Seconds 12; Shot "1-soru"
           Sonuc "once soruyor, cubuk yerinde" ((Cubuk) -and (Bul "Evet, yerine ge$([char]0xE7)")) ""
           $b = Bas "Evet, yerine ge$([char]0xE7)"; Start-Sleep -Seconds 12; Shot "2-dock"
           Sonuc "onaydan sonra cubuk gizli" ($b -and -not (Cubuk)) "dock=$((Docklar).Count)"
@@ -76,7 +76,7 @@ jobs:
           (Docklar | Where-Object { $_.CommandLine -notlike "*--guard*" }) | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep -Seconds 6
           Sonuc "zorla kapaninca cubuk geldi" (Cubuk) "kalan=$((Docklar).Count)"
           # paketin icinden: acilista baslatma, duvar kagidi
-          Ac; Start-Sleep -Seconds 12; Sonuc "ikinci acilista sormadi" (-not (Cubuk)) ""
+          PaketAc; Start-Sleep -Seconds 12; Sonuc "ikinci acilista sormadi" (-not (Cubuk)) ""
           Get-Process FloatingDock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 4
           $ic = { param($a) Invoke-CommandInDesktopPackage -PackageFamilyName $pk.PackageFamilyName -AppId App -Command "$($pk.InstallLocation)\FloatingDock.exe" -Args $a }
           & $ic "--store-test"; Start-Sleep -Seconds 10; if (Test-Path "$veri\store-test.txt") { Get-Content "$veri\store-test.txt" -Encoding UTF8 | ForEach-Object { Yaz $_ } } else { Yaz "TEST paket ici : HATA dosya yok" }
@@ -85,9 +85,17 @@ jobs:
           $yol = if ($dk -match "Sonra: .*? -> (.*?\.\w{3,4})") { $Matches[1] } else { "" }
           Sonuc "duvar kagidi Windows'un gorebildigi yerde" ($yol -and (Test-Path -LiteralPath $yol)) $yol
           # kaldirma: dock acikken kaldirilinca cubuk geri gelmeli
-          Ac; Start-Sleep -Seconds 12; $c1 = Cubuk; Copy-Item "$veri\error.log" "$pwd\cikti\error.log" -ErrorAction SilentlyContinue
+          PaketAc; Start-Sleep -Seconds 12; $c1 = Cubuk; Copy-Item "$veri\error.log" "$pwd\cikti\error.log" -ErrorAction SilentlyContinue
           Get-AppxPackage WinterDeveloper.FloatingDockDeneme | Remove-AppxPackage; Start-Sleep -Seconds 6; Shot "4-kaldirildi"
           Sonuc "acikken kaldirinca cubuk geldi" (-not $c1 -and (Cubuk)) "once=$c1 sonra=$(Cubuk) kalan=$((Docklar).Count)"
+          # magaza resimleri: ayni surum, ornek verilerle, 1920x1080
+          $e2 = "$pwd\duzen\FloatingDock.exe"; Start-Process $e2 -ArgumentList "--wallpaper-test", "`"$pwd\cikti\w.txt`"", "apply", "winter-night" -Wait
+          (New-Object -ComObject Shell.Application).MinimizeAll(); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 600
+          $p = Start-Process $e2 -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "magaza-1-masaustu"; Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 5
+          $n = 2; foreach ($k in @(@("baslat"), @("kisisel", "ust"), @("bluetooth"), @("telefon"), @("takvim"))) {
+            $a = @("--panel", $k[0], "9"); if ($k.Count -gt 1) { $a += $k[1] }; $a += "--demo"
+            $p = Start-Process $e2 -ArgumentList $a -PassThru; Start-Sleep -Seconds 7; Shot "magaza-$n-$($k[0])"; $n++; if (-not $p.WaitForExit(15000)) { $p.Kill() }
+          }
           Yaz "bitti"
 
       - name: Windows Uygulama Sertifika denetimi

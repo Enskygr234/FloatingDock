@@ -12,6 +12,7 @@ To exit: right-click an empty part of the dock and choose the exit item.
 Launch at Windows sign-in is off by default and uses the packaged startup task.
 The app does not update itself when installed from the Store.
 The phone features need our separate Android app and are optional. Everything else works without it.
+Location: used only if the user turns on automatic weather location. Otherwise the user types a city, or weather stays off.
 Webcam: used only if the user turns on "take a photo when someone touches the locked PC" (off by default). Photos stay on the PC.
 
 ## runFullTrust için gerekçe (sorulursa)

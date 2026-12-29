@@ -32,6 +32,7 @@
   <Capabilities>
     <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="location" />
     <DeviceCapability Name="webcam" />
     <DeviceCapability Name="bluetooth" />
     <DeviceCapability Name="radios" />

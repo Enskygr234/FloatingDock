@@ -69,13 +69,38 @@ namespace FloatingDock
             Lock();
         }
 
+        // ---------------- dock kilitliyken coker ya da yeniden baslarsa kilit acilmasin ----------------
+        static string StateFile => Path.Combine(Store.DataDir, "kilitli.txt");
+        static DateTime markedAt;
+        static long BootMinute => (long)(DateTime.UtcNow - DateTime.UnixEpoch - TimeSpan.FromMilliseconds(Environment.TickCount64)).TotalMinutes;
+        static void Mark()
+        {
+            if ((DateTime.UtcNow - markedAt).TotalSeconds < 30) return;
+            markedAt = DateTime.UtcNow;
+            try { Directory.CreateDirectory(Store.DataDir); File.WriteAllText(StateFile, BootMinute.ToString()); } catch (Exception ex) { Program.Log(ex); }
+        }
+        static void Unmark() { markedAt = default; try { File.Delete(StateFile); } catch (Exception ex) { Program.Log(ex); } }
+
+        /// <summary>Acilista: az once (5 dakika icinde, ayni Windows oturumunda) kilitliyken kapandiysak yeniden kilitle. PIN'ini unutan bilgisayari yeniden baslatip girebilir.</summary>
+        public static void Resume()
+        {
+            try
+            {
+                if (!File.Exists(StateFile)) return;
+                bool fresh = long.TryParse(File.ReadAllText(StateFile), out long b) && Math.Abs(b - BootMinute) <= 2 && (DateTime.UtcNow - File.GetLastWriteTimeUtc(StateFile)).TotalMinutes < 5;
+                if (!fresh || !HasPin) { Unmark(); return; }
+                Lock(); armedAt = DateTime.Now; // elini cekme suresi verme
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
         public static void Lock()
         {
             if (Active || !HasPin) return;
             typed = ""; touched = alarm = blocked = false; touches = tries = 0; photos = 0; session++;
             armedAt = DateTime.Now.AddSeconds(ArmSeconds);
             if (!Hook()) { Program.Log(new Exception("Güvenlik kilidi: klavye/fare izlenemedi")); Unhook(); return; }
-            Active = true;
+            Active = true; Mark(); PhoneRemote.ReleaseMouse();
             CoverScreens();
             tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             tick.Tick += (a, b) => Tick();
@@ -113,7 +138,7 @@ namespace FloatingDock
             tick?.Stop();
             Siren.Stop();
             Unhook();
-            Active = false;
+            Active = false; Unmark();
             foreach (var w in windows.ToList()) w.ForceClose();
             windows.Clear();
             if (touches > 0)
@@ -129,6 +154,7 @@ namespace FloatingDock
         static void Tick()
         {
             var now = DateTime.Now;
+            Mark();
             try { Rehook(); CoverScreens(); } catch (Exception ex) { Program.Log(ex); }
             if (now < armedAt) GetCursorPos(out anchor);
             if (blocked && now >= waitUntil) { blocked = false; tries = 0; }

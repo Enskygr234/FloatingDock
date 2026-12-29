@@ -209,6 +209,19 @@ namespace FloatingDock
             Conn c;
             lock (gate) { c = conn; conn = null; }
             c?.Close();
+            if (c != null) Lost();
+        }
+
+        /// <summary>Baglanti bitti ya da yenisi geldi: yarim dosyalari sil, basili tusu birak. Arayuz sirasina girer: eski baglantinin mesajlarindan sonra, yenisininkilerden once.</summary>
+        static void Lost()
+        {
+            PhoneRemote.ReleaseMouse();
+            Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (var f in incoming.Values) f.Abort();
+                incoming.Clear();
+                if (Transfer?.incoming == true) { Transfer = null; Fire(); }
+            }));
         }
 
         static bool mediaHooked;
@@ -358,6 +371,7 @@ namespace FloatingDock
                 Conn old;
                 lock (gate) { old = conn; conn = c; }
                 old?.Close();
+                if (old != null) Lost();
                 if (Settings.Current.PhoneName != name || Settings.Current.PhoneHost != host) { Settings.Current.PhoneName = name; Settings.Current.PhoneHost = host; Settings.Current.SaveQuiet(); }
                 LastError = null; PhoneRemote.Reset();
                 Fire();
@@ -377,7 +391,7 @@ namespace FloatingDock
                 c.Close();
                 bool was;
                 lock (gate) { was = conn == c; if (was) conn = null; }
-                if (was) { incoming.Values.ToList().ForEach(f => f.Abort()); incoming.Clear(); if (Transfer?.incoming == true) Transfer = null; Ringing = false; Fire(); }
+                if (was) { Lost(); Ringing = false; Fire(); }
             }
         }
 
@@ -392,7 +406,7 @@ namespace FloatingDock
         {
             var c = conn;
             if (c?.Session == null) return false;
-            try { c.WriteJson(c.Session, m); return true; }
+            try { return c.WriteJson(c.Session, m); }
             catch (Exception) { Drop(); Fire(); return false; }
         }
 
@@ -742,6 +756,9 @@ namespace FloatingDock
         }
 
         // ---------------- cerceveleme ----------------
+        // Turkce harfler uXXXX diye 6 kat buyumesin
+        static readonly System.Text.Json.JsonSerializerOptions Plain = new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
         sealed class Conn
         {
             readonly TcpClient tc;
@@ -753,14 +770,17 @@ namespace FloatingDock
             public Conn(TcpClient c) { tc = c; s = c.GetStream(); }
             public void Close() { try { tc.Close(); } catch { } }
 
-            public void WriteJson(byte[] key, JsonObject m)
+            /// <summary>false: mesaj karsi tarafin kabul ettigi boydan buyuk; gonderilmez, baglanti da kopmaz.</summary>
+            public bool WriteJson(byte[] key, JsonObject m)
             {
                 lock (writeLock)
                 {
                     m["q"] = ++sendSeq;
-                    var frame = Seal(key, Encoding.UTF8.GetBytes(m.ToJsonString()));
+                    var plain = Encoding.UTF8.GetBytes(m.ToJsonString(Plain)); if (plain.Length + 28 > MaxFrame) return false;
+                    var frame = Seal(key, plain);
                     s.Write(frame, 0, frame.Length);
                     s.Flush();
+                    return true;
                 }
             }
 

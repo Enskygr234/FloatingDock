@@ -208,6 +208,8 @@ namespace FloatingDock
                 ct.Start();
             }
             Guard.Launch();
+            if (!Demo) AutoStart.Repair();
+            dock.Loaded += (s, e) => SecurityLock.Resume();
             app.Run(dock);
         }
 

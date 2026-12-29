@@ -108,9 +108,10 @@ object Link {
         return try {
             synchronized(writeLock) {
                 m.put("q", seq.incrementAndGet())
-                LinkCore.writeFrame(s.getOutputStream(), k, m.toString().toByteArray())
+                val b = m.toString().toByteArray()
+                // cok uzun yazi: bilgisayar bu boyu kabul etmez, baglantiyi koparma
+                if (b.size + 28 > LinkCore.MAX_FRAME) false else { LinkCore.writeFrame(s.getOutputStream(), k, b); true }
             }
-            true
         } catch (_: Exception) { try { s.close() } catch (_: Exception) { }; false }
     }
 

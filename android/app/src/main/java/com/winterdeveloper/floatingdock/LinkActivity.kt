@@ -36,8 +36,9 @@ class LinkActivity : ComponentActivity() {
 
     private fun handle(i: Intent?) {
         i ?: return
+        setIntent(Intent()) // ekran donunce ayni istek yeniden islenmesin
         when (i.action) {
-            Intent.ACTION_VIEW -> i.dataString?.let { pairWith(this, it) }
+            Intent.ACTION_VIEW -> i.dataString?.let { askPair(it) }
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
                 if (!Link.connected()) { toast(this, L.t("Bilgisayara bağlı değil", "Not connected to your computer")); return }
                 val text = i.getStringExtra(Intent.EXTRA_TEXT)
@@ -48,6 +49,20 @@ class LinkActivity : ComponentActivity() {
                 else if (!text.isNullOrEmpty()) Thread { val ok = Link.sendClip(text); Link.ui { toast(this, if (ok) L.t("Bilgisayarın panosuna kopyalandı", "Copied to your computer") else L.t("Gönderilemedi", "Couldn't send")) } }.start()
             }
         }
+    }
+
+    /** Baglanti disaridan geldi (kamera uygulamasi, bir site ya da mesaj): kullanici onaylamadan eslesme degismesin. */
+    private fun askPair(uri: String) {
+        val p = LinkCore.parsePair(uri)
+        if (p == null) { toast(this, L.t("Bu bir FloatingDock eşleşme kodu değil", "Not a FloatingDock pairing code")); return }
+        val old = if (Link.paired(this)) Link.savedName(this) else null
+        android.app.AlertDialog.Builder(this)
+            .setTitle(L.t("${p.name} ile eşleşilsin mi?", "Pair with ${p.name}?"))
+            .setMessage(L.t("Yalnız kendi bilgisayarının ekranındaki kodu okuttuysan onayla. Eşleşen bilgisayar bildirimlerini ve kopyaladıklarını görür.", "Only accept if you scanned the code on your own computer. A paired computer can see your notifications and clipboard.") +
+                if (old != null) "\n\n" + L.t("Şimdiki bağlantın kalkar: $old", "This replaces: $old") else "")
+            .setPositiveButton(L.t("Eşleştir", "Pair")) { _, _ -> pairWith(this, uri) }
+            .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
+            .show()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

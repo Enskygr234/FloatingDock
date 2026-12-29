@@ -339,6 +339,7 @@ namespace FloatingDock
         /// <summary>Tema/boyut gibi tum arayuzu etkileyen degisiklikler icin uygulamayi yeniden baslatir.</summary>
         public static void Restart()
         {
+            if (SecurityLock.Active) { SecurityLock.Unlocked -= Restart; SecurityLock.Unlocked += Restart; return; } // kilitliyken bekle: PIN girilince
             try
             {
                 Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--restart") { UseShellExecute = false });

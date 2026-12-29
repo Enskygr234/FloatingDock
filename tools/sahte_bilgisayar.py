@@ -46,7 +46,8 @@ def tap(*names, t=8, kay=False):
     """Ekranda bu yazilardan (Turkce / Ingilizce) birini bulup dokunur."""
     end = time.time() + (t + 14 if kay else t); n0 = 0
     while time.time() < end:
-        c.send({"t": "ping"}); n0 += 1
+        n0 += 1
+        if c is not None: c.send({"t": "ping"})
         if kay and n0 > 1: sh("input swipe 300 420 300 230 300"); time.sleep(.5)
         x = sh("uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml")
         for n in names:
@@ -57,8 +58,15 @@ def tap(*names, t=8, kay=False):
 STYLES = [["classic", "Klasik"], ["snow", "Kar Cam"], ["neon", "Neon Çizgi"], ["sakura", "Sakura"], ["night", "Yıldızlı Gece"], ["aurora", "Kuzey Işıkları"], ["ocean", "Okyanus"], ["sunset", "Gün Batımı"], ["autumn", "Sonbahar"], ["terminal", "Terminal"], ["newyear", "Yılbaşı"]]
 def pc(style="aurora", inp=False, pomo=None, hot=False, heavy="Google Chrome", hp=18, cpu=24, wear=""):
     return {"t": "pc", "cpu": cpu, "ram": 58, "ramu": 9.3, "ramt": 16, "temp": 91 if hot else 52, "heavy": heavy, "hp": hp, "hot": hot, "style": style, "styles": STYLES, "eyes": "robot", "wear": wear, "input": inp, "pomo": pomo or {"on": False, "rest": False, "round": 0, "left": 0, "total": 0, "paused": False, "today": 2, "work": 25}}
-def pair(): return sh("am start -a android.intent.action.VIEW -d '%s' %s" % (uri, PKG))
+c = None
+def pair(ok=True):
+    r = sh("am start -a android.intent.action.VIEW -d '%s' %s" % (uri, PKG)); time.sleep(2); shot("eslesme-soru" if ok else "eslesme-vazgec")
+    tap(*(("Eşleştir", "Pair", "EŞLEŞTİR", "PAIR") if ok else ("Vazgeç", "Cancel", "VAZGEÇ", "CANCEL")), t=25); return r
 try:
+    pair(False); srv.settimeout(6)
+    try: srv.accept(); say(False, "vazgecince eslesmedi")
+    except socket.timeout: say(True, "vazgecince eslesmedi")
+    srv.settimeout(90)
     print("TEST", pair().replace("\n", " ")[:200])
     c = Conn(srv.accept()[0]); say(True, "telefon QR bilgisiyle baglandi: " + c.dev)
     say(c.wait(lambda m: m["t"] == "status") is not None, "pil bilgisi geldi")

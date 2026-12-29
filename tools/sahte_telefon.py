@@ -214,6 +214,25 @@ say(e is not None and len(e[2]) == e[1] and olcu == (U.GetSystemMetrics(0), U.Ge
 if e: open(sys.argv[2] + "_ekran.png", "wb").write(e[2])
 L.send({"t": "watch", "on": False}); U.SetCursorPos(20, 300)
 
+# 8d) cok uzun yazi baglantiyi koparmamali; Turkce uzun yazi eksiksiz gelmeli
+def kopyala(t):
+    import tkinter; r = tkinter.Tk(); r.withdraw(); r.clipboard_clear(); r.clipboard_append(t); r.update(); time.sleep(1.5); r.update(); return r
+uz = "ğüşıöç" * 30000; r1 = kopyala(uz); m = L.wait("clip", 8); say(m is not None and m["text"] == uz, "180 bin harflik Türkçe yazı telefona eksiksiz geldi: %s" % len((m or {}).get("text", ""))); r1.destroy()
+r1 = kopyala("\x01" * 190000); L.send({"t": "cmd", "c": "vol", "v": 0.4}); say(L.wait("media", 6) is not None, "sığmayan yazı atlandı, bağlantı kopmadı"); r1.destroy()
+
+# 8e) surukleme ve dosya ortasinda yeni baglanti: sol tus birakilmali, yarim dosya silinmeli, yenisi gelebilmeli
+sol = lambda: bool(U.GetAsyncKeyState(1) & 0x8000)
+L.send({"t": "click", "b": "down"}); time.sleep(1); b1 = sol()
+for i in range(9): L.send({"t": "file_start", "fid": "y%d" % i, "name": "yarim%d.bin" % i, "size": 1000}); L.send({"t": "file_data", "fid": "y%d" % i, "d": base64.b64encode(b"x" * 100).decode()})
+time.sleep(1.5); y1 = len([x for x in os.listdir(K) if x.endswith(".fdpart")])
+eskiL = L; L = Link(); L.hello(); time.sleep(1.5); b2 = sol(); y2 = len([x for x in os.listdir(K) if x.endswith(".fdpart")])
+say(b1 and not b2, "sürüklerken bağlantı yenilendi, sol tuş bırakıldı (%s, %s)" % (b1, b2))
+L.send({"t": "file_start", "fid": "n", "name": "yeni-gelen.txt", "size": 4}); L.send({"t": "file_data", "fid": "n", "d": base64.b64encode(b"yeni").decode()}); L.send({"t": "file_end", "fid": "n"}); time.sleep(2)
+say(y1 == 9 and y2 == 0 and os.path.exists(os.path.join(K, "yeni-gelen.txt")), "yarım kalan %d dosya silindi (%d kaldı), yenisi geldi" % (y1, y2))
+L.send({"t": "click", "b": "down"}); time.sleep(.6); b3 = sol(); L.s.close(); time.sleep(2); say(b3 and not sol(), "sürüklerken bağlantı koptu, sol tuş bırakıldı")
+L = Link(); L.hello(); U.SetCursorPos(20, 300)
+for i in range(3): L.send({"t": "ping"}); time.sleep(.2)
+
 # 9) eski bir cerceveyi tekrar gondermek baglantiyi koparmali
 L.send(None, raw=L.sent[3])
 try:

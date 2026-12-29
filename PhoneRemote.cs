@@ -20,7 +20,16 @@ namespace FloatingDock
         static bool watching; static DateTime watchAt; static string last = "";
         public static void Watch(bool on) { watching = on; watchAt = DateTime.Now; last = ""; if (on) { HeavyApp.Kick(); Push(); } }
         /// <summary>Yeni baglanti: telefon yeniden "izliyorum" diyene kadar gonderme.</summary>
-        public static void Reset() { watching = false; last = ""; onCall = false; }
+        public static void Reset() { watching = false; last = ""; onCall = false; ReleaseMouse(); }
+
+        // surukleme: telefon "birak" diyemeden koparsa sol tus basili kalmasin
+        static int held; static DateTime seenAt;
+        static void Hold()
+        {
+            if (System.Threading.Interlocked.Exchange(ref held, 1) == 0) Mouse(0, 0, 0, 0x0002);
+            _ = Task.Run(async () => { while (System.Threading.Volatile.Read(ref held) == 1) { await Task.Delay(1000); if ((DateTime.UtcNow - seenAt).TotalSeconds > 20) ReleaseMouse(); } }); // telefon 15 saniyede bir ses verir
+        }
+        public static void ReleaseMouse() { if (System.Threading.Interlocked.Exchange(ref held, 0) == 1) Mouse(0, 0, 0, 0x0004); }
 
         /// <summary>Telefonun ekrani acikken degisen durumu gonder (saniyede bir bakilir).</summary>
         public static void Push()
@@ -47,6 +56,7 @@ namespace FloatingDock
         {
             double N(string k) { try { return m[k]?.GetValue<double>() ?? 0; } catch { return 0; } }
             string S(string k) { try { return m[k]?.GetValue<string>() ?? ""; } catch { return ""; } }
+            seenAt = DateTime.UtcNow;
             switch (type)
             {
                 case "watch": Watch(m["on"]?.GetValue<bool>() == true); return true;
@@ -56,13 +66,13 @@ namespace FloatingDock
                 case "mouse": if (InputOk) Mouse((int)Math.Clamp(N("x"), -600, 600), (int)Math.Clamp(N("y"), -600, 600), 0, 0x0001); return true;
                 case "scroll": if (InputOk) Mouse(0, 0, (int)Math.Clamp(N("d"), -1200, 1200), 0x0800); return true;
                 case "click":
+                    if (S("b") == "up") { ReleaseMouse(); return true; } // izin kapansa da birak
                     if (!InputOk) return true;
                     switch (S("b"))
                     {
                         case "left": Mouse(0, 0, 0, 0x0002); Mouse(0, 0, 0, 0x0004); break;
                         case "right": Mouse(0, 0, 0, 0x0008); Mouse(0, 0, 0, 0x0010); break;
-                        case "down": Mouse(0, 0, 0, 0x0002); break; // surukleme
-                        case "up": Mouse(0, 0, 0, 0x0004); break;
+                        case "down": Hold(); break; // surukleme
                     }
                     return true;
                 case "type": { var t = S("text"); if (InputOk) Type(t.Length > 2000 ? t[..2000] : t); return true; }

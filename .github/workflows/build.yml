@@ -195,6 +195,23 @@ jobs:
           if (Test-Path $tf) { Get-Content $tf }
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
 
+          # 5c2) kilitliyken cokerse kilitli acilsin; eski kayit kilitlemesin; exe'nin yeri degisince acilista baslatma duzelsin
+          $kz = Join-Path $shots "duzeltme.txt"; $kf = "$env:LOCALAPPDATA\FloatingDock\kilitli.txt"; $ayarY = Get-Content $set -Raw
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class KW { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string n); }'
+          function Kilitli { [KW]::FindWindow([NullString]::Value, "FloatingDock Kilit") -ne [IntPtr]::Zero }
+          $tz = [byte[]](1..16); $hz = (New-Object System.Security.Cryptography.Rfc2898DeriveBytes("1234", $tz, 200000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)).GetBytes(32)
+          $j = $ayarY | ConvertFrom-Json; $j | Add-Member -Force LockSalt ([Convert]::ToBase64String($tz)); $j | Add-Member -Force LockHash ([Convert]::ToBase64String($hz)); $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
+          Remove-Item "$env:TEMP\kd.txt" -ErrorAction SilentlyContinue
+          $p = Start-Process $exe -ArgumentList "--lock-test", "$env:TEMP\kd.txt" -PassThru; Start-Sleep -Seconds 8; $var = Test-Path $kf; $p.Kill(); $p.WaitForExit()
+          $rk = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"; New-Item -Path $rk -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $rk FloatingDock '"C:\eski yer\FloatingDock (1).exe"'
+          $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; $k1 = Kilitli; Shot "duzeltme-kilit"
+          "TEST kilitliyken cokunce kilitli acildi: $(if ($var -and $k1) { 'TAMAM' } else { 'HATA' }) kayit=$var kilitli=$k1" | Tee-Object -FilePath $kz -Append
+          "TEST acilista baslatma yeni yeri gosteriyor: $(if ((Get-ItemProperty $rk).FloatingDock -eq "`"$exe`"") { 'TAMAM' } else { 'HATA' }) $((Get-ItemProperty $rk).FloatingDock)" | Tee-Object -FilePath $kz -Append
+          Tus @(0x31, 0x32, 0x33, 0x34, 0x0D); Start-Sleep -Seconds 3; $k2 = Kilitli; "TEST dogru PIN acti, kayit silindi: $(if (-not $k2 -and -not (Test-Path $kf)) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $kz -Append
+          if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          "1" | Set-Content $kf; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; "TEST eski oturumun kaydi kilitlemedi: $(if (-not (Kilitli) -and -not (Test-Path $kf)) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $kz -Append; $p.Kill(); $p.WaitForExit()
+          Remove-ItemProperty $rk FloatingDock; Remove-Item $kf -ErrorAction SilentlyContinue; $ayarY | Set-Content $set -Encoding utf8
+
           # 5d) v2.1: pano gecmisinden yapistirma, calisma alani, kamera, oyun modu
           $yeni = Join-Path $shots "yeni.txt"
           Start-Process $exe -ArgumentList "--camera-test", "`"$shots\kamera.txt`"" -Wait

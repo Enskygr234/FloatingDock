@@ -1,0 +1,11 @@
+TEST dosya yuklendi : TAMAM
+TEST deneme satin alma : TAMAM kedi uclu
+TEST renk secimi : TAMAM gri
+TEST kedi yurudu : TAMAM 177 piksel
+TEST kedi tutma : TAMAM 695 534 695
+TEST kedi islemci : 20 saniyede 625 ms, bellek 192 MB 
+TEST kedi takla : TAMAM
+TEST kedi dal : TAMAM
+TEST kedi masaustune indi : TAMAM
+TEST kedi masaustu : TAMAM
+TEST ikinci arkadas : TAMAM en yakin 48 piksel, bellek 167 MB

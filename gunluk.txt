@@ -1,0 +1,12 @@
+
+    Directory: C:\Users\runneradmin\AppData\Local\FloatingDock
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+d----          12/29/2026  3:38 PM                pro
+-a---          12/29/2026  3:43 PM           4105 settings.json
+-a---          12/29/2026  3:39 PM           4087 settings.json.yedek
+-a---          12/29/2026  3:38 PM            389 start-pins.txt
+-a---          12/29/2026  3:39 PM              1 taskbar-state.txt
+
+

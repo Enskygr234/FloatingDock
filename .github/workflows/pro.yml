@@ -1,0 +1,80 @@
+name: Pro deneme
+# Pro Magaza deneme derlemesi. Gercek kedi cizimleri burada yok: testte yerine renkli kutular kullanilir.
+on:
+  push:
+    branches: ["pro-magaza"]
+jobs:
+  pro:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Derle
+        run: |
+          dotnet build -c Release -o normal-derleme
+          dotnet publish -c Release -r win-x64 --self-contained true -p:ProDeneme=1 -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+      - name: Dene
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          $exe = (Resolve-Path publish\FloatingDock.exe).Path; $o = New-Item -ItemType Directory -Force cikti; $t = "$o\test.txt"
+          python -m pip install -q pillow
+          @'
+          from PIL import Image, ImageDraw
+          import zipfile, io, os
+          z = zipfile.ZipFile(os.path.expanduser('~/Downloads/kedi.fdpro'), 'w')
+          C = ['#e39a3c','#e3c13c','#9ae33c','#3ce35f','#3ce3d5','#3c8ae3','#6b3ce3','#e33cd0','#e33c5a','#ffffff']
+          for n, k in enumerate(['sari','gri','siyah','beyaz','uclu']):
+              im = Image.new('RGBA', (1680, 2280)); d = ImageDraw.Draw(im)
+              for r in range(10):
+                  for c in range(8):
+                      x, y = c*210, r*228; h = 110 if r in (6,7,8) else 10
+                      d.ellipse((x+20, y+h, x+190, y+226), fill=C[r], outline='black', width=5); d.polygon([(x+22,y+170),(x+60,y+150),(x+60,y+190)], fill='black'); d.text((x+70, y+150), f'{r}.{c} {k}', fill='black', font_size=30)
+              b = io.BytesIO(); im.quantize(256, method=Image.Quantize.FASTOCTREE).save(b, 'PNG'); z.writestr(k+'.png', b.getvalue())
+          z.close()
+          '@ | Set-Content fake.py; New-Item -ItemType Directory -Force "$env:USERPROFILE\Downloads" | Out-Null; python fake.py
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class W { public struct R { public int L, T, Ri, B; } [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); }'
+          function Shot($n, $r) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; if (!$r) { $r = $b }; $m = New-Object System.Drawing.Bitmap $r.Width, $r.Height; $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size); $m.Save("$o\$n.png"); $g.Dispose(); $m.Dispose() }
+          function Yer { $r = New-Object W+R; [void][W]::GetWindowRect([W]::FindWindow([NullString]::Value, "FloatingDock Surat"), [ref]$r); $r }
+          function Pet($n) { $r = Yer; Shot $n (New-Object System.Drawing.Rectangle ($r.L - 60), ($r.T - 20), ($r.Ri - $r.L + 120), ($r.B - $r.T + 40)) }
+          function Fare($x, $y) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $x, $y; [W]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero) }
+          function Tikla($x, $y) { Fare $x $y; Start-Sleep -Milliseconds 300; [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+          foreach ($ad in "System Properties", "Performance Options", "System Properties") { $d = [W]::FindWindow("#32770", $ad); if ($d -ne [IntPtr]::Zero) { [void][W]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep 1 } }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          $dir = "$env:LOCALAPPDATA\FloatingDock"; $set = "$dir\settings.json"
+          $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 14; Shot "0-ilk"; if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          # magaza sayfasi: yukle -> satin al -> renk sec -> sifirla. Dugmeler ekran goruntusunden olculen yerlerde
+          $yer = if (Test-Path .github\pro-dugme.json) { Get-Content .github\pro-dugme.json -Raw | ConvertFrom-Json }
+          $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", "pro", "--demo" -PassThru; Start-Sleep -Seconds 9; Shot "1-magaza-dosyasiz"
+          if ($yer) { Tikla $yer.yukle[0] $yer.yukle[1]; Start-Sleep -Seconds 3; Shot "2-magaza-yuklendi"; "TEST dosya yuklendi : $(if (Test-Path "$dir\pro\kedi.fdpro") { 'TAMAM' } else { 'HATA' })" | Tee-Object $t -Append
+            Tikla $yer.al[0] $yer.al[1]; Start-Sleep -Seconds 4; Shot "3-magaza-alindi"; $j = Get-Content $set -Raw | ConvertFrom-Json; "TEST deneme satin alma : $(if ($j.ProTrial -and $j.PetKind -eq 'kedi') { 'TAMAM' } else { 'HATA' }) $($j.PetKind) $($j.CatColor)" | Tee-Object $t -Append
+            Tikla $yer.renk[0] $yer.renk[1]; Start-Sleep -Seconds 3; $j = Get-Content $set -Raw | ConvertFrom-Json; "TEST renk secimi : $(if ($j.CatColor -eq 'gri') { 'TAMAM' } else { 'HATA' }) $($j.CatColor)" | Tee-Object $t -Append; Shot "4-magaza-gri" }
+          if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          # dock'un ustunde
+          New-Item -ItemType Directory -Force "$dir\pro" | Out-Null; Copy-Item "$env:USERPROFILE\Downloads\kedi.fdpro" "$dir\pro\kedi.fdpro" -Force
+          function Ayar($h) { $j = if (Test-Path $set) { Get-Content $set -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }; foreach ($k in $h.Keys) { $j | Add-Member -Force $k $h[$k] }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8 }
+          Ayar @{ ProTrial = $true; PetKind = "kedi"; CatColor = "sari"; Pet = $true; PetSit = $false; PetSize = 1.1 }
+          Fare 20 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; Shot "5-dock"
+          $xs = @(); for ($i = 0; $i -lt 40; $i++) { $xs += (Yer).L; [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i % 3 -eq 0) { Pet ("6-kedi-{0:d2}" -f $i) }; Start-Sleep -Milliseconds 700 }
+          $f = ($xs | Measure-Object -Maximum).Maximum - ($xs | Measure-Object -Minimum).Minimum; "TEST kedi yurudu : $(if ($f -gt 20) { 'TAMAM' } else { 'HATA' }) $f piksel" | Tee-Object $t -Append
+          $r0 = Yer; $mx = [int](($r0.L + $r0.Ri) / 2); $my = $r0.B - 30; Fare $mx $my; Start-Sleep -Milliseconds 80; [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); for ($i = 0; $i -lt 16; $i++) { [W]::mouse_event(1, 1, -10, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
+          $r1 = Yer; Pet "7-tutuldu"; [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 240; Pet "7-dusuyor"; Fare 20 300; Start-Sleep -Seconds 3; $r2 = Yer; Pet "7-indi"
+          "TEST kedi tutma : $(if ($r0.B - $r1.B -gt 60 -and [Math]::Abs($r2.B - $r0.B) -le 4) { 'TAMAM' } else { 'HATA' }) $($r0.B) $($r1.B) $($r2.B)" | Tee-Object $t -Append
+          $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 20; $p.Refresh(); "TEST kedi islemci : 20 saniyede $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms, bellek $([Math]::Round($p.PrivateMemorySize64 / 1MB)) MB $(if ($p.HasExited) { 'HATA dock kapandi' })" | Tee-Object $t -Append
+          if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          Ayar @{ PetKind = "klasik" }; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; Pet "8-klasik"; if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          Get-Content "$dir\*.log" -ErrorAction SilentlyContinue | Select-Object -Last 60 | Set-Content "$o\gunluk.txt"; Get-ChildItem $dir | Out-String | Add-Content "$o\gunluk.txt"
+          if (!(Test-Path $t)) { "bos" | Set-Content $t }; Get-Content $t
+      - name: ci-pro dalina koy
+        shell: bash
+        run: |
+          mkdir g && cp publish/FloatingDock.exe g/FloatingDock-Pro-Deneme.exe && cp cikti/* g/ && cd g
+          git init -q; git checkout -q -b ci-pro; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Pro deneme ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-pro

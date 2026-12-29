@@ -29,7 +29,7 @@ namespace FloatingDock
         /// <summary>Dock kayiyor: birlikte insin / ciksin.</summary>
         public static void DockMoved() => me?.Fast(600);
 
-        const double W = 104, H = 76, Pad = 6; // pencere (olceksiz) ve ayaklarin altindaki pay
+        const double W = 104, H = 98, Pad = 6; // pencere (olceksiz) ve ayaklarin altindaki pay
         static readonly Random rnd = new Random();
         readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Render);
         readonly Grid body = new Grid { Width = 62, Height = 28 };
@@ -73,9 +73,10 @@ namespace FloatingDock
         void DiveStep(double dt)
         {
             dive += dt;
-            if (dive < 0.3) sink = 70 * dive / 0.3;
-            else if (dive < 0.55) { sink = 70; x = diveTo; }
-            else if (dive < 0.85) { x = diveTo; sink = 70 * (0.85 - dive) / 0.3; }
+            double deep = cat != null ? 94 : 70;
+            if (dive < 0.3) sink = deep * dive / 0.3;
+            else if (dive < 0.55) { sink = deep; x = diveTo; }
+            else if (dive < 0.85) { x = diveTo; sink = deep * (0.85 - dive) / 0.3; }
             else { sink = 0; dive = -1; squash.ScaleY = 1.2; squash.ScaleX = 0.9; thinkAt = DateTime.Now.AddSeconds(3); }
         }
 
@@ -256,13 +257,13 @@ namespace FloatingDock
         }
 
         void Put(UIElement e, double l, double t) { Canvas.SetLeft(e, l); Canvas.SetTop(e, t); if (!stage.Children.Contains(e)) stage.Children.Add(e); }
-        void Rate(bool fast) { var t = TimeSpan.FromMilliseconds(fast ? 33 : Perf.Away ? 1000 : 250); if (timer.Interval != t) timer.Interval = t; }
+        void Rate(bool fast) { var t = TimeSpan.FromMilliseconds(fast ? 33 : Perf.Away ? 1000 : cat != null && Theme.Motion && !Perf.Saver ? 125 : 250); if (timer.Interval != t) timer.Interval = t; }
         void Fast(int ms) { fastUntil = DateTime.Now.AddMilliseconds(ms); Rate(true); }
 
         /// <summary>Kapsulle ayni kilik: stil, goz, renk, hava.</summary>
         void Dress()
         {
-            var key = Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit + Settings.Current.PetSize;
+            var key = Eyes.Style + Eyes.ThemeKey + Settings.Current.EyeColor + Life.Outfit + Settings.Current.PetSize + (Pro.CatOn ? Settings.Current.CatColor : "");
             if (key == look) return;
             look = key; size = Math.Clamp(Settings.Current.PetSize, 0.8, 2);
             stage.LayoutTransform = new ScaleTransform(size, size); Width = W * size; Height = H * size;
@@ -273,6 +274,48 @@ namespace FloatingDock
             var foot = new SolidColorBrush(Eyes.Pick); foot.Freeze();
             var edge = new SolidColorBrush(Color.FromArgb(150, 0x10, 0x13, 0x17)); edge.Freeze();
             foreach (var f in new[] { footL, footR }) { f.Fill = foot; f.Stroke = edge; f.StrokeThickness = 0.8; }
+            // Pro: suratin yerine tuylu kedi (surat arkada durur: goz, saskinlik ve durtme mantigi ortak)
+            cat = null;
+            if (Pro.CatOn && new CatView() is var c && c.Load(Settings.Current.CatColor))
+            {
+                cat = c;
+                fur.Children.Clear(); fur.Children.Add(c); fur.Width = 83; fur.Height = 90; fur.RenderTransformOrigin = new Point(0.5, 1);
+                fur.RenderTransform = new TransformGroup { Children = { squash, flip, tilt, bob } };
+                Put(fur, W / 2 - 41.5, H - Pad - 89);
+            }
+            else { fur.Children.Clear(); stage.Children.Remove(fur); }
+            flip.CenterY = cat != null ? -34 : -14;
+            body.Visibility = footL.Visibility = footR.Visibility = cat != null ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // ---------------- Pro: kedi ----------------
+        CatView cat; readonly Grid fur = new Grid(); double catX; bool catRight; int act; DateTime actAt, actUntil, blinkAt;
+
+        /// <summary>Suratin durumundan kedinin karesini secer.</summary>
+        void CatPose(DateTime now, bool asleep, bool dance, bool still, Native.POINT m)
+        {
+            double t = still ? 0 : now.TimeOfDay.TotalSeconds, gone = x - catX; catX = x;
+            if (Math.Abs(gone) > 0.4 && Math.Abs(gone) < 200 * k) catRight = gone > 0;
+            int Beat(double fps) => (int)(t * fps) % 8;
+            bool busy = held || air || hopping || walking || dive >= 0 || dance;
+            if (busy) { act = 0; actUntil = now.AddSeconds(4 + rnd.Next(6)); }
+            if (held) { cat.Show(CatView.Hang, Beat(7)); return; }
+            if (hopping || air) { tilt.Angle = 0; bob.Y = 0; cat.Show(CatView.Leap, 0, catRight); return; }
+            if (walking) { tilt.Angle = 0; bob.Y = 0; cat.Show(CatView.Walk, (int)(phase / (2 * Math.PI) * 8) % 8, catRight); return; }
+            if (!dance) bob.Y = 0;
+            if (asleep) { cat.Show(CatView.Nap, Beat(3), catRight); return; }
+            if (!busy && now > actUntil && !still)
+            {
+                act = act != 0 ? 0 : new[] { 0, CatView.Lick, CatView.Lick, CatView.Yawn, CatView.Nap }[rnd.Next(5)]; actAt = now;
+                actUntil = now.AddSeconds(act == CatView.Yawn ? 1.7 : act == CatView.Lick ? 3.5 : act == CatView.Nap ? 25 + rnd.Next(20) : 6 + rnd.Next(9));
+                if (act == CatView.Nap) thinkAt = Later(thinkAt, actUntil); // sekerleme bolunmesin
+            }
+            if (act == CatView.Yawn) { cat.Show(act, Math.Min(7, (int)((now - actAt).TotalSeconds / 0.21))); return; }
+            if (act == CatView.Nap) { cat.Show(act, Beat(3), catRight); return; }
+            if (act == CatView.Lick) { cat.Show(act, Beat(7)); return; }
+            if (now > blinkAt.AddSeconds(0.2)) blinkAt = now.AddSeconds(2.5 + rnd.NextDouble() * 4);
+            double dx = m.x - x;
+            cat.Show(now >= blinkAt ? CatView.Shut : dx < -110 * k ? CatView.Left : dx > 110 * k ? CatView.Right : CatView.Front, Beat(5));
         }
 
         /// <summary>Kendi panellerimizden biri uzerindeyse cekil.</summary>
@@ -381,6 +424,7 @@ namespace FloatingDock
             if (Visibility != Visibility.Visible) Visibility = Visibility.Visible;
             Native.GetCursorPos(out var m);
             eyes.Tick(x, y - 20 * k, m.x, m.y, playing);
+            if (cat != null) CatPose(now, asleep, dance, still, m);
             if (held && now > wowAt) { wowAt = now.AddSeconds(1); eyes.Surprise(); }
             Rate(held || air || hopping || dive >= 0 || walking || dance || now < fastUntil || Math.Abs(1 - squash.ScaleY) > 0.01);
         }

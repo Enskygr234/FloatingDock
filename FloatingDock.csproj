@@ -6,6 +6,8 @@
     <!-- ManagedShell (tepsi) System.Windows.Forms kullanir; tek exe'ye girmezse dock acilista coker -->
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
+    <!-- Pro Magaza deneme derlemesi: -p:ProDeneme=1 -->
+    <DefineConstants Condition="'$(ProDeneme)' == '1'">$(DefineConstants);PRO_DENEME</DefineConstants>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>FloatingDock</AssemblyName>
     <Version>2.2.0</Version>

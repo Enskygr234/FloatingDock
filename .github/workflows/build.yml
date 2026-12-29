@@ -206,7 +206,7 @@ jobs:
           $rk = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"; New-Item -Path $rk -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $rk FloatingDock '"C:\eski yer\FloatingDock (1).exe"'
           $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; $k1 = Kilitli; Shot "duzeltme-kilit"
           "TEST kilitliyken cokunce kilitli acildi: $(if ($var -and $k1) { 'TAMAM' } else { 'HATA' }) kayit=$var kilitli=$k1" | Tee-Object -FilePath $kz -Append
-          "TEST acilista baslatma yeni yeri gosteriyor: $(if ((Get-ItemProperty $rk).FloatingDock -eq "`"$exe`"") { 'TAMAM' } else { 'HATA' }) $((Get-ItemProperty $rk).FloatingDock)" | Tee-Object -FilePath $kz -Append
+          $yk = (Get-ItemProperty $rk).FloatingDock; $yd = $yk -eq ([char]34 + $exe + [char]34); "TEST acilista baslatma yeni yeri gosteriyor: $(if ($yd) { 'TAMAM' } else { 'HATA' }) $yk" | Tee-Object -FilePath $kz -Append
           Tus @(0x31, 0x32, 0x33, 0x34, 0x0D); Start-Sleep -Seconds 3; $k2 = Kilitli; "TEST dogru PIN acti, kayit silindi: $(if (-not $k2 -and -not (Test-Path $kf)) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $kz -Append
           if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
           "1" | Set-Content $kf; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 10; "TEST eski oturumun kaydi kilitlemedi: $(if (-not (Kilitli) -and -not (Test-Path $kf)) { 'TAMAM' } else { 'HATA' })" | Tee-Object -FilePath $kz -Append; $p.Kill(); $p.WaitForExit()

@@ -118,7 +118,7 @@ namespace FloatingDock
 
             // ---- vitrin ----
             var g = new Grid();
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(156) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             CatView cat = null;
             if (Pro.HasPack && (cat = new CatView { Height = 170, VerticalAlignment = VerticalAlignment.Bottom }).Load(look))
             {
@@ -137,7 +137,7 @@ namespace FloatingDock
             else g.Children.Add(new Viewbox { Height = 74, Child = Eyes.Sample("face", "happy") });
             var sp = new StackPanel { Margin = new Thickness(16, 6, 6, 6), VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(sp, 1); g.Children.Add(sp);
-            sp.Children.Add(White("FloatingDock Pro", 24, Theme.Heavy));
+            sp.Children.Add(White("FloatingDock Pro", 22, Theme.Heavy));
             sp.Children.Add(White("Dock'unda yaşayan tüylü bir kedi: yürür, uyur, esner, patisini yalar, imlecini kovalar.", 15, Theme.Regular, 215).WithMargin(new Thickness(0, 4, 0, 8)));
             sp.Children.Add(White(Pro.Owned ? "Pro açık" : "50 TL · bir kere öde, hep senin", 17, Theme.Heavy).WithMargin(new Thickness(0, 0, 0, 10)));
             var keys = new WrapPanel(); sp.Children.Add(keys);

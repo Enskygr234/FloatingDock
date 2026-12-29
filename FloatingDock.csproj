@@ -31,6 +31,9 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Remove="store\**" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="wallpapers\*.jpg" LogicalName="wallpapers/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

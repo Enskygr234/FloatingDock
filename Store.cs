@@ -32,6 +32,21 @@ namespace FloatingDock
         /// <summary>Windows gorev cubugunu gizleme izni. Store disinda dock her zamanki gibi gizler.</summary>
         public static bool HidesTaskbar => !Packaged || Settings.Current.StoreHideTaskbar;
 
+        /// <summary>Acikken kaldirilirsa gorev cubugunu geri getiren kucuk surec (store/temizlik). Paketin disinda calissin diye gecici klasorden baslar.</summary>
+        public static void LaunchCleaner(string state)
+        {
+            if (!Packaged || !HidesTaskbar) return;
+            try
+            {
+                var from = Path.Combine(AppContext.BaseDirectory, "FloatingDockTemizlik.exe"); if (!File.Exists(from)) return;
+                var dir = Path.Combine(Path.GetTempPath(), "FloatingDock"); Directory.CreateDirectory(dir);
+                var to = Path.Combine(dir, "FloatingDockTemizlik.exe");
+                try { File.Copy(from, to, true); } catch (IOException) { } // onceki hala kapaniyor: ayni dosya
+                using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(to, Environment.ProcessId + " \"" + state + "\"") { UseShellExecute = false, WorkingDirectory = dir });
+            }
+            catch (Exception ex) { Program.Log(ex); }
+        }
+
         /// <summary>Siteden indirilen surumden gecenlerin ayarlari gelsin (bir kez).</summary>
         public static void Import()
         {

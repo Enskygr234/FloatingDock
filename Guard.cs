@@ -18,6 +18,7 @@ namespace FloatingDock
         {
             try { using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--guard " + Environment.ProcessId) { UseShellExecute = false }); }
             catch (Exception ex) { Program.Log(ex); }
+            Store.LaunchCleaner(StateFile);
         }
 
         /// <summary>--guard &lt;pid&gt;</summary>

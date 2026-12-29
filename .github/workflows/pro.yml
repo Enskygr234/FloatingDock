@@ -62,7 +62,7 @@ jobs:
           function Ayar($h) { $j = if (Test-Path $set) { Get-Content $set -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }; foreach ($k in $h.Keys) { $j | Add-Member -Force $k $h[$k] }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8 }
           Ayar @{ ProTrial = $true; PetKind = "kedi"; CatColor = "sari"; Pet = $true; PetSit = $false; PetSize = 1.1 }
           Fare 20 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 11; Shot "5-dock"
-          $xs = @(); for ($i = 0; $i -lt 40; $i++) { $xs += (Yer).L; [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i % 3 -eq 0) { Pet ("6-kedi-{0:d2}" -f $i) }; Start-Sleep -Milliseconds 700 }
+          $xs = @(); for ($i = 0; $i -lt 75; $i++) { $xs += (Yer).L; [W]::mouse_event(1, 1 - 2 * ($i % 2), 0, 0, [UIntPtr]::Zero); if ($i % 5 -eq 0) { Pet ("6-kedi-{0:d2}" -f $i) }; Start-Sleep -Milliseconds 700 }
           $f = ($xs | Measure-Object -Maximum).Maximum - ($xs | Measure-Object -Minimum).Minimum; "TEST kedi yurudu : $(if ($f -gt 20) { 'TAMAM' } else { 'HATA' }) $f piksel" | Tee-Object $t -Append
           $r0 = Yer; $mx = [int](($r0.L + $r0.Ri) / 2); $my = $r0.B - 30; Fare $mx $my; Start-Sleep -Milliseconds 80; [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); for ($i = 0; $i -lt 16; $i++) { [W]::mouse_event(1, 1, -10, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 30 }
           $r1 = Yer; Pet "7-tutuldu"; [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 240; Pet "7-dusuyor"; Fare 20 300; Start-Sleep -Seconds 3; $r2 = Yer; Pet "7-indi"

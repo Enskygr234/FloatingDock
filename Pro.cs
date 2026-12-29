@@ -153,7 +153,7 @@ namespace FloatingDock
                     error = Pro.Install(f); refresh();
                 }));
             else if (!Pro.Owned)
-                keys.Children.Add(Flyout.PrimaryButton("Satın al (denemede bedava)", () => { S.ProTrial = true; S.PetKind = "kedi"; S.CatColor = look; S.Pet = true; Save(); }));
+                keys.Children.Add(Flyout.PrimaryButton("Satın al (bedava)", () => { S.ProTrial = true; S.PetKind = "kedi"; S.CatColor = look; S.Pet = true; Save(); }));
             else
             {
                 var b = Flyout.SecondaryButton("Denemeyi sıfırla", () => { S.ProTrial = false; S.PetKind = "klasik"; Save(); });

@@ -555,7 +555,7 @@ namespace FloatingDock
 
         void OpenPanel()
         {
-            double k = VisualTreeHelper.GetDpi(this).DpiScaleX; FloatingDock.GlassPanel.Toggle(Screens.Primary, (Left + WinW / 2 + pillShift.X) * k, cur); hovering = false; ApplyState();
+            double k = VisualTreeHelper.GetDpi(this).DpiScaleX; FloatingDock.GlassPanel.Toggle(Screens.Primary, (Left + WinW / 2 + pillShift.X) * k, cur, new Rect(0, pill.Margin.Top, Math.Max(60, pill.ActualWidth), Math.Max(24, pill.ActualHeight))); hovering = false; ApplyState();
         }
         void OnDragMove(object sender, System.Windows.Input.MouseEventArgs e)
         {

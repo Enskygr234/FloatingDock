@@ -39,18 +39,21 @@ if ($env:TEMALAR) { foreach ($tm in "light", "dark") {
 } }
 # denetim ekrani
 Ayar @{ DesignVersion = 2030; TopStyle = "glow"; DockLook = "plain"; Theme = "dark"; IslandX = 0.5 }
-foreach ($d in "sakura-dali", "samanyolu", "bulut-denizi") {
+foreach ($d in "gol-evi", "samanyolu", "sakura-dali") {
   Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", $d -Wait
   Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
-  Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "denetim-$d"; Sonuc "denetim acildi $d" ([bool](Bul "Wi-Fi, a") -and !$p.HasExited)
+  Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); foreach ($q in 1..4) { Shot "acilis-$d-$q" (New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 260), 0, 520, 380) }; Start-Sleep -Seconds 2; Shot "denetim-$d"; Sonuc "denetim acildi $d" ([bool](Bul "Wi-Fi, a") -and !$p.HasExited)
   if ($d -eq "samanyolu") {
     [void](Bas "Rahatsız etme"); Start-Sleep -Milliseconds 700; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "denetim rahatsiz etme" ($j.DoNotDisturb -eq $true); [void](Bas "Rahatsız etme")
-    [void](Bas "Güç"); Start-Sleep -Milliseconds 700; [void](Bas "Kapat"); Start-Sleep -Milliseconds 700; Shot "denetim-guc"; Sonuc "guc iki dokunus" ([bool](Bul "Kapat, emin misin"))
+    [void](Bas "Güç"); Start-Sleep -Milliseconds 700; [void](Bas "Kapat"); Start-Sleep -Milliseconds 700; Shot "denetim-guc"; [void](Bas "Müzik düğmeleri"); Start-Sleep -Milliseconds 700; Shot "denetim-muzik"; Fare ($sc.Width / 2 + 100) 142; [W2]::Bas(); Start-Sleep -Milliseconds 80; [W2]::Birak(); Sonuc "guc iki dokunus" ([bool](Bul "Kapat, emin misin"))
     Tus 0x1B; Start-Sleep -Seconds 1; Sonuc "denetim esc ile kapandi" (!(Bul "Wi-Fi, a"))
     Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 300; [W2]::Bas(); foreach ($y in 28, 36, 46, 60) { Fare ($sc.Width / 2 - 20) $y; Start-Sleep -Milliseconds 60 }; [W2]::Birak(); Start-Sleep -Seconds 2; Sonuc "asagi cekince acildi" ([bool](Bul "Wi-Fi, a"))
     [void](Bas "Bluetooth cihazları"); Start-Sleep -Seconds 2; Shot "denetim-bt"; Sonuc "bluetooth listesi acildi" (!$p.HasExited) }
   Kapat
 }
+# baslat ve dock'un simdiki hali
+foreach ($tm in "light", "dark") { Ayar @{ Theme = $tm; TopStyle = "classic"; DockLook = "plain"; Palette = "graphite" }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "dock-$tm"
+  if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "baslat-$tm"; Tus 0x1B; Start-Sleep -Seconds 1 }; Sonuc "baslat $tm" (!$p.HasExited); Kapat }
 # hareketli duvar kagidi
 Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
 function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }

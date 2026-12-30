@@ -208,7 +208,7 @@ namespace FloatingDock
             {
                 var c = WaveBrush(st) ?? B(m.label == "RAM" ? 0xB59BFFu : m.label == "Telefon" ? 0x7FE0B5u : 0x8FD3FFu);
                 var r = Ring(m.pct, m.hot ? hot : c, m.label, m.value, ink, dim, m.hot ? hot : ink, track);
-                ((FrameworkElement)r.Children[1]).MinWidth = 32; r.Background = Brushes.Transparent; r.ToolTip = m.tip; r.Margin = new Thickness(n++ == 0 ? 0 : 12, 0, 0, 0); row.Children.Add(r);
+                ((FrameworkElement)r.Children[1]).MinWidth = 32; r.Background = Brushes.Transparent; r.ToolTip = m.tip; ToolTipService.SetPlacement(r, System.Windows.Controls.Primitives.PlacementMode.Bottom); ToolTipService.SetVerticalOffset(r, 14); ToolTipService.SetInitialShowDelay(r, 900); r.Margin = new Thickness(n++ == 0 ? 0 : 12, 0, 0, 0); row.Children.Add(r);
             }
         }
         /// <summary>Stilin ana yazi rengi (seritteki dugmeler icin).</summary>

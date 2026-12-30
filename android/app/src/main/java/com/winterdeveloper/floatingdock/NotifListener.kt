@@ -35,6 +35,30 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
     companion object {
         var instance: NotifListener? = null
             private set
+        /** Android dinleyiciyi gercekten bagladi mi? Izin acik olsa da pil tasarrufu ya da guncelleme sonrasi uyuyakalabilir. */
+        @Volatile var live = false
+            private set
+        private var kicked = 0L
+
+        /** "ok" | "izin" (kullanici acmali) | "uyuyor" (biz uyandirmayi deneriz) */
+        fun health(c: Context) = if (!hasAccess(c)) "izin" else if (live) "ok" else "uyuyor"
+
+        /** Izin var ama dinleyici bagli degilse yeniden baglanmasini iste; olmazsa servisi kapatip ac. */
+        fun wakeUp(c: Context) {
+            if (live || !hasAccess(c)) return
+            val app = c.applicationContext; val me = ComponentName(app, NotifListener::class.java)
+            try { requestRebind(me) } catch (_: Exception) { }
+            val now = System.currentTimeMillis()
+            if (now - kicked < 10 * 60000) return
+            kicked = now
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (!live && hasAccess(app)) try {
+                    val pm = app.packageManager
+                    pm.setComponentEnabledSetting(me, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                    pm.setComponentEnabledSetting(me, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+                } catch (_: Exception) { }
+            }, 8000)
+        }
 
         /** Bildirim erisimi verilmis mi? */
         fun hasAccess(c: Context): Boolean {
@@ -96,7 +120,9 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
     }
 
     override fun onListenerConnected() {
-        connected = true
+        connected = true; live = true
+        Link.ui { Prefs.version.intValue++ }
+        LinkService.running?.healthChanged()
         lifecycleRegistry.currentState = Lifecycle.State.RESUMED
         try {
             val msm = getSystemService(MediaSessionManager::class.java)
@@ -108,7 +134,10 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
     }
 
     override fun onListenerDisconnected() {
-        connected = false
+        connected = false; live = false
+        Link.ui { Prefs.version.intValue++ }
+        LinkService.running?.healthChanged()
+        try { requestRebind(me) } catch (_: Exception) { }
         try { sessions?.removeOnActiveSessionsChangedListener(sessionsChanged) } catch (_: Exception) { }
         removeWindow()
     }
@@ -117,7 +146,7 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
         removeWindow()
         current?.unregisterCallback(mediaCallback)
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
-        if (instance === this) instance = null
+        if (instance === this) { instance = null; live = false }
         super.onDestroy()
     }
 
@@ -224,22 +253,59 @@ class NotifListener : NotificationListenerService(), LifecycleOwner, SavedStateR
     fun resendCall() { if (calls.isNotEmpty()) Link.ui { sendCall(true) } }
     override fun onNotificationRemoved(sbn: StatusBarNotification) { if (calls.remove(sbn.key) && calls.isEmpty()) sendCall(false) }
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Gonderilenler: uygulamalar (orn. WhatsApp) her yeni mesajda eskileri de yeniden bildirir, ayni mesaj iki kez gitmesin. */
+    private val sent = object : LinkedHashMap<String, String>() { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>?) = size > 80 }
+    /** Baglanti yokken gelenler: 10 dakika icinde baglanirsak ve bildirim hala duruyorsa gonderilir. */
+    private val missed = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    fun flushMissed() {
+        main.post {
+            val keys = synchronized(missed) { missed.toList().also { missed.clear() } }
+            if (keys.isEmpty()) return@post
+            val old = System.currentTimeMillis() - 10 * 60000
+            try { activeNotifications?.filter { it.key in keys && it.postTime > old }?.sortedBy { it.postTime }?.takeLast(5)?.forEach { forwardToPc(it) } } catch (_: Exception) { }
+        }
+    }
+
+    private fun loud(sbn: StatusBarNotification): Boolean = try {
+        val r = Ranking()
+        !currentRanking.getRanking(sbn.key, r) || r.importance >= NotificationManager.IMPORTANCE_DEFAULT
+    } catch (_: Exception) { true }
+    private fun isSummary(sbn: StatusBarNotification) = (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0
+    private fun isMessage(n: Notification) = n.category == Notification.CATEGORY_MESSAGE || n.extras.containsKey(Notification.EXTRA_MESSAGES) || replyAction(n) != null
+    private fun group(sbn: StatusBarNotification) = try { activeNotifications?.filter { it.key != sbn.key && it.packageName == sbn.packageName && it.groupKey == sbn.groupKey } ?: emptyList() } catch (_: Exception) { emptyList() }
+
     /** Bilgisayara bagliysa bildirimi oraya da gonder (sessiz / suren / grup ozeti olanlar haric). */
     private fun forwardToPc(sbn: StatusBarNotification) {
-        if (!Link.sendNotifs || !Link.connected()) return
+        if (!Link.sendNotifs) return
         val n = sbn.notification
-        if (sbn.isOngoing || (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0 || n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return
-        try {
-            val r = Ranking()
-            if (currentRanking.getRanking(sbn.key, r) && r.importance < NotificationManager.IMPORTANCE_DEFAULT) return
-        } catch (_: Exception) { }
+        if (sbn.isOngoing || n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return
+        val summary = isSummary(sbn)
+        if (!summary && loud(sbn)) { sendToPc(sbn); return }
+        // Mesaj uygulamalari sesi grubun ozetine, yaziyi "sessiz" tek bildirime koyabilir; tersi de olur (yalniz ozet).
+        // Ikisi pes pese geldigi icin biraz bekleyip gruba bakariz. Susturulan sohbette ozet de sessizdir: gonderilmez.
+        if (summary && !loud(sbn) || !isMessage(n)) return
+        main.postDelayed({
+            val others = group(sbn)
+            if (if (summary) others.none { !isSummary(it) } else others.any { isSummary(it) && loud(it) }) sendToPc(sbn)
+        }, 900)
+    }
+
+    private fun sendToPc(sbn: StatusBarNotification) {
+        val n = sbn.notification
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
         if (title.isNullOrEmpty()) return
-        val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim() ?: ""
+        // sohbet bildiriminde en son mesaj: "2 yeni mesaj" yerine mesajin kendisi
+        @Suppress("DEPRECATION")
+        val last = try { n.extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? android.os.Bundle } catch (_: Exception) { null }
+        val text = (last?.getCharSequence("text")?.takeIf { it.isNotBlank() } ?: n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim() ?: ""
         val pkg = sbn.packageName
         NotifApps.seen(this, pkg, appLabel(pkg))
         if (NotifApps.muted(this, pkg)) return
         if ((replied[sbn.key] ?: 0L) > System.currentTimeMillis() - 6000) return
+        if (!Link.connected()) { missed.add(sbn.key); return }
+        val mark = title + "|" + text + "|" + (last?.getLong("time") ?: n.`when`)
+        synchronized(sent) { if (sent[sbn.key] == mark) return; sent[sbn.key] = mark }
         val key = sbn.key
         val canReply = replyAction(n) != null
         Thread {

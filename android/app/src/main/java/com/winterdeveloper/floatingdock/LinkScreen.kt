@@ -130,10 +130,32 @@ fun LinkScreen() {
                 }
             }
         }
+        // en sik sorun: baglanti var ama bildirim izni kapali, mesajlar bilgisayara gitmiyor
+        val health = remember(resumed, Prefs.version.intValue, Link.sendNotifs) { if (resumed) NotifListener.wakeUp(ctx); NotifListener.health(ctx) }
+        if (Link.sendNotifs && health == "izin" && !WindowInsets.isImeVisible) NoAccess()
         Box(Modifier.weight(1f)) {
             when (tab) { 0 -> HomeTab(); 1 -> RemoteTab(); 2 -> FilesTab(); else -> SettingsTab(scan) }
         }
         if (!WindowInsets.isImeVisible) NavBar(tab) { tab = it } else Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** Bildirim erisimi kapali uyarisi. APK elle kuruldugunda Android 13+ bu izni "kisitlanmis ayar" diye kilitler: yolunu da gosterir. */
+@Composable private fun NoAccess() {
+    val p = LocalPalette.current
+    val ctx = LocalContext.current
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().glass(p, RoundedCornerShape(20.dp), p.ink(0.1f)).padding(16.dp)) {
+        Txt(L.t("Mesajların bilgisayara gitmiyor", "Your messages aren't reaching the PC"), 16, p.text, FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        Txt(L.t("Bildirim erişimi kapalı. İzni aç, listeden FloatingDock'u seç.", "Notification access is off. Turn it on and pick FloatingDock."), 13, p.text2, maxLines = 3)
+        Spacer(Modifier.height(10.dp))
+        Btn(L.t("İzni aç", "Turn on"), true, Modifier.fillMaxWidth()) { Apps.open(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            Spacer(Modifier.height(10.dp))
+            Txt(L.t("Anahtar soluksa ya da \"Kısıtlanmış ayar\" derse: aşağıdan uygulama bilgisini aç, sağ üstteki üç noktadan \"Kısıtlanmış ayarlara izin ver\"i seç, sonra tekrar dene.", "If the switch is greyed out or says \"Restricted setting\": open app info below, tap the three dots at the top right, choose \"Allow restricted settings\", then try again."), 12, p.text2, maxLines = 6)
+            Spacer(Modifier.height(8.dp))
+            Btn(L.t("Uygulama bilgisi", "App info"), false, Modifier.fillMaxWidth()) { Apps.open(ctx, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))) }
+        }
     }
 }
 

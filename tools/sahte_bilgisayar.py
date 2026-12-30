@@ -77,6 +77,19 @@ try:
     m = c.wait(lambda m: m["t"] == "notif"); say(m is not None and "Merhaba" in m["title"], "telefon bildirimi bilgisayara geldi: %s" % (m and m["title"]))
     say(m is not None and m.get("reply") is False, "cevap dugmesi olmayan bildirim 'cevaplanamaz' diye geldi")
     # v2.2: mesaja bilgisayardan cevap (WhatsApp gibi "Cevapla" dugmeli sahte uygulama)
+    G = "am start -n com.fd.yardimci/.Gonder --es is "
+    sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["title"] == "grup" and m["text"] == "Naber" and m.get("reply") is True, "WhatsApp gibi sessiz tek bildirim geldi: %r" % (m and (m["title"], m["text"], m.get("reply"))))
+    sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "ayni mesaj iki kez gelmedi")
+    sh(G + "grup --es metin Yeni --el saat 3000"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["text"] == "Yeni", "ayni sohbette yeni mesaj geldi")
+    sh(G + "sustur"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "susturulan sohbet gelmedi")
+    sh(G + "ozet --es metin Tek"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["text"] == "Tek", "yalniz ozet gonderen uygulama da geldi")
+    # baglanti kopukken gelen mesaj baglaninca gelsin
+    c.s.close(); time.sleep(1); sh(G + "grup --es metin Kopukken --el saat 9000"); c = Conn(srv.accept()[0]); m = c.wait(lambda m: m["t"] == "notif", 10); say(m is not None and m["text"] == "Kopukken", "kopukken gelen mesaj baglaninca geldi: %r" % (m and m["text"]))
+    # bildirim izni kapaninca bilgisayar da telefon da soylesin, acilinca duzelsin
+    L = "%s/%s.NotifListener" % (PKG, CLS); sh("am start -n %s/%s.LinkActivity" % (PKG, CLS)); time.sleep(2)
+    sh("cmd", "notification", "disallow_listener", L); m = c.wait(lambda m: m["t"] == "status" and m.get("nl") == "izin", 15); say(m is not None, "izin kapandi haberi geldi")
+    sh("input keyevent HOME"); time.sleep(1); sh("am start -n %s/%s.LinkActivity" % (PKG, CLS)); time.sleep(3); shot("bildirim-izni")
+    sh("cmd", "notification", "allow_listener", L); m = c.wait(lambda m: m["t"] == "status" and m.get("nl") == "ok", 20); say(m is not None, "izin acilinca duzeldi")
     sh("am start -n com.fd.yardimci/.Gonder")
     m = c.wait(lambda m: m["t"] == "notif" and m.get("title") == "Ayşe")
     say(m is not None and m.get("reply") is True and m.get("key"), "cevaplanabilen mesaj anahtariyla geldi")

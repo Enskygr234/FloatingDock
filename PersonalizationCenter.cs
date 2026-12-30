@@ -28,6 +28,7 @@ namespace FloatingDock
             ("calistir", "\uE768", "Çalıştır (Win+R)", "Kısayolları, geçmişi ve açılacağı yer"),
             ("duvar", "", "Duvar Kâğıtları", "Hazır duvar kâğıtları, kendi görsellerin ve her ekrana ayrı seçim"),
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
+            ("tema", "\uE70F", "Kendi Teman", "Renklerini, süsünü ve süzülen şeyi seç; arkadaşınla paylaş"),
             ("performans", "\uEC4A", "Performans", "Akıcı, dengeli ya da tasarruf"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
             ("telefon", "", "Telefon", "FloatingDock telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
@@ -328,6 +329,7 @@ namespace FloatingDock
                 case "calistir": BuildRun(); preview.Mode = "desktop"; previewCaption.Text = "Win+R'ye bas, hemen dene."; break;
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = "Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."; break;
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = "Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."; break;
+                case "tema": BuildOwn(); preview.Mode = "dock"; previewCaption.Text = "Şu an kullandığın görünüm. Yaptığın temayı “Kaydet ve kullan” deyince burada da görürsün."; break;
                 case "performans": BuildPerf(); preview.Mode = "dock"; previewCaption.Text = "Performans ayarı dock, üst kapsül ve ölçümlerin hızını belirler."; break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = "“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."; break;
                 case "telefon": BuildPhone(); preview.Mode = "phone"; previewCaption.Text = "Telefonundan gelen bildirimler ekranın üstündeki kapsülde görünür."; break;
@@ -520,7 +522,7 @@ namespace FloatingDock
         UIElement DockLooks()
         {
             var wp = new WrapPanel(); bool dark = Theme.PreviewColors(S.Theme, S.Palette, S.Accent).dark;
-            foreach (var (key, name, desc) in DockLook.All)
+            foreach (var (key, name, desc) in S.OwnThemes.Select(t => (key: "own:" + t.Id, name: t.Name, desc: "Kendi teman")).Concat(DockLook.All))
             {
                 var k = key; bool on = DockLook.Now == k;
                 var sp = new StackPanel { Width = 170, Margin = new Thickness(7) };
@@ -538,6 +540,10 @@ namespace FloatingDock
         /// <summary>Temanin kucuk ornegi: ustte (istenirse) kapsul, altta dock.</summary>
         static UIElement LookSample(string look, bool dark, string capsule)
         {
+            OwnThemes.SampleDark = dark; try { return LookSampleIn(look, dark, capsule); } finally { OwnThemes.SampleDark = null; }
+        }
+        static UIElement LookSampleIn(string look, bool dark, string capsule)
+        {
             var g = new Grid { Height = capsule == null ? 66 : 104, IsHitTestVisible = false, ClipToBounds = true };
             g.Children.Add(new Border { CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new LinearGradientBrush(dark ? Color.FromRgb(0x1C, 0x25, 0x3D) : Color.FromRgb(0xB9, 0xCF, 0xE6), dark ? Color.FromRgb(0x31, 0x2C, 0x55) : Color.FromRgb(0xDC, 0xD3, 0xEC), 40) });
             var icons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -551,6 +557,88 @@ namespace FloatingDock
             dock.Children.Add(icons); g.Children.Add(dock);
             if (capsule != null) g.Children.Add(new Viewbox { Child = CapsuleStyle.Sample(capsule, 2), Height = 22, StretchDirection = StretchDirection.DownOnly, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 9, 8, 0) });
             return g;
+        }
+
+        // ================= Kendi teman =================
+        OwnTheme own;
+        void BuildOwn()
+        {
+            own ??= OwnThemes.Find(DockLook.Now) is { } used ? OwnThemes.Copy(used) : new OwnTheme();
+            OwnThemes.Draft = own;
+            var show = new WrapPanel();
+            void Show()
+            {
+                show.Children.Clear();
+                foreach (var dk in new[] { false, true })
+                {
+                    var sp = new StackPanel { Width = 184, Margin = new Thickness(0, 0, 8, 0) }; sp.Children.Add(LookSample("own:taslak", dk, "own:taslak"));
+                    var t = T(dk ? "Koyu modda" : "Açık modda", Theme.Caption, Theme.TextTertiary); t.Margin = new Thickness(4, 5, 0, 0); sp.Children.Add(t); show.Children.Add(sp);
+                }
+            }
+            Show(); Block(null, null, show);
+            var name = Field(own.Name, OwnThemes.NameMax, "Temanın adı"); name.TextChanged += (s, e) => own.Name = name.Text;
+            Row("Adı", null, name);
+            void Hue(string title, int v, Action<int> set) => Slider(title, null, 0, 359, v, x => OwnThemes.HueName(x), x => { set((int)Math.Round(x)); Show(); });
+            Hue("1. renk", own.H1, v => own.H1 = v); Hue("2. renk", own.H2, v => own.H2 = v);
+            Slider("Canlılık", "Solda gri ve sade, sağda capcanlı", 0, 100, own.Sat, x => "%" + Math.Round(x), x => { own.Sat = (int)Math.Round(x); Show(); });
+            UIElement Chips((string key, string name)[] all, string cur, string kind, Action<string> set)
+            {
+                var wp = new WrapPanel();
+                foreach (var (key, nm) in all)
+                {
+                    var k = key; bool on = k == cur; var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 7, 12, 7) };
+                    if (kind == "Süs" && DockLook.Mini(k, 17) is { } m) { m.Margin = new Thickness(0, 0, 7, 0); sp.Children.Add(m); }
+                    sp.Children.Add(T(nm, Theme.Body, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular));
+                    var b = Flyout.Clickable(sp, () => { set(k); Redraw(); }, Theme.RadiusMd, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                    b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 0, 7, 7);
+                    System.Windows.Automation.AutomationProperties.SetName(b, kind + ": " + nm + (on ? ", seçili" : "")); wp.Children.Add(b);
+                }
+                return wp;
+            }
+            Block("Süsü", "Dock'un köşelerine ve üst kapsülün iki yanına konur", Chips(OwnThemes.Ornaments, own.Orn, "Süs", v => own.Orn = v));
+            Block("Süzülen şey", "Fareyi üstüne getirince dökülür", Chips(OwnThemes.Drifts, own.Drift, "Süzülen", v => own.Drift = v));
+            var say = T("", Theme.Caption, Theme.TextSecondary); say.TextWrapping = TextWrapping.Wrap; say.Margin = new Thickness(6, 0, 0, 6);
+            void Use(string key)
+            {
+                var t = OwnThemes.Find(key); if (t == null) return;
+                S.DockLook = S.TopStyle = key; (S.Palette, S.Accent) = OwnThemes.Nearest(t); Changed(true, true); Redraw();
+            }
+            pane.Children.Add(Buttons(
+                Flyout.PrimaryButton("Kaydet ve kullan", () => { var key = OwnThemes.Save(own); if (key == null) { say.Text = "En çok " + OwnThemes.Max + " tema olur. Önce birini sil."; return; } Use(key); }),
+                Flyout.SecondaryButton("Şansıma", () =>
+                {
+                    var q = Random.Shared; own.H1 = q.Next(360); own.H2 = (own.H1 + q.Next(20, 90) * (q.Next(2) == 0 ? 1 : -1) + 360) % 360; own.Sat = q.Next(55, 96);
+                    own.Orn = OwnThemes.Ornaments[q.Next(1, OwnThemes.Ornaments.Length)].key; own.Drift = OwnThemes.Drifts[q.Next(1, OwnThemes.Drifts.Length)].key; Redraw();
+                }),
+                Flyout.SecondaryButton("Yeni", () => { own = new OwnTheme(); Redraw(); }),
+                Flyout.SecondaryButton("Kodu kopyala", () => { try { Clipboard.SetText(OwnThemes.Code(own)); say.Text = "Tema kodu kopyalandı. Arkadaşına yapıştır, o da “Kod yapıştır” desin."; } catch (Exception ex) { Program.Log(ex); say.Text = "Pano şu an meşgul, bir daha dene."; } }),
+                Flyout.SecondaryButton("Kod yapıştır", () =>
+                {
+                    string c = null; try { c = Clipboard.ContainsText() ? Clipboard.GetText() : null; } catch (Exception ex) { Program.Log(ex); }
+                    if (OwnThemes.Parse(c) is { } t) { own = t; Redraw(); } else say.Text = "Panoda tema kodu yok. Kod WINTER- diye başlar; hepsini kopyala, sonra yeniden bas.";
+                })));
+            pane.Children.Add(say);
+            if (S.OwnThemes.Count == 0) return;
+            Group("Temaların", "Kullanmak için üstüne bas");
+            var saved = new WrapPanel(); bool dark = Theme.PreviewColors(S.Theme, S.Palette, S.Accent).dark;
+            foreach (var x in S.OwnThemes.ToList())
+            {
+                var t = x; string key = "own:" + t.Id; bool on = DockLook.Now == key;
+                var card = new StackPanel { Width = 170, Margin = new Thickness(7) }; card.Children.Add(LookSample(key, dark, key));
+                var foot = new Grid { Margin = new Thickness(4, 5, 0, 0) }; var nm = T(t.Name, Theme.Body, Theme.TextPrimary, Theme.Bold); nm.MaxWidth = 100; nm.HorizontalAlignment = HorizontalAlignment.Left; nm.VerticalAlignment = VerticalAlignment.Center; foot.Children.Add(nm);
+                var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                acts.Children.Add(Flyout.IconButton("\uE70F", "Düzenle: " + t.Name, () => { own = OwnThemes.Copy(t); Select("tema"); }, 28, 12));
+                acts.Children.Add(Flyout.IconButton("\uE74D", "Sil: " + t.Name, () =>
+                {
+                    if (MessageBox.Show(this, "“" + t.Name + "” teması silinsin mi?", "Kendi Teman", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    S.OwnThemes.Remove(t); if (own?.Id == t.Id) own.Id = ""; if (S.DockLook == key) S.DockLook = "plain"; if (S.TopStyle == key) S.TopStyle = "classic"; Changed(false, true); Redraw();
+                }, 28, 12));
+                foot.Children.Add(acts); card.Children.Add(foot);
+                var b = Flyout.Clickable(card, () => Use(key), Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Temam: " + t.Name + (on ? ", seçili" : "")); saved.Children.Add(b);
+            }
+            pane.Children.Add(saved);
         }
 
         // ================= Guvenlik kilidi =================
@@ -1363,6 +1451,8 @@ namespace FloatingDock
                 Block("Ekran", "Her monitöre ayrı duvar kâğıdı seçebilirsin. " + string.Join(" · ", mons.Select(m => m.Label)),
                     Flyout.Segmented(labels, Math.Max(0, Array.IndexOf(keys, wpMonitor)), i => { wpMonitor = keys[i]; wpSelected = Wallpapers.Selected(wpMonitor ?? LivePreview.PrimaryMonitor); Select("duvar"); }));
             }
+            LiveWalls();
+            Group("Duvar kâğıtları");
             var gallery = new WrapPanel();
             string usedHere = Wallpapers.Selected(wpMonitor ?? LivePreview.PrimaryMonitor);
             foreach (var id in Wallpapers.All())
@@ -1413,7 +1503,7 @@ namespace FloatingDock
             }, AddImage, 16);
             addB.ToolTip = "Kişisel fotoğraf ya da görsel ekle (JPG, PNG, BMP)";
             gallery.Children.Add(addB);
-            Block("Duvar kâğıtları", "Tıkla: sağdaki önizlemede gör · ✕: kendi görselini kaldır", gallery);
+            Block(null, "Tıkla: sağdaki önizlemede gör · ✕: kendi görselini kaldır", gallery);
             galleryHost = (Border)pane.Children[pane.Children.Count - 1];
 
             Row("Yerleşim", "Görsel ekrana nasıl yerleşsin", Seg(new[] { "Doldur", "Sığdır", "Ortala" }, new[] { "fill", "fit", "center" }, S.WallpaperFit, v => { Wallpapers.SetFit(v); }));
@@ -1429,13 +1519,54 @@ namespace FloatingDock
                 Group("Windows duvar kâğıdı");
                 Row("Eski duvar kâğıdına dön", "Winter'dan önce kullandığın Windows duvar kâğıtları geri gelir", Flyout.SecondaryButton("Geri al", () =>
                 {
-                    bool ok = Wallpapers.Restore();
+                    S.LiveWall = ""; bool ok = Wallpapers.Restore();
                     wpStatus.Text = ok ? "Windows duvar kâğıdı geri yüklendi." : "Geri yüklenemedi (ayrıntı error.log'da).";
                     preview.Wallpaper = null; Select("duvar");
                 }));
             }
             if (wpSelected != null) preview.Wallpaper = wpSelected;
             previewExtra.Children.Add(Flyout.SecondaryButton("Tam ekran önizle", () => FullPreview(wpSelected ?? "winter-night")));
+        }
+
+        /// <summary>Hareketli duvar kagitlari: hazir ikililer ve kendi resminin ustune hareket.</summary>
+        void LiveWalls()
+        {
+            Group("Hareketli duvar kâğıtları", "Tıkla, masaüstün canlansın. Pencere ekranı kaplayınca, oyunda ve kilit ekranında kendiliğinden durur");
+            if (Perf.Saver) Note("Performans “Tasarruf”ta olduğu için şu an hareket etmez.");
+            var wp = new WrapPanel(); string here = Wallpapers.Selected(LivePreview.PrimaryMonitor);
+            foreach (var x in LiveWall.Sets)
+            {
+                var z = x; bool on = LiveWall.Now == z.effect && here == z.wall;
+                var g = new Grid { Width = 170, Height = 96, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, 170, 96), 11, 11) };
+                g.Children.Add(new Image { Source = Wallpapers.Thumbnail(z.wall), Stretch = Stretch.UniformToFill }); g.Children.Add(new LiveScene(z.effect, 45, 21));
+                var card = new StackPanel { Margin = new Thickness(7) }; card.Children.Add(g);
+                var nm = T(z.name, Theme.Body, Theme.TextPrimary, Theme.Bold); nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
+                var b = Flyout.Clickable(card, () => _ = UseLive(z.wall, z.effect), Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Hareketli: " + z.name + (on ? ", seçili" : "")); wp.Children.Add(b);
+            }
+            pane.Children.Add(wp);
+            var chips = new WrapPanel();
+            foreach (var (key, name) in LiveWall.Effects)
+            {
+                var k = key; bool on = LiveWall.Now == k; var t = T(name, Theme.Body, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular); t.Margin = new Thickness(12, 7, 12, 7);
+                var b = Flyout.Clickable(t, () => { S.LiveWall = k; Changed(false, true); Redraw(); }, Theme.RadiusMd, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 0, 7, 7);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Hareket: " + name + (on ? ", seçili" : "")); chips.Children.Add(b);
+            }
+            Block("Hareket", "Şu anki duvar kâğıdının üstüne gelir. Kendi fotoğrafına da olur", chips);
+            if (LiveWall.State == "olmadi") Note("Bu bilgisayarda masaüstünün arkasına yerleşemedi. Resmin yine duvar kâğıdı olarak kalır.");
+            if (LiveWall.Now.Length == 0) return;
+            Slider("Yoğunluk", null, 40, 160, S.LiveAmount, x => "%" + Math.Round(x), x => S.LiveAmount = (int)Math.Round(x));
+            if (Battery.HasBattery) Row("Pilde dursun", "Şarja takınca yeniden başlar", Tog("Pilde dursun", S.LiveBattery, v => S.LiveBattery = v));
+        }
+
+        async Task UseLive(string wall, string effect)
+        {
+            wpStatus.Text = "Hazırlanıyor…";
+            var err = await Wallpapers.ApplyAsync(wall, null, "fill");
+            if (err != null) { wpStatus.Text = err; Redraw(); return; }
+            S.LiveWall = effect; wpSelected = wall; preview.Wallpaper = wall; Changed(false, true); Redraw();
         }
 
         Border galleryHost;

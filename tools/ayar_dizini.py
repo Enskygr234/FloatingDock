@@ -4,7 +4,7 @@ import re, sys, pathlib
 kok = pathlib.Path(__file__).resolve().parent.parent
 src = (kok / 'PersonalizationCenter.cs').read_text(encoding='utf-8-sig')
 SAYFA = dict(BuildDock='dock', BuildLock='kilit', LockBacks='kilit', BuildGame='oyun', BuildAreas='alan', BuildArea='alan', BuildTop='ust', TopRest='ust', CapsuleStyles='ust', TopParts='ust',
-             BuildRun='calistir', RunFavs='calistir', BuildUpdate='guncelle', BuildPerf='performans', BuildStart='baslat', BuildWallpapers='duvar', BuildColors='renk',
+             BuildRun='calistir', RunFavs='calistir', BuildUpdate='guncelle', BuildPerf='performans', BuildStart='baslat', BuildWallpapers='duvar', BuildColors='renk', BuildOwn='tema', LiveWalls='duvar',
              BuildAnimations='animasyon', BuildPhone='telefon', BuildWidgets='bilesen')
 S = r'"((?:[^"\\]|\\.)*)"'
 out, seen, page = [], set(), None

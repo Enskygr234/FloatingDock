@@ -35,6 +35,9 @@ namespace FloatingDock
             ("gol-evi", "Göl Evi", "Ay ışığında karlı dağlar ve göl kıyısında ışıklı ev"),
             ("kod-odasi", "Kod Odası", "Neon ışıklı kodlama odası, karlı şehir manzarası"),
             ("dag-evi", "Dağ Evi", "Dolunay, göl ve bacası tüten dağ evi"),
+            ("sakura-tepe", "Sakura Tepesi", "Pembe gökyüzü, yumuşak tepeler ve kiraz dalı"),
+            ("bulut-ulkesi", "Bulut Ülkesi", "Pastel gökyüzü, tombul bulutlar"),
+            ("deniz-alti", "Deniz Altı", "Işık süzülen mavi su, yosunlar ve balıklar"),
         };
 
         public static bool IsCustom(string id) => id != null && id.StartsWith("custom:", StringComparison.Ordinal);
@@ -140,6 +143,12 @@ namespace FloatingDock
                 return p;
             }
             catch { return null; }
+        }
+
+        /// <summary>Yerlesim: 0 ortala, 1 dose, 2 uzat, 3 sigdir, 4 doldur, 5 yay.</summary>
+        public static int Position()
+        {
+            try { var dw = Create(); int p = dw.GetPosition(); Marshal.ReleaseComObject(dw); return p; } catch { return 4; }
         }
 
         /// <summary>Bir ekranda secili Winter duvar kagidi (ya da null: Windows'un kendisi).</summary>
@@ -363,6 +372,9 @@ namespace FloatingDock
                 case "midnight-purple": MidnightPurple(root, rnd, w, h); break;
                 case "cyber-winter": CyberWinter(root, rnd, w, h); break;
                 case "pure-minimal": PureMinimal(root, rnd, w, h); break;
+                case "sakura-tepe": SakuraHill(root, rnd, w, h); break;
+                case "bulut-ulkesi": CloudLand(root, rnd, w, h); break;
+                case "deniz-alti": UnderSea(root, rnd, w, h); break;
                 default: WinterNight(root, rnd, w, h); break;
             }
             var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
@@ -732,6 +744,98 @@ namespace FloatingDock
             for (int i = 0; i < (int)(w * h / 2500); i++)
                 dc.DrawRectangle(new SolidColorBrush(C(0xFFFFFF, (byte)(3 + r.Next(6)))), null, new Rect(r.NextDouble() * w, r.NextDouble() * h, 1, 1));
             dc.Close();
+        }
+
+        /// <summary>Yumusak tepe: birkac genis dalga.</summary>
+        static Geometry Hill(double w, double y, double amp, double phase, double waves, double bottom)
+        {
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(new Point(0, bottom), true, true);
+                for (int i = 0; i <= 90; i++) { double t = i / 90.0; c.LineTo(new Point(w * t, y - amp * (.6 * Math.Sin(t * waves * Math.PI * 2 + phase) + .4 * Math.Sin(t * waves * 3.7 + phase * 2.3))), true, true); }
+                c.LineTo(new Point(w, bottom), true, false);
+            }
+            g.Freeze(); return g;
+        }
+
+        // ---- 9. Sakura Tepesi ----
+        static void SakuraHill(ContainerVisual root, Random r, double w, double h)
+        {
+            double u = h / 1080.0; var dc = Layer(root, out _);
+            dc.DrawRectangle(Vertical(0, h, (0, C(0xF7B7D0)), (0.42, C(0xFCD3E0)), (0.72, C(0xFFE9E4)), (1, C(0xFFF3E6))), null, new Rect(0, 0, w, h));
+            var sun = new Point(w * .66, h * .4); dc.DrawEllipse(Glow(C(0xFFFFFF), 210), null, sun, h * .42, h * .42); dc.DrawEllipse(new SolidColorBrush(C(0xFFF9F2, 245)), null, sun, h * .115, h * .115); dc.Close();
+            foreach (var (y, amp, ph, wv, top, bot) in new[] { (.64, .05, 1.2, 1.1, 0xF3B9D3u, 0xF8CEDDu), (.73, .06, 3.0, .9, 0xE796BAu, 0xF0B3CBu), (.84, .06, 5.1, 1.2, 0xCF6E9Bu, 0xDE8FB1u), (.95, .04, .4, 1.0, 0xA84C7Bu, 0x8E3B69u) })
+            {
+                var l = Layer(root, out _); l.DrawGeometry(Vertical(h * (y - amp), h * Math.Min(1, y + .2), (0, C(top)), (1, C(bot))), null, Hill(w, h * y, h * amp, ph, wv, h + 2));
+                if (y > .7 && y < .9) for (int i = 0; i < 16; i++) // uzakta tombul kiraz agaclari
+                    {
+                        double x = w * r.NextDouble(), k = (y > .8 ? 34 : 20) * u * (.8 + .5 * r.NextDouble()), by = h * y - h * amp * (.6 * Math.Sin(x / w * wv * Math.PI * 2 + ph) + .4 * Math.Sin(x / w * wv * 3.7 + ph * 2.3)) + 3 * u;
+                        l.DrawRectangle(new SolidColorBrush(C(0x7D4560)), null, new Rect(x - k * .06, by - k * .8, k * .12, k * .85));
+                        foreach (var (dx, dy, s) in new[] { (-.42, -1.0, .42), (.42, -1.02, .42), (0.0, -1.32, .5), (0.0, -.92, .48) }) l.DrawEllipse(new SolidColorBrush(C(dy < -1.2 ? 0xFFD0E0u : 0xF9AECBu)), null, new Point(x + k * dx, by + k * dy), k * s, k * s);
+                    }
+                l.Close();
+            }
+            // sol ustten uzanan cicekli dal
+            var b = Layer(root, out _); var pen = new Pen(new SolidColorBrush(C(0x6B3A4F)), 11 * u) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            Point At(double t) => new Point(w * (-.02 + .42 * t), h * (.05 + .17 * t + .035 * Math.Sin(t * 5)));
+            for (int i = 0; i < 40; i++) { pen = new Pen(pen.Brush, (12 - i * .24) * u) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; b.DrawLine(pen, At(i / 40.0), At((i + 1) / 40.0)); }
+            var spots = new List<Point>();
+            foreach (var (t, dx, dy) in new[] { (.25, .05, .13), (.42, .035, -.075), (.55, .06, .1), (.72, .05, -.06), (.85, .045, .075) })
+            { var p = At(t); var q = new Point(p.X + w * dx, p.Y + h * dy); b.DrawLine(new Pen(pen.Brush, 4.5 * u) { EndLineCap = PenLineCap.Round, StartLineCap = PenLineCap.Round }, p, q); for (int i = 0; i < 6; i++) { double k = .35 + .13 * i; spots.Add(new Point(p.X + (q.X - p.X) * k + (r.NextDouble() - .5) * 34 * u, p.Y + (q.Y - p.Y) * k + (r.NextDouble() - .5) * 34 * u)); } }
+            for (int i = 0; i < 22; i++) { var p = At(.12 + .88 * i / 22); spots.Add(new Point(p.X + (r.NextDouble() - .5) * 40 * u, p.Y + (r.NextDouble() - .5) * 44 * u)); }
+            foreach (var p in spots)
+            {
+                double k = (9 + 8 * r.NextDouble()) * u, a0 = r.NextDouble() * 72; var col = new SolidColorBrush(C(r.Next(3) == 0 ? 0xFFFFFFu : r.Next(2) == 0 ? 0xFFC4D8u : 0xF98FB6u));
+                for (int i = 0; i < 5; i++) { b.PushTransform(new RotateTransform(a0 + i * 72, p.X, p.Y)); b.DrawEllipse(col, null, new Point(p.X, p.Y - k * .72), k * .5, k * .68); b.Pop(); }
+                b.DrawEllipse(new SolidColorBrush(C(0xE9577F)), null, p, k * .24, k * .24);
+            }
+            b.Close();
+        }
+
+        // ---- 10. Bulut Ulkesi ----
+        static void CloudLand(ContainerVisual root, Random r, double w, double h)
+        {
+            double u = h / 1080.0; var dc = Layer(root, out _);
+            dc.DrawRectangle(Vertical(0, h, (0, C(0x9CC4F5)), (0.4, C(0xC6D8FB)), (0.68, C(0xE9D9F8)), (0.88, C(0xFFDDE6)), (1, C(0xFFE9DC))), null, new Rect(0, 0, w, h));
+            dc.DrawEllipse(Glow(C(0xFFF6D8), 220), null, new Point(w * .3, h * .52), h * .5, h * .5); Stars(dc, r, w, h * .34, 46, u * 1.5, C(0xFFFFFF)); dc.Close();
+            foreach (var (y, size, top, bot, n) in new[] { (.74, 80.0, 0xF7E9FBu, 0xDCCDF3u, 24), (.86, 110.0, 0xFFF4F6u, 0xF3CFE2u, 20), (.99, 140.0, 0xFFFFFFu, 0xF8DDE9u, 17) })
+            {
+                var g = new GeometryGroup { FillRule = FillRule.Nonzero };
+                for (int i = 0; i <= n; i++) { double k = size * u * (.65 + .75 * r.NextDouble()); g.Children.Add(new EllipseGeometry(new Point(w * i / n + (r.NextDouble() - .5) * w * .03, h * y + (r.NextDouble() - .3) * size * .4 * u), k, k * .92)); }
+                g.Children.Add(new RectangleGeometry(new Rect(-10, h * y, w + 20, h))); g.Freeze();
+                var l = Layer(root, out _); l.DrawGeometry(Vertical(h * y - size * 1.1 * u, h * y + size * 1.3 * u, (0, C(top)), (1, C(bot))), null, g); l.Close();
+            }
+        }
+
+        // ---- 11. Deniz Alti ----
+        static void UnderSea(ContainerVisual root, Random r, double w, double h)
+        {
+            double u = h / 1080.0; var dc = Layer(root, out _);
+            dc.DrawRectangle(Vertical(0, h, (0, C(0x4FC3E8)), (0.3, C(0x1E86C4)), (0.7, C(0x0C4A86)), (1, C(0x062A56))), null, new Rect(0, 0, w, h)); dc.Close();
+            var ray = Layer(root, out _, 30 * u, .5);
+            for (int i = 0; i < 8; i++)
+            {
+                double x = w * (.06 + .12 * i + .03 * r.NextDouble()), a = (18 + 40 * r.NextDouble()) * u, b = a * 3.4, sh = w * .09; var g = new StreamGeometry();
+                using (var c = g.Open()) { c.BeginFigure(new Point(x, -40), true, true); c.LineTo(new Point(x + a, -40), true, false); c.LineTo(new Point(x + a - sh + b, h * .82), true, false); c.LineTo(new Point(x - sh, h * .82), true, false); }
+                g.Freeze(); ray.DrawGeometry(Vertical(0, h * .8, (0, C(0xE9FCFF, 130)), (1, C(0xE9FCFF, 0))), null, g);
+            }
+            ray.Close();
+            foreach (var (y, amp, ph, col) in new[] { (.84, .035, .6, 0x0D3F70u), (.92, .03, 2.6, 0x0A2F59u) })
+            {
+                var l = Layer(root, out _); l.DrawGeometry(new SolidColorBrush(C(col)), null, Hill(w, h * y, h * amp, ph, 1.1, h + 2));
+                for (int i = 0; i < 16; i++) // dalgali yosun
+                {
+                    double x = w * (i + .8 * r.NextDouble()) / 16, len = h * (.07 + .13 * r.NextDouble()), f = r.NextDouble() * 6; var g = new StreamGeometry();
+                    using (var c = g.Open()) { c.BeginFigure(new Point(x, h * (y + .05)), false, false); for (int k = 1; k <= 14; k++) c.LineTo(new Point(x + Math.Sin(k * .55 + f) * 9 * u * k / 7, h * (y + .05) - len * k / 14), true, true); }
+                    g.Freeze(); l.DrawGeometry(null, new Pen(new SolidColorBrush(C(new[] { 0x1F8A76u, 0x2BA58Au, 0x17695Fu, 0xD9688Bu }[r.Next(4)], 225)), (7 + 5 * r.NextDouble()) * u) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+                }
+                l.Close();
+            }
+            var fishes = Layer(root, out _); var body = Geometry.Parse("M0,1 L4,4 C7,0 13,0 16,4.800 C13,9.600 7,9.600 4,5.600 L0,8.600 C1,6 1,3.600 0,1 Z");
+            foreach (var (x, y, s, col, flip) in new[] { (.2, .34, 5.0, 0xFFB25Cu, false), (.25, .4, 3.2, 0xFFCB7Au, false), (.17, .43, 2.6, 0xFFB25Cu, false), (.76, .5, 6.0, 0xFF8FA8u, true), (.7, .56, 3.6, 0xFFB0C2u, true), (.52, .22, 2.8, 0x9FE3F5u, false), (.56, .255, 2.2, 0x9FE3F5u, false), (.49, .27, 2.0, 0x9FE3F5u, false) })
+            { fishes.PushTransform(new MatrixTransform(flip ? -s * u : s * u, 0, 0, s * u, x * w, y * h)); fishes.DrawGeometry(new SolidColorBrush(C(col, 235)), null, body); fishes.DrawEllipse(new SolidColorBrush(C(0x12344F)), null, new Point(12.8, 4), .8, .8); fishes.Pop(); }
+            fishes.Close();
         }
 
         // ---------------- Windows API ----------------

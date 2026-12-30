@@ -41,7 +41,7 @@ namespace FloatingDock
 
         /// <summary>Yilbasi stili gecici: 1 Aralik - 10 Ocak.</summary>
         public static bool NewYearSeason { get { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 10); } }
-        public static (string key, string name, string desc)[] All => all.Where(a => a.key != "newyear" || NewYearSeason).ToArray();
+        public static (string key, string name, string desc)[] All => Settings.Current.OwnThemes.Select(t => ("own:" + t.Id, t.Name, "Kendi teman")).Concat(all.Where(a => a.key != "newyear" || NewYearSeason)).ToArray();
 
         /// <summary>Yilbasi bitince kullanicinin onceki stiline doner.</summary>
         public static string Now
@@ -50,6 +50,7 @@ namespace FloatingDock
             {
                 var s = Settings.Current.TopStyle;
                 if (s == "newyear" && !NewYearSeason) s = Settings.Current.TopStyleBefore;
+                if (OwnThemes.Find(s) != null) return s;
                 return all.Any(a => a.key == s) && s != "newyear" || s == "newyear" && NewYearSeason ? s : "classic";
             }
         }
@@ -66,6 +67,7 @@ namespace FloatingDock
         public static (Brush back, Brush line, double width, Effect effect) Look(string st, Effect shade, bool solid = false)
         {
             double o = solid ? 1 : Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
+            if (OwnThemes.Find(st) is { } own) { var (oa, ob, ol) = OwnThemes.Capsule(own); return (Freeze(new LinearGradientBrush(C(oa, (byte)(252 * o)), C(ob, (byte)(252 * o)), 0)), B(ol, (byte)(200 * o)), 1, shade); }
             if (st == "snow")
                 return (Freeze(new LinearGradientBrush(C(0xF7FCFF, (byte)(250 * o)), C(0xDCEEF7, (byte)(242 * o)), 90)), B(0xFFFFFF, (byte)(235 * o)), 1, shade);
             if (st == "night")
@@ -106,10 +108,10 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : st == "galaxy" ? B(0xC9A4FF) : st == "gold" ? B(0xF2D27A) : st == "lava" ? B(0xFF9A4D) : st == "coffee" ? B(0x8A5630) : st == "rainbow" ? B(0x7A5CC8) : st == "pixel" ? B(0xFF6B9A) : null;
+        public static Brush WaveBrush(string st) => OwnThemes.Find(st) is { } own ? B(OwnThemes.Inks(own).wave) : st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : st == "galaxy" ? B(0xC9A4FF) : st == "gold" ? B(0xF2D27A) : st == "lava" ? B(0xFF9A4D) : st == "coffee" ? B(0x8A5630) : st == "rainbow" ? B(0x7A5CC8) : st == "pixel" ? B(0xFF6B9A) : null;
 
         /// <summary>Stilin yazi renkleri: ana, soluk, uyari.</summary>
-        static (Brush ink, Brush dim, Brush hot) Tone(string st) => st switch
+        static (Brush ink, Brush dim, Brush hot) Tone(string st) => OwnThemes.Find(st) is { } own && OwnThemes.Inks(own) is var o ? (B(o.ink), B(o.dim), B(o.hot)) : st switch
         {
             "snow" => (B(0x14304A), B(0x4B6B80), B(0xB3382B)),
             "sakura" => (B(0x5A2140), B(0xA0587A), B(0xC2334D)),
@@ -217,7 +219,7 @@ namespace FloatingDock
         /// <summary>Kapsulun basindaki ve sonundaki susler.</summary>
         static FrameworkElement Ornament(string st, bool end)
         {
-            FrameworkElement f = (st, end) switch
+            FrameworkElement f = OwnThemes.Find(st) is { } own ? DockLook.Mini(own.Orn, end ? 12 : 15, end) : (st, end) switch
             {
                 ("aurora", false) => Star(5, 0x9CFFDD), ("aurora", true) => Star(3.5, 0xD9C2FF),
                 ("galaxy", false) => Planet(20), ("galaxy", true) => Dot(Star(3.6, 0xFFE9A8), 9),

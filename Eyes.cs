@@ -27,16 +27,17 @@ namespace FloatingDock
         public static readonly (string wear, string name)[] Outfits = { ("rain", "Yağmur"), ("cold", "Kar, soğuk"), ("sun", "Sıcak"), ("party", "Doğum günü") };
 
         /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
-        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel" ? CapsuleStyle.Now : "classic";
+        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && OwnThemes.Is(CapsuleStyle.Now) ? CapsuleStyle.Now : Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel" ? CapsuleStyle.Now : "classic";
 
         static SolidColorBrush Br(uint rgb, byte a = 255) { var b = new SolidColorBrush(Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); b.Freeze(); return b; }
 
         /// <summary>Acik zeminli temalar: koyu cizgi ister.</summary>
-        static bool Light(string k) => k is "snow" or "sakura" or "cloud" or "candy" or "berry" or "meadow" or "coffee" or "rainbow";
+        static bool Light(string k) => OwnThemes.Is(k) ? !Theme.Dark : k is "snow" or "sakura" or "cloud" or "candy" or "berry" or "meadow" or "coffee" or "rainbow";
 
         /// <summary>Kucuk kapsulun zemini, kenari ve isigi (temaya gore).</summary>
         public static (Brush back, Brush line, double width, System.Windows.Media.Effects.Effect fx) Look()
         {
+            if (OwnThemes.Is(ThemeKey)) { var o = CapsuleStyle.Look(ThemeKey, null, true); return (o.back, o.line, 1, null); }
             switch (ThemeKey)
             {
                 case "sakura": return (new LinearGradientBrush(Color.FromRgb(0xFF, 0xEA, 0xF1), Color.FromRgb(0xF7, 0xC3, 0xD6), 90), Br(0xFFFFFF, 220), 1, null);
@@ -53,6 +54,7 @@ namespace FloatingDock
         {
             get
             {
+                if (OwnThemes.Find(ThemeKey) is { } own) { uint q = OwnThemes.Inks(own).wave; return Color.FromRgb((byte)(q >> 16), (byte)(q >> 8), (byte)q); }
                 switch (ThemeKey)
                 {
                     case "sakura": return Color.FromRgb(0x8E, 0x2F, 0x5E);
@@ -103,7 +105,7 @@ namespace FloatingDock
         public Eyes(string kind, string forceMood = null, bool onDark = false)
         {
             this.kind = kind; style = Style; theme = ThemeKey; wear = kind == "face" ? Life.Outfit : ""; sample = forceMood != null;
-            if (onDark && Light(ThemeKey)) { tint = ThemeKey == "meadow" ? Color.FromRgb(0xB6, 0xE5, 0x9E) : ThemeKey == "coffee" ? Color.FromRgb(0xF0, 0xCF, 0xA4) : ThemeKey is "candy" or "rainbow" ? Color.FromRgb(0xE3, 0xB5, 0xFF) : ThemeKey is "snow" or "cloud" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); ink.Color = tint.Value; } // koyu zeminde okunan renk
+            if (onDark && Light(ThemeKey)) { tint = OwnThemes.Find(ThemeKey) is { } ot && OwnThemes.Hsl(ot.H1, .85, .82) is var oq ? Color.FromRgb((byte)(oq >> 16), (byte)(oq >> 8), (byte)oq) : ThemeKey == "meadow" ? Color.FromRgb(0xB6, 0xE5, 0x9E) : ThemeKey == "coffee" ? Color.FromRgb(0xF0, 0xCF, 0xA4) : ThemeKey is "candy" or "rainbow" ? Color.FromRgb(0xE3, 0xB5, 0xFF) : ThemeKey is "snow" or "cloud" ? Color.FromRgb(0x8F, 0xD8, 0xFF) : Color.FromRgb(0xFF, 0xA9, 0xC9); ink.Color = tint.Value; } // koyu zeminde okunan renk
             dark = onDark;
             var (w, h, _) = Size(kind);
             Width = w; Height = h; IsHitTestVisible = false; ClipToBounds = false;
@@ -299,6 +301,7 @@ namespace FloatingDock
             if (face && (Light(theme) || theme is "newyear" or "sunset" or "autumn") && mood is not "angry" and not "asleep")
                 foreach (int side in new[] { -1, 1 })
                     Place(extra, new Ellipse { Width = 5.5, Height = 3.2, Fill = Br(theme == "newyear" ? 0xFF9AA8u : theme == "sunset" ? 0xFFB36Bu : theme == "autumn" ? 0xE8703Au : 0xFF7FA8u, 150) }, cx + side * (EyeGap + 5.5) - 2.75, EyeY + 4.4);
+            if (OwnThemes.Find(theme) is { } own) { if (DockLook.Mini(own.Orn, 9.5) is { } f) { Canvas.SetLeft(f, Width - 15); Canvas.SetTop(f, 2); extra.Children.Add(f); } return; }
             switch (theme)
             {
                 case "sakura": { var f = CapsuleStyle.Blossom(9, 18); Canvas.SetLeft(f, Width - 15); Canvas.SetTop(f, 1.5); extra.Children.Add(f); break; }

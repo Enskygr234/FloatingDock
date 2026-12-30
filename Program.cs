@@ -184,6 +184,7 @@ namespace FloatingDock
             try { ClipHistory.Start(); } catch (Exception ex) { Log(ex); }
             try { Shots.Start(); } catch (Exception ex) { Log(ex); }
             GameMode.Start();
+            FloatingDock.LiveWall.Start();
             Perf.Watch();
             Updater.Start(args);
             var dock = DockManager.Start();

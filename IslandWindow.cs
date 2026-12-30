@@ -54,7 +54,7 @@ namespace FloatingDock
 
         void Petals(int count = 5)
         {
-            var st = CapsuleStyle.Now;
+            var st = DockLook.DriftOf(CapsuleStyle.Now);
             if (!(st is "sakura" or "newyear" or "snow" or "night" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
             if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
             petalsAt = DateTime.Now;

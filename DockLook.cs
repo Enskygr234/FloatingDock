@@ -28,13 +28,13 @@ namespace FloatingDock
         };
 
         public static string Now => Known(Settings.Current.DockLook);
-        public static string Known(string k) => All.Any(a => a.key == k) ? k : "plain";
+        public static string Known(string k) => All.Any(a => a.key == k) || OwnThemes.Find(k) != null ? k : "plain";
 
         static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
         static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
 
         /// <summary>Ust ve alt ton, kenar cizgisi; sade temada null.</summary>
-        static (uint top, uint bottom, uint line)? Tones(string k, bool dark) => k switch
+        static (uint top, uint bottom, uint line)? Tones(string k, bool dark) => OwnThemes.Find(k) is { } own ? OwnThemes.Tones(own, dark) : k switch
         {
             "sakura" => dark ? (0x4E2539u, 0x351A29u, 0xFFA9C9u) : (0xFFF1F6u, 0xFBD3E1u, 0xF29BBBu),
             "cloud" => dark ? (0x243D60u, 0x1A2B47u, 0xA9D3FFu) : (0xF0F8FFu, 0xCFE6FAu, 0x8FC1EAu),
@@ -125,7 +125,8 @@ namespace FloatingDock
         /// <summary>Kapsulun kenarina konan susler: simgelerin arkasinda, koselerde. Sol ust ve sag alt/ust.</summary>
         public static UIElement Trim(string k, bool dark, double scale = 1)
         {
-            if (k == "plain") return null;
+            if (OwnThemes.Is(k)) k = OwnThemes.Find(k)?.Orn ?? "plain";
+            if (k is "plain" or "none") return null;
             var g = new Grid { IsHitTestVisible = false };
             void Put(FrameworkElement e, bool right, bool bottom, double dx, double dy, double op = 1)
             {
@@ -135,6 +136,8 @@ namespace FloatingDock
             double z = scale;
             switch (k)
             {
+                case "heart": case "bow": case "paw": case "snow":
+                    Put(Mini(k, 24 * z), false, false, 7, -12); Put(Mini(k, 15 * z, true), false, false, 31, -7); Put(Mini(k, 20 * z, true), true, false, 9, -10); if (k != "bow") Put(Mini(k, 14 * z), true, true, 7, -4); break;
                 case "sakura": Put(CapsuleStyle.Blossom(23 * z, 12), false, false, 7, -11); Put(CapsuleStyle.Blossom(15 * z, -20), false, false, 27, -8); Put(CapsuleStyle.Blossom(12 * z, 30), false, false, -4, 7); Put(CapsuleStyle.Blossom(20 * z, 40), true, true, 9, -8); Put(CapsuleStyle.Blossom(13 * z, 5), true, true, 27, -5); break;
                 case "cloud": Put(HappyCloud(44 * z, dark), false, false, 4, -17); Put(Cloud(26 * z, dark, 235), true, false, 12, -9); Put(Cloud(34 * z, dark, (byte)(dark ? 60 : 200)), true, true, -5, 0); break;
                 case "candy": Put(Candy(29 * z, 0xFF6FAE, -24), false, false, 3, -10); Put(Candy(20 * z, 0x7C8CFF, 28), false, false, 31, -7); Put(Candy(25 * z, 0x45C9B8, 18), true, false, 8, -9); Put(Candy(18 * z, 0xFFB03B, -16), true, true, 6, -4); break;
@@ -151,6 +154,34 @@ namespace FloatingDock
             return g;
         }
 
+        /// <summary>Tek kucuk sus: kapsulun basi / sonu, surat ve secim dugmeleri icin.</summary>
+        public static FrameworkElement Mini(string orn, double s, bool second = false)
+        {
+            FrameworkElement Vec(double w, double h, params (string d, uint c)[] parts)
+            {
+                var g = new Canvas { RenderTransform = new ScaleTransform(s / w, s / w) }; foreach (var (d, c) in parts) g.Children.Add(new Path { Data = Geometry.Parse(d), Fill = B(c) });
+                return new Canvas { Width = s, Height = s * h / w, VerticalAlignment = VerticalAlignment.Center, Children = { g }, RenderTransform = new RotateTransform(second ? 14 : -10, s / 2, s * h / w / 2) };
+            }
+            switch (orn)
+            {
+                case "heart": return Vec(18, 16, ("M9,15.500 C-3,7.500 0.500,0.500 5,0.500 C7.500,0.500 9,2.500 9,3.800 C9,2.500 10.500,0.500 13,0.500 C17.500,0.500 21,7.500 9,15.500 Z", second ? 0xFF9DBEu : 0xF9638Fu), ("M4.200,3 C5.500,2.200 6.500,3 6,4 C5.500,5 4,5.500 3.300,5 C2.700,4.500 3.200,3.600 4.200,3 Z", 0xFFE1EA));
+                case "bow": return Vec(26, 17, ("M11,10 L6,16.500 L9.500,16 L12.500,11 Z M15,10 L20,16.500 L16.500,16 L13.500,11 Z", 0xE0527F), ("M12,7 C6,-1 0.500,-0.500 0.800,6.500 C1,13.500 7,14 12,8.500 Z M14,7 C20,-1 25.500,-0.500 25.200,6.500 C25,13.500 19,14 14,8.500 Z", second ? 0xFFA3C0u : 0xFB7FA6u), ("M13,4.500 A3.200,3.400 0 1 1 12.990,4.500 Z", 0xE0527F));
+                case "paw": return Vec(18, 17, ("M9,8 C12.500,8 15,11.500 14.500,14 C14,16.500 11,16 9,16 C7,16 4,16.500 3.500,14 C3,11.500 5.500,8 9,8 Z M5.800,1 A2,2.800 0 1 1 5.790,1 Z M12.200,1 A2,2.800 0 1 1 12.190,1 Z M2,5.500 A1.800,2.400 0 1 1 1.990,5.500 Z M16,5.500 A1.800,2.400 0 1 1 15.990,5.500 Z", second ? 0xC99A83u : 0xA8735Au));
+                case "snow": return CapsuleStyle.Flake(s * .85, 0x7DBCEB);
+                case "sakura": return CapsuleStyle.Blossom(s, second ? -20 : 12);
+                case "cloud": return Cloud(s * 1.25);
+                case "candy": return Candy(s * 1.25, second ? 0x7C8CFFu : 0xFF6FAEu, second ? 20 : -18);
+                case "berry": return Strawberry(s * 1.05, second ? 16 : -10);
+                case "meadow": return Daisy(s, second ? 0 : 8);
+                case "night": if (!second) return CapsuleStyle.Moon(s * .95); { var h = new Canvas { Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center }; var st = CapsuleStyle.Star(s * .42, 0xFFD36E); Canvas.SetLeft(st, s / 2); Canvas.SetTop(st, s / 2); h.Children.Add(st); return h; }
+                case "ocean": return second ? CapsuleStyle.Bubble(s * .65) : CapsuleStyle.Fish(s * 1.15);
+                case "autumn": return CapsuleStyle.Leaf(s * .95, second ? 0xD9612Bu : 0xF29A45u, second ? 60 : -8);
+                default: return null;
+            }
+        }
+
+        public static string DriftOf(string k) => OwnThemes.Is(k) ? OwnThemes.Find(k)?.Drift ?? "none" : k;
+
         static readonly Random rnd = new Random();
         static readonly uint[] Sweets = { 0xFF6FAE, 0x7C8CFF, 0x45C9B8, 0xFFB03B };
 
@@ -161,6 +192,7 @@ namespace FloatingDock
             "candy" => new Rectangle { Width = 3, Height = 8, RadiusX = 1.5, RadiusY = 1.5, Fill = B(Sweets[rnd.Next(4)], 220) },
             "meadow" => new Ellipse { Width = 4, Height = 6.5, Fill = B(0xFFFFFF, 230) },
             "autumn" => CapsuleStyle.Leaf(8 + rnd.NextDouble() * 4, rnd.Next(2) == 0 ? 0xF29A45u : 0xD9612Bu),
+            "snow" => new Ellipse { Width = 3 + rnd.NextDouble() * 2.5, Height = 3 + rnd.NextDouble() * 2.5, Fill = B(Theme.Dark ? 0xFFFFFFu : 0x9CC8EEu, 230) },
             "ocean" => CapsuleStyle.Bubble(4 + rnd.NextDouble() * 5),
             "cloud" => Cloud(16 + rnd.NextDouble() * 12, Theme.Dark, (byte)(Theme.Dark ? 70 : 190)),
             _ => null
@@ -169,8 +201,8 @@ namespace FloatingDock
         /// <summary>Kisa sureli hareket: yaprak dokulur, baloncuk cikar, bulut suzulur, yildiz kirpisir. Canvas kapsulle kirpilir.</summary>
         public static void Drift(Canvas on, double w, double h)
         {
-            var k = Now;
-            if (k == "plain" || !Theme.Motion || Perf.Saver || Perf.Away || on.Children.Count > 0 || w < 80) return;
+            var k = DriftOf(Now);
+            if (k is "plain" or "none" || !Theme.Motion || Perf.Saver || Perf.Away || on.Children.Count > 0 || w < 80) return;
             for (int i = 0; i < (k == "cloud" ? 3 : 8); i++)
             {
                 var begin = TimeSpan.FromMilliseconds(i * 260 + rnd.Next(150)); double x = w * (.04 + .92 * rnd.NextDouble());

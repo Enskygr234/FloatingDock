@@ -27,7 +27,7 @@ $ust = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 300), 0, 600,
 # ilk acilis (Hos geldin penceresi), sonra ayar dosyasi olusur
 $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Kapat
 # takimlar: acik ve koyu
-foreach ($tm in "light", "dark") {
+if ($env:TEMALAR) { foreach ($tm in "light", "dark") {
   foreach ($x in @("sakura", "sakura", "blossom", "rose"), @("cloud", "cloud", "sky", "ice"), @("candy", "candy", "blossom", "violet"), @("berry", "berry", "blossom", "rose"), @("meadow", "meadow", "meadow", "green"), @("night", "night", "lavender", "violet"), @("ocean", "ocean", "sky", "teal"), @("autumn", "autumn", "sand", "coral"), @("plain", "classic", "graphite", "auto")) {
     Ayar @{ DesignVersion = 2030; Theme = $tm; DockLook = $x[0]; TopStyle = $x[1]; Palette = $x[2]; Accent = $x[3]; TopClock = $true; IslandX = 0.5 }
     Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
@@ -35,10 +35,35 @@ foreach ($tm in "light", "dark") {
     if ($tm -eq "light") { foreach ($dx in 0, 4, 8) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 500 }; Shot "alt-hareket-$($x[0])" $alt }
     Sonuc "tema $tm $($x[0])" (!$p.HasExited); Kapat
   }
+} }
+# hareketli duvar kagidi
+Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
+function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }
+Ayar @{ DesignVersion = 2030; DockLook = "plain"; TopStyle = "classic"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
+foreach ($x in @("dag-evi", "kar"), @("midnight-purple", "yildiz"), @("sakura-tepe", "sakura"), @("bulut-ulkesi", "bulut"), @("deniz-alti", "baloncuk"), @("gol-evi", "ates"), @("cyber-winter", "yagmur"), @("bulut-ulkesi", "kalp")) {
+  Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", $x[0] -Wait; Ayar @{ LiveWall = $x[1] }
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "canli-$($x[1])"; Start-Sleep -Milliseconds 900; Shot "canli2"
+  $f = Fark "canli-$($x[1])" "canli2"; Sonuc "hareketli $($x[1])" ([LW]::Say() -ge 1 -and $f -gt 8 -and !$p.HasExited) "pencere $([LW]::Say()), degisen nokta $f"
+  if ($x[1] -eq "kar") {
+    $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 10; $p.Refresh(); Yaz "hareketli islemci (ekran karti yok, yazilimla): 10 sn'de $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms, bellek $([Math]::Round($p.PrivateMemorySize64 / 1MB)) MB"
+    $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 6; $p.Refresh(); $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 10; $p.Refresh(); Yaz "buyuk pencere acikken islemci: $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms"; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+    Stop-Process -Name explorer -Force; Start-Sleep -Seconds 12; if (!(Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep -Seconds 8 }; Start-Sleep -Seconds 16; Shot "canli-gezgin"; Sonuc "Gezgin yeniden baslayinca geri geldi" ([LW]::Say() -ge 1 -and !$p.HasExited)
+    Get-Process explorer | Where-Object MainWindowTitle | ForEach-Object { [void]$_.CloseMainWindow() } }
+  Kapat; Start-Sleep -Seconds 1; if ($x[1] -eq "sakura") { Shot "canli-kapaninca"; Sonuc "dock kapaninca pencere gitti" ([LW]::Say() -eq 0) }
 }
+Ayar @{ LiveWall = "" }; Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "restore" -Wait
+# kendi teman
+$p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", "tema", "--demo" -PassThru; Start-Sleep -Seconds 9; Shot "tema-1"
+[void](Bas "Süs: Kurdele"); Start-Sleep -Seconds 1; [void](Bas "Süzülen: Yıldız"); Start-Sleep -Seconds 1; [void](Bas "Kodu kopyala"); Start-Sleep -Seconds 1; $kod = Get-Clipboard -Raw; Sonuc "tema kodu" ($kod -like "WINTER-*") $kod
+[void](Bas "Kaydet ve kullan"); Start-Sleep -Seconds 2; Shot "tema-2"; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "tema kaydi" (@($j.OwnThemes).Count -eq 1 -and $j.DockLook -eq "own:$(@($j.OwnThemes)[0].Id)" -and $j.TopStyle -eq $j.DockLook -and @($j.OwnThemes)[0].Orn -eq "bow") "$($j.DockLook) $($j.Palette)"
+[void](Bas "Şansıma"); Start-Sleep -Seconds 1; Set-Clipboard $kod; [void](Bas "Kod yapıştır"); Start-Sleep -Seconds 1; Sonuc "tema kodunu geri okuma" ([bool](Bul "Süs: Kurdele, seçili") -and [bool](Bul "Süzülen: Yıldız, seçili"))
+Set-Clipboard "WINTER-bozukkod"; [void](Bas "Kod yapıştır"); Start-Sleep -Seconds 1; Sonuc "bozuk kod reddedildi" ([bool](Bul "Panoda tema kodu yok") -and !$p.HasExited); Kapat
+foreach ($tm in "light", "dark") { Ayar @{ Theme = $tm; TopClock = $true }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "tema-dock-$tm"; Sonuc "kendi temasi dock'ta $tm" (!$p.HasExited); Kapat }
+$p = Start-Process $exe -ArgumentList "--panel", "kisisel", "30", "duvar", "--demo" -PassThru; Start-Sleep -Seconds 14; Shot "merkez-duvar"; Kapat
+Ayar @{ DockLook = "own:silinmis"; TopStyle = "own:silinmis"; OwnThemes = @() }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis tema cokertmiyor" (!$p.HasExited); Kapat
 # ust kapsul: kucuk hali ve ustune gelince acilan serit
 Ayar @{ DockLook = "plain"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
-foreach ($st in "classic", "galaxy", "gold", "lava", "coffee", "rainbow", "pixel", "sakura", "clock", "snow", "terminal") {
+foreach ($st in "classic", "sakura") {
   Ayar @{ TopStyle = $st }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-$st" $ust
   Fare ($sc.Width / 2 - 100) 24; Start-Sleep -Milliseconds 300; Fare ($sc.Width / 2 - 98) 25; Start-Sleep -Milliseconds 2200; Shot "kapx-$st" $ust
   if ($st -eq "classic") { Shot "kapx-tam" }

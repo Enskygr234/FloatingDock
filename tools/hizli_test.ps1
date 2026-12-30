@@ -29,7 +29,7 @@ $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 1
 # takimlar: acik ve koyu
 foreach ($tm in "light", "dark") {
   foreach ($x in @("sakura", "sakura", "blossom", "rose"), @("cloud", "cloud", "sky", "ice"), @("candy", "candy", "blossom", "violet"), @("berry", "berry", "blossom", "rose"), @("meadow", "meadow", "meadow", "green"), @("night", "night", "lavender", "violet"), @("ocean", "ocean", "sky", "teal"), @("autumn", "autumn", "sand", "coral"), @("plain", "classic", "graphite", "auto")) {
-    Ayar @{ Theme = $tm; DockLook = $x[0]; TopStyle = $x[1]; Palette = $x[2]; Accent = $x[3]; TopClock = $true; IslandX = 0.5 }
+    Ayar @{ DesignVersion = 2030; Theme = $tm; DockLook = $x[0]; TopStyle = $x[1]; Palette = $x[2]; Accent = $x[3]; TopClock = $true; IslandX = 0.5 }
     Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
     Shot "alt-$tm-$($x[0])" $alt; Shot "ust-$tm-$($x[0])" $ust
     if ($tm -eq "light") { foreach ($dx in 0, 4, 8) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 500 }; Shot "alt-hareket-$($x[0])" $alt }

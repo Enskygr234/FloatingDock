@@ -314,7 +314,7 @@ namespace FloatingDock
             }, click, Theme.RadiusMd);
             var fill = new SolidColorBrush(Theme.Accent);
             b.Background = fill;
-            b.MinHeight = 32;
+            b.MinHeight = 32; System.Windows.Automation.AutomationProperties.SetName(b, text);
             b.MouseEnter += (s, e) => fill.Color = Theme.AccentHover;
             b.MouseLeave += (s, e) => fill.Color = Theme.Accent;
             return b;
@@ -329,7 +329,7 @@ namespace FloatingDock
                 HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(14, 6, 14, 7)
             }, click, Theme.RadiusMd, (byte)(Theme.SurfaceIdle + 6), (byte)(Theme.SurfaceHover + 8));
             b.BorderBrush = Theme.Ink(Theme.StrokeSubtle);
-            b.MinHeight = 32;
+            b.MinHeight = 32; System.Windows.Automation.AutomationProperties.SetName(b, text);
             return b;
         }
 

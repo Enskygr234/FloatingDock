@@ -523,7 +523,7 @@ namespace FloatingDock
             foreach (var (key, name, desc) in DockLook.All)
             {
                 var k = key; bool on = DockLook.Now == k;
-                var sp = new StackPanel { Width = 176, Margin = new Thickness(8, 8, 8, 8) };
+                var sp = new StackPanel { Width = 170, Margin = new Thickness(7) };
                 sp.Children.Add(LookSample(k, dark, null));
                 var t = T(name, Theme.Body, Theme.TextPrimary, Theme.Bold); t.Margin = new Thickness(4, 7, 0, 0); sp.Children.Add(t);
                 var d = T(desc, Theme.Caption, Theme.TextTertiary); d.Margin = new Thickness(4, 0, 0, 0); sp.Children.Add(d);
@@ -1551,7 +1551,7 @@ namespace FloatingDock
             foreach (var x in Sets)
             {
                 var z = x; bool on = DockLook.Now == z.look && CapsuleStyle.Now == z.top && S.Palette == z.palette && S.Accent == z.accent;
-                var card = new StackPanel { Width = 176, Margin = new Thickness(8) }; card.Children.Add(LookSample(z.look, darkNow, z.top));
+                var card = new StackPanel { Width = 170, Margin = new Thickness(7) }; card.Children.Add(LookSample(z.look, darkNow, z.top));
                 var nm = T(z.name, Theme.Body, Theme.TextPrimary, Theme.Bold); nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
                 var cb = Flyout.Clickable(card, () => { S.DockLook = z.look; S.TopStyle = z.top; S.Palette = z.palette; S.Accent = z.accent; Changed(true, true); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
                 cb.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); cb.Margin = new Thickness(0, 3, 7, 4);

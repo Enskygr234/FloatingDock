@@ -23,6 +23,15 @@ public class Gonder extends Activity {
         PendingIntent pi = PendingIntent.getBroadcast(this, 1, new Intent(this, Cevap.class), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Action reply = new Notification.Action.Builder(null, "Cevapla", pi)
             .addRemoteInput(new RemoteInput.Builder("cevap").setLabel("Mesaj").build()).build();
+        // WhatsApp gibi: yazi sessiz tek bildirimde, ses grubun ozetinde; "sustur" denince ikisi de sessiz; "ozet" yalniz ozet
+        if ("grup".equals(is) || "sustur".equals(is) || "ozet".equals(is)) {
+            nm.createNotificationChannel(new NotificationChannel("s", "Sessiz", NotificationManager.IMPORTANCE_LOW));
+            String metin = getIntent().getStringExtra("metin"); if (metin == null) metin = "Selam";
+            Notification.MessagingStyle st = new Notification.MessagingStyle("Ben").addMessage("Eski mesaj", 1000L, is).addMessage(metin, getIntent().getLongExtra("saat", 2000L), is);
+            if (!"ozet".equals(is)) nm.notify(20, new Notification.Builder(this, "s").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle(is).setContentText("2 yeni mesaj").setStyle(st).setGroup(is).addAction(reply).build());
+            nm.notify(21, new Notification.Builder(this, "sustur".equals(is) ? "s" : "m").setSmallIcon(android.R.drawable.sym_action_chat).setContentTitle(is).setContentText(metin).setCategory(Notification.CATEGORY_MESSAGE).setGroup(is).setGroupSummary(true).build());
+            finish(); return;
+        }
         nm.notify(5, new Notification.Builder(this, "m").setSmallIcon(android.R.drawable.sym_action_chat)
             .setContentTitle("Ayşe").setContentText("Akşam geliyor musun?").addAction(reply).build());
         finish();

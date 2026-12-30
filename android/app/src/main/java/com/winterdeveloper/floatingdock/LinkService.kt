@@ -29,7 +29,8 @@ class LinkService : Service() {
         private const val CH_LINK = "link"
         private const val CH_FILES = "files"
         private const val ID_FG = 7
-        @Volatile private var running: LinkService? = null
+        @Volatile var running: LinkService? = null
+            private set
 
         fun start(c: Context) {
             if (!Link.paired(c)) return
@@ -208,6 +209,8 @@ class LinkService : Service() {
             hearBeacons(false)
             Link.ui { Link.state.value = "on"; Link.lastError.value = null; PcWidget.refresh(this) }
             NotifListener.instance?.resendCall()
+            NotifListener.wakeUp(this)
+            NotifListener.instance?.flushMissed()
             foreground(L.t("Bağlı: ", "Connected: ") + Link.savedName(this))
             lastStatus = ""
             registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sendStatus(it) }
@@ -257,7 +260,11 @@ class LinkService : Service() {
         }
     }
 
+    /** Bildirim izni ya da dinleyici degisti: bilgisayar da bilsin. */
+    fun healthChanged() { if (Link.connected()) registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sendStatus(it) } }
+
     private fun sendStatus(i: Intent) {
+        NotifListener.wakeUp(this)
         val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
@@ -274,10 +281,11 @@ class LinkService : Service() {
                 sig = WifiManager.calculateSignalLevel(rssi, 5)
             } else if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true) net = "mobile"
         } catch (_: Exception) { }
-        val key = "$pct|$chg|$net|$sig"
+        val nl = if (Link.sendNotifs) NotifListener.health(this) else "kapali"
+        val key = "$pct|$chg|$net|$sig|$nl"
         if (key == lastStatus) return
         lastStatus = key
-        Link.send(JSONObject().put("t", "status").put("bat", pct).put("chg", chg).put("net", net).put("sig", sig))
+        Link.send(JSONObject().put("t", "status").put("bat", pct).put("chg", chg).put("net", net).put("sig", sig).put("nl", nl))
     }
 }
 

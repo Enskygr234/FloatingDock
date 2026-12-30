@@ -120,7 +120,7 @@ namespace FloatingDock
                 keys.Children.Add(Btn(g, act, n, 12, Brushes.Transparent, Off));
             body.Children.Add(keys);
 
-            var tiles = new UniformGrid { Rows = 1, Margin = new Thickness(-3.5, 2, -3.5, 8) };
+            var tiles = new UniformGrid { Rows = 1, Margin = new Thickness(-5, 2, -5, 8) };
             wifi = new Tile("\uE701", "Wi-Fi", () => _ = Flip(true), () => Away(() => Hub.OpenQuick?.Invoke(false)), "Wi-Fi ağları");
             bt = new Tile("\uE702", "Bluetooth", () => _ = Flip(false), () => Away(() => Hub.OpenQuick?.Invoke(true)), "Bluetooth cihazları");
             dnd = new Tile("\uE708", "Rahatsız etme", () => { Settings.Current.DoNotDisturb = !Settings.Current.DoNotDisturb; Settings.Current.Save(); Quick(); }, null, null);
@@ -217,7 +217,7 @@ namespace FloatingDock
         void Media(MediaInfo m)
         {
             songHit.Visibility = m == null ? Visibility.Hidden : Visibility.Visible; if (m == null) { keys.Visibility = Visibility.Collapsed; return; }
-            song.Text = m.Title; songHit.ToolTip = string.IsNullOrEmpty(m.Artist) ? m.Title : m.Title + " · " + m.Artist; mPlay.Text = m.Playing ? "\uE769" : "\uE768";
+            song.Text = m.Title; mPlay.Text = m.Playing ? "\uE769" : "\uE768";
         }
 
         /// <summary>Kapatma dugmeleri iki dokunusla calisir: yanlislikla basinca bilgisayar kapanmasin.</summary>

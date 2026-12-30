@@ -56,7 +56,7 @@ namespace FloatingDock
 
         static Border Glassy(UIElement child, double r, Action click, string name)
         {
-            var b = new Border { CornerRadius = new CornerRadius(r), Background = Fill, BorderBrush = Edge, BorderThickness = new Thickness(1.2), Child = child, SnapsToDevicePixels = false };
+            Border b = click == null ? new Border() : new ClickBorder(click); b.CornerRadius = new CornerRadius(r); b.Background = Fill; b.BorderBrush = Edge; b.BorderThickness = new Thickness(1.2); b.Child = child;
             if (click != null) Press(b, click, name); return b;
         }
         static void Press(Border b, Action click, string name)
@@ -82,7 +82,7 @@ namespace FloatingDock
                 var g = new DockPanel(); g.Children.Add(disc); g.Children.Add(sp); face = Glassy(g, 31, click, name); face.Height = 62; Root.Children.Add(face);
                 if (more != null)
                 {
-                    var go = new Border { Width = 36, Height = 44, CornerRadius = new CornerRadius(18), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Child = Glyph("\uE76C", 11) };
+                    var go = new ClickBorder(more) { Width = 36, Height = 44, CornerRadius = new CornerRadius(18), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Child = Glyph("\uE76C", 11) };
                     Press(go, more, moreName); go.MouseEnter += (s, e) => go.Background = A(40); go.MouseLeave += (s, e) => go.Background = Brushes.Transparent; Root.Children.Add(go);
                 }
                 Set(false, "");
@@ -128,7 +128,7 @@ namespace FloatingDock
             var head = new Grid { Margin = new Thickness(12, 2, 8, 10) };
             var left = new StackPanel { Orientation = Orientation.Horizontal }; date.Margin = new Thickness(10, 5, 0, 0); left.Children.Add(clock); left.Children.Add(date); head.Children.Add(left);
             var right = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; batIcon.Margin = new Thickness(0, 0, 6, 0); batText.Margin = new Thickness(0, 0, 8, 0); right.Children.Add(batIcon); right.Children.Add(batText);
-            var gear = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Background = Brushes.Transparent, BorderThickness = new Thickness(1.2), BorderBrush = Brushes.Transparent, Child = Glyph("\uE713", 15) }; Press(gear, () => Away(() => PersonalizationCenter.Open("dock")), "FloatingDock ayarları"); right.Children.Add(gear); head.Children.Add(right); body.Children.Add(head);
+            Action set = () => Away(() => PersonalizationCenter.Open("dock")); var gear = new ClickBorder(set) { Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Background = Brushes.Transparent, BorderThickness = new Thickness(1.2), BorderBrush = Brushes.Transparent, Child = Glyph("\uE713", 15) }; Press(gear, set, "FloatingDock ayarları"); right.Children.Add(gear); head.Children.Add(right); body.Children.Add(head);
 
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
             wifi = new Tile("\uE701", "Wi-Fi", Color.FromRgb(0x2F, 0x8C, 0xFF), () => _ = Flip(true), () => Away(() => Hub.OpenQuick?.Invoke(false)), "Wi-Fi ağları");
@@ -147,7 +147,7 @@ namespace FloatingDock
             var mg = new DockPanel { Margin = new Thickness(10, 9, 8, 9) }; mg.Children.Add(art);
             var mb = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(mb, Dock.Right); mg.Children.Add(mb);
             foreach (var (g, n, act) in new (TextBlock, string, Action)[] { (Glyph("\uE892", 13), "Önceki", () => Hub.Media.Prev()), (mPlay, "Oynat / duraklat", () => Hub.Media.PlayPause()), (Glyph("\uE893", 13), "Sonraki", () => Hub.Media.Next()) })
-            { var b = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), Child = g }; Press(b, act, n); b.MouseEnter += (s, e) => b.Background = A(40); b.MouseLeave += (s, e) => b.Background = Brushes.Transparent; mb.Children.Add(b); }
+            { var b = new ClickBorder(act) { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = Brushes.Transparent, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), Child = g }; Press(b, act, n); b.MouseEnter += (s, e) => b.Background = A(40); b.MouseLeave += (s, e) => b.Background = Brushes.Transparent; mb.Children.Add(b); }
             var mt = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 6, 0) }; mt.Children.Add(mTitle); mt.Children.Add(mArtist); mg.Children.Add(mt);
             media = Glassy(mg, 26, null, ""); media.Margin = new Thickness(5); body.Children.Add(media);
 
@@ -277,13 +277,14 @@ namespace FloatingDock
             foreach (var (key, name) in new[] { ("sleep", "Uyku"), ("restart", "Yeniden başlat"), ("off", "Kapat") })
             {
                 var k = key; bool ask = sure == k; var t = White(ask ? "Emin misin?" : name, 12.5, true); t.Margin = new Thickness(16, 0, 16, 1);
-                var b = new Border { Height = 34, CornerRadius = new CornerRadius(17), Background = ask ? Theme.Brush(Color.FromRgb(0xE0, 0x4B, 0x4B)) : A(36), BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), Margin = new Thickness(3, 0, 3, 0), Child = t };
-                Press(b, () =>
+                Action hit = () =>
                 {
                     if (sure != k) { sure = k; sureAt = DateTime.Now; Power(); return; }
                     sure = null; if (Program.Demo) { Power(); return; }
                     Away(() => { if (k == "sleep") SetSuspendState(false, false, false); else Process.Start(new ProcessStartInfo("shutdown.exe", k == "off" ? "/s /t 0" : "/r /t 0") { UseShellExecute = false, CreateNoWindow = true }); });
-                }, ask ? name + ", emin misin" : name);
+                };
+                var b = new ClickBorder(hit) { Height = 34, CornerRadius = new CornerRadius(17), Background = ask ? Theme.Brush(Color.FromRgb(0xE0, 0x4B, 0x4B)) : A(36), BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1.2), Margin = new Thickness(3, 0, 3, 0), Child = t };
+                Press(b, hit, ask ? name + ", emin misin" : name);
                 powerRow.Children.Add(b);
             }
         }

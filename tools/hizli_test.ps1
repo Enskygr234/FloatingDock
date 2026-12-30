@@ -57,7 +57,7 @@ foreach ($tm in "light", "dark") { Ayar @{ Theme = $tm; TopStyle = "classic"; Do
 # temalar butun panellere isliyor mu
 foreach ($x in @("light", "sakura", "sakura"), @("dark", "night", "night"), @("light", "cloud", "gold"), @("dark", "ocean", "ocean"), @("dark", "sakura", "rainbow")) {
   Ayar @{ Theme = $x[0]; DockLook = $x[1]; TopStyle = $x[2]; Palette = "graphite"; Accent = "auto" }; Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; $ad = "giyim-$($x[1])-$($x[0])"
-  Fare ($sc.Width / 2 + 243) ($sc.Height - 47); Start-Sleep -Milliseconds 500; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "$ad-wifi"; Tus 0x1B; Start-Sleep -Milliseconds 800
+  Fare ($sc.Width / 2 + 182) ($sc.Height - 47); Start-Sleep -Milliseconds 500; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "$ad-wifi"; Tus 0x1B; Start-Sleep -Milliseconds 800
   Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Fare 20 600; Start-Sleep -Milliseconds 500; Shot "$ad-denetim"; Tus 0x1B; Start-Sleep -Milliseconds 800
   if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "$ad-baslat"; Tus 0x1B; Start-Sleep -Milliseconds 800 }
   Sonuc "temali paneller $ad" (!$p.HasExited); Kapat }
@@ -66,7 +66,7 @@ Ayar @{ Theme = "dark"; DockLook = "plain"; TopStyle = "classic" }; Fare 20 400;
 [void](Bas "Başlat"); foreach ($q in 1..3) { Shot "uzama-$q" }; Start-Sleep -Seconds 2; Harfler "NOTE"; Start-Sleep -Seconds 1; Shot "uzama-arama"; Sonuc "baslat arama" ([bool](Bul "Notepad") -and [bool](Bul '"note" i'))
 foreach ($q in 1..4) { Tus 8 }; Start-Sleep -Milliseconds 600; [void](Bas "Tüm uygulamalar"); Start-Sleep -Seconds 2; Shot "uzama-tumu"; Sonuc "baslat tum uygulamalar" ([bool](Bul "Sabitlenenlere dön")); [void](Bas "Sabitlenenlere dön"); Start-Sleep -Milliseconds 700
 [void](Bas "Bilgisayarı kapat"); Start-Sleep -Milliseconds 700; Shot "uzama-guc"; Sonuc "baslat guc onayi" ([bool](Bul "Bilgisayarı kapat, emin misin"))
-Fare ($sc.Width / 2 + 243) ($sc.Height - 47); Start-Sleep -Milliseconds 700; Shot "uzama-dockustu"; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "uzama-wifi"; Sonuc "acikken dock dugmesi calisiyor" ([bool](Bul "Wi-Fi ağları")); Tus 0x1B; Start-Sleep -Seconds 1
+Fare ($sc.Width / 2 + 182) ($sc.Height - 47); Start-Sleep -Milliseconds 700; Shot "uzama-dockustu"; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "uzama-wifi"; Sonuc "acikken dock dugmesi calisiyor" ([bool](Bul "Wi-Fi ağları")); Tus 0x1B; Start-Sleep -Seconds 1
 [void](Bas "Başlat"); Start-Sleep -Seconds 2; Harfler "NOTEPAD"; Start-Sleep -Seconds 1; Tus 0x0D; Start-Sleep -Seconds 4; Shot "uzama-acildi"; Sonuc "aramadan uygulama acildi" ([bool](Get-Process notepad -ErrorAction SilentlyContinue)); Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
 Sonuc "uzayan baslat ayakta" (!$p.HasExited); Kapat
 Ayar @{ StartStyle = "full" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; [void](Bas "Başlat"); Start-Sleep -Seconds 3; Shot "tamekran-baslat"; Sonuc "tam ekran baslat" (!$p.HasExited); Kapat; Ayar @{ StartStyle = "dock" }

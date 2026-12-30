@@ -271,6 +271,8 @@ namespace FloatingDock
             pillBack.Children.Add(drift = new Canvas { ClipToBounds = true, Margin = new Thickness(PillRadius / 2, 1, PillRadius / 2, 1) });
             if (DockLook.Trim(DockLook.Now, Theme.Dark) is { } trim) pillBack.Children.Add(trim);
             if (bareNow) pillBack.Opacity = 0;
+            // tam seffaf piksellerde tik arkadaki pencereye gecer: gozle gorunmeyen bu zemin, kapsulun her yerini basilabilir tutar
+            pill.Children.Add(new Border { CornerRadius = radius, Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) });
             pill.Children.Add(pillBack);
             pill.Children.Add(row);
             return new Grid { Background = Brushes.Transparent, Children = { pill }, ContextMenu = BuildMenu() };

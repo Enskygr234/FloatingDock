@@ -129,7 +129,7 @@ namespace FloatingDock
             foreach (var a in core.Pinned())
             {
                 var sp = new StackPanel { Margin = new Thickness(2, 9, 2, 7) }; sp.Children.Add(StartMenu.AppImage(a, 38));
-                var t = Text(a.Name, Theme.Caption, Theme.TextPrimary); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextAlignment = TextAlignment.Center; t.TextWrapping = TextWrapping.Wrap; t.MaxHeight = 33; t.Margin = new Thickness(0, 7, 0, 0); sp.Children.Add(t); // uzun ad iki satira iner
+                var t = Text(a.Name, Theme.Caption, Theme.TextPrimary); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextAlignment = TextAlignment.Center; t.TextWrapping = TextWrapping.Wrap; t.MaxHeight = 38; t.Margin = new Thickness(0, 7, 0, 0); sp.Children.Add(t); // uzun ad iki satira iner
                 var b = Clickable(sp, () => core.Launch(a), 12); b.Margin = new Thickness(2); b.ToolTip = a.Name; b.ContextMenu = core.ItemMenu(a); System.Windows.Automation.AutomationProperties.SetName(b, a.Name);
                 core.Draggable(b, a, this); pins.Children.Add(b);
             }

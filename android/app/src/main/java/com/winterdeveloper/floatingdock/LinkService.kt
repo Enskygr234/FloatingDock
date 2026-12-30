@@ -261,7 +261,10 @@ class LinkService : Service() {
     }
 
     /** Bildirim izni ya da dinleyici degisti: bilgisayar da bilsin. */
-    fun healthChanged() { if (Link.connected()) registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sendStatus(it) } }
+    fun healthChanged() {
+        // Android ayari dinleyiciyi kapattiktan biraz sonra yazar: bir de 2 sn sonra bak
+        for (ms in longArrayOf(0, 2000)) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (alive && Link.connected()) try { registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { sendStatus(it) } } catch (_: Exception) { } }, ms)
+    }
 
     private fun sendStatus(i: Intent) {
         NotifListener.wakeUp(this)

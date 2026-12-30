@@ -30,6 +30,12 @@ namespace FloatingDock
             ("sunset", "Gün Batımı", "Turuncudan mora, batan güneşle"),
             ("autumn", "Sonbahar", "Sıcak kahve tonları, yapraklar dökülür"),
             ("terminal", "Terminal", "Siyah ekran, yeşil yazı, akan 0 ve 1'ler"),
+            ("galaxy", "Galaksi", "Mor uzay, halkalı gezegen"),
+            ("gold", "Altın", "Siyah üstüne altın, elmaslı"),
+            ("lava", "Lav", "Közden turuncu, kıvılcımlar yükselir"),
+            ("coffee", "Kahve", "Sütlü kahve, buharı tüten fincan"),
+            ("rainbow", "Gökkuşağı", "Pastel renkler, gökkuşaklı"),
+            ("pixel", "Piksel", "Eski oyunlar gibi, piksel kalpli"),
             ("newyear", "Yılbaşı", "Kırmızı, süslü, kar yağar. 1 Aralık – 10 Ocak arası"),
         };
 
@@ -48,7 +54,7 @@ namespace FloatingDock
             }
         }
         public static double Height(string st) => st == "rings" ? 44 : st == "clock" ? 42 : 34;
-        public static double Radius(string st) { double r = Settings.Current.TopRadius; return r > 16.5 ? Height(st) / 2 : r; }
+        public static double Radius(string st) { double r = Settings.Current.TopRadius; if (st == "pixel") return Math.Min(r, 5); return r > 16.5 ? Height(st) / 2 : r; }
 
         static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
         static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
@@ -79,6 +85,12 @@ namespace FloatingDock
                 case "ocean": return (Mix(90, 0x11699C, 0x0A3A70), B(0x9FE6FF, A(130)), 1, shade);
                 case "sunset": return (Mix(0, 0xB84A2E, 0xA33A62, 0x4B2C7C), B(0xFFD3A0, A(140)), 1, shade);
                 case "autumn": return (Mix(1, 0x7A3A18, 0x4E2412), B(0xF2B26B, A(120)), 1, shade);
+                case "galaxy": return (Mix(0, 0x1A0F38, 0x43206E, 0x1B1546), B(0xC9A4FF, A(130)), 1, shade);
+                case "gold": return (Mix(90, 0x1E1A12, 0x0C0A06), Freeze(new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0xF7DE92), 0), new GradientStop(C(0x9A742A), 0.5), new GradientStop(C(0xF7DE92), 1) }, 0)), 1.3, shade);
+                case "lava": return (Mix(0, 0x2A0D08, 0x7A1F0C, 0x2F0E08), B(0xFF8A3D, A(170)), 1, shade);
+                case "coffee": return (Mix(90, 0xF3E3CF, 0xD9BC98), B(0xFFFFFF, A(210)), 1, shade);
+                case "rainbow": return (Mix(0, 0xFFD6DC, 0xFFE9C9, 0xE2F6D2, 0xD0ECFF, 0xE6DAFF), B(0xFFFFFF, A(230)), 1, shade);
+                case "pixel": return (B(0x20264A, A(252)), B(0x7FE3FF, A(220)), 2, shade);
                 case "cloud": return (Mix(90, 0xF2F9FF, 0xC6E1F8), B(0xFFFFFF, A(230)), 1, shade);
                 case "candy": return (Mix(0, 0xFFE0F1, 0xE9DDFF, 0xD6EBFF), B(0xFFFFFF, A(230)), 1, shade);
                 case "berry": return (Mix(90, 0xFFEDEE, 0xFFC6CE), B(0xFFFFFF, A(230)), 1, shade);
@@ -94,13 +106,19 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : null;
+        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : st == "galaxy" ? B(0xC9A4FF) : st == "gold" ? B(0xF2D27A) : st == "lava" ? B(0xFF9A4D) : st == "coffee" ? B(0x8A5630) : st == "rainbow" ? B(0x7A5CC8) : st == "pixel" ? B(0xFF6B9A) : null;
 
         /// <summary>Stilin yazi renkleri: ana, soluk, uyari.</summary>
         static (Brush ink, Brush dim, Brush hot) Tone(string st) => st switch
         {
             "snow" => (B(0x14304A), B(0x4B6B80), B(0xB3382B)),
             "sakura" => (B(0x5A2140), B(0xA0587A), B(0xC2334D)),
+            "galaxy" => (Brushes.White, B(0xD0BDEE), B(0xFFB37A)),
+            "gold" => (B(0xF8E3A6), B(0xB89B5E), B(0xFF8F5C)),
+            "lava" => (B(0xFFEFE2), B(0xF0B794), B(0xFFE066)),
+            "coffee" => (B(0x452815), B(0x75543A), B(0xA83A20)),
+            "rainbow" => (B(0x3D3160), B(0x665A86), B(0xB02850)),
+            "pixel" => (Brushes.White, B(0xA9B6E8), B(0xFFD15C)),
             "cloud" => (B(0x1D3F5E), B(0x4A6D8C), B(0xB3382B)),
             "candy" => (B(0x4A2560), B(0x7B558F), B(0xB8244F)),
             "berry" => (B(0x5E1626), B(0x94485A), B(0xA3142E)),
@@ -158,12 +176,56 @@ namespace FloatingDock
         /// <summary>Akan 0 / 1 (terminal).</summary>
         public static FrameworkElement Bit(int b) => new TextBlock { Text = b.ToString(), FontFamily = Mono, FontSize = 9, Foreground = B(0x5CFF8A, 190) };
 
+        static FrameworkElement Dot(FrameworkElement e, double s) { var c = new Canvas { Width = s, Height = s, VerticalAlignment = VerticalAlignment.Center }; Canvas.SetLeft(e, s / 2); Canvas.SetTop(e, s / 2); c.Children.Add(e); return c; }
+
+        /// <summary>w x h birimlik cizimi s genisligine olcekler.</summary>
+        static FrameworkElement Draw(double s, double w, double h, params UIElement[] parts)
+        {
+            var g = new Canvas { RenderTransform = new ScaleTransform(s / w, s / w) }; foreach (var p in parts) g.Children.Add(p);
+            return new Canvas { Width = s, Height = s * h / w, VerticalAlignment = VerticalAlignment.Center, Children = { g } };
+        }
+        static Path P(string d, uint fill, byte a = 255) => new Path { Data = Freeze(Geometry.Parse(d)), Fill = B(fill, a) };
+        static Path L(string d, uint c, double t, byte a = 255) => new Path { Data = Freeze(Geometry.Parse(d)), Stroke = B(c, a), StrokeThickness = t, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+
+        /// <summary>Halkali gezegen.</summary>
+        public static FrameworkElement Planet(double s) => Draw(s, 24, 18, L("M4,12.500 C-1,16 3,17.500 12,12.500 C21,7.500 25,2.500 19.500,4.500", 0xFFD28A, 1.8), P("M12,2.500 A6.500,6.500 0 1 1 11.990,2.500 Z", 0xF08BC4), P("M6.500,6 Q12,8 17.500,5.500 L18.300,8 Q12,10.500 5.600,8.300 Z", 0xFFC2E2, 200), L("M4.600,13.500 C8,13.500 16,9.500 19.600,5.500", 0xFFD28A, 1.8));
+        /// <summary>Kesme elmas.</summary>
+        public static FrameworkElement Gem(double s) => Draw(s, 16, 14, P("M4,0.500 L12,0.500 L15.500,5 L8,13.500 L0.500,5 Z", 0xF2D27A), P("M4,0.500 L8,0.500 L5.500,5 L0.500,5 Z", 0xFFF3C9), P("M5.500,5 L10.500,5 L8,13.500 Z", 0xD9AE4A), P("M10.500,5 L15.500,5 L8,13.500 Z", 0xB98A2E));
+        public static FrameworkElement Flame(double s) => Draw(s, 14, 17, P("M7,0.500 C8,4 13,6 13,11 C13,14.500 10.500,16.500 7,16.500 C3.500,16.500 1,14.500 1,11 C1,8.500 2.500,7 3.500,5.500 C4,7 4.500,7.500 5.200,7.500 C5,5 5.500,2.500 7,0.500 Z", 0xFF7A2E), P("M7.200,8 C8,10 10,11 10,13 C10,15 8.800,16 7,16 C5.200,16 4,15 4,13.200 C4,11.500 6.500,10.500 7.200,8 Z", 0xFFD55C));
+        /// <summary>Buhari tuten fincan.</summary>
+        public static FrameworkElement Cup(double s) => Draw(s, 20, 18, L("M6.500,5 C5,3.500 8,2.500 6.500,0.800 M10.500,5 C9,3.500 12,2.500 10.500,0.800", 0x8A5630, 1.3, 170), L("M14.500,8.500 C19.500,7.500 19.500,13.500 14,13.500", 0xFFFFFF, 1.8), P("M2,7 L15,7 L14.300,13.500 C14,15.500 12.500,16.500 11,16.500 L6,16.500 C4.500,16.500 3,15.500 2.700,13.500 Z", 0xFFFFFF), P("M3,7.800 L14,7.800 L13.850,9.500 Q8.500,11 3.200,9.500 Z", 0x8A5630), P("M7,13.200 C6,12.400 6.400,11.400 7.300,11.600 C8,11.700 8.500,12.200 8.500,12.200 C8.500,12.200 9,11.700 9.700,11.600 C10.600,11.400 11,12.400 10,13.200 L8.500,14.500 Z", 0xF08A9A));
+        public static FrameworkElement Rainbow(double s) => Draw(s, 24, 14, L("M2,13 A10,10 0 0 1 22,13", 0xFF7F96, 2.4), L("M4.400,13 A7.600,7.600 0 0 1 19.600,13", 0xFFC65C, 2.4), L("M6.800,13 A5.200,5.200 0 0 1 17.200,13", 0x7ED07A, 2.4), L("M9.200,13 A2.800,2.800 0 0 1 14.800,13", 0x6FB4F5, 2.4));
+        public static FrameworkElement PixelHeart(double s) => Draw(s, 9, 8, P("M1,0 H4 V1 H5 V0 H8 V1 H9 V4 H8 V5 H7 V6 H6 V7 H5 V8 H4 V7 H3 V6 H2 V5 H1 V4 H0 V1 H1 Z", 0xFF5C8A), P("M2,1 H3 V2 H2 Z M1,2 H2 V3 H1 Z", 0xFFD3E0));
+
+        /// <summary>Ustune gelince acilan ince seridin gostergeleri: halka + ad + deger, stilin renkleriyle.</summary>
+        public static void Meters(StackPanel row, string st, List<(string label, double pct, string value, bool hot, string tip)> items)
+        {
+            row.Children.Clear();
+            var (ink, dim, hot) = Tone(st); font = st is "terminal" or "pixel" ? Mono : Theme.Ui;
+            var track = ink is SolidColorBrush i ? new SolidColorBrush(Color.FromArgb(45, i.Color.R, i.Color.G, i.Color.B)) : null; track?.Freeze();
+            int n = 0;
+            foreach (var m in items)
+            {
+                var c = WaveBrush(st) ?? B(m.label == "RAM" ? 0xB59BFFu : m.label == "Telefon" ? 0x7FE0B5u : 0x8FD3FFu);
+                var r = Ring(m.pct, m.hot ? hot : c, m.label, m.value, ink, dim, m.hot ? hot : ink, track);
+                ((FrameworkElement)r.Children[1]).MinWidth = 32; r.Background = Brushes.Transparent; r.ToolTip = m.tip; r.Margin = new Thickness(n++ == 0 ? 0 : 12, 0, 0, 0); row.Children.Add(r);
+            }
+        }
+        /// <summary>Stilin ana yazi rengi (seritteki dugmeler icin).</summary>
+        public static Brush InkOf(string st) => Tone(st).ink;
+
         /// <summary>Kapsulun basindaki ve sonundaki susler.</summary>
         static FrameworkElement Ornament(string st, bool end)
         {
             FrameworkElement f = (st, end) switch
             {
                 ("aurora", false) => Star(5, 0x9CFFDD), ("aurora", true) => Star(3.5, 0xD9C2FF),
+                ("galaxy", false) => Planet(20), ("galaxy", true) => Dot(Star(3.6, 0xFFE9A8), 9),
+                ("gold", false) => Gem(15), ("gold", true) => Gem(11),
+                ("lava", false) => Flame(16), ("lava", true) => Flame(12),
+                ("coffee", false) => Cup(19),
+                ("rainbow", false) => Rainbow(21), ("rainbow", true) => DockLook.Cloud(14),
+                ("pixel", false) => PixelHeart(15), ("pixel", true) => PixelHeart(11),
                 ("cloud", false) => DockLook.Cloud(20), ("cloud", true) => DockLook.Cloud(14),
                 ("candy", false) => DockLook.Candy(19, 0xFF6FAE, -18), ("candy", true) => DockLook.Candy(15, 0x7C8CFF, 20),
                 ("berry", false) => DockLook.Strawberry(16, -10), ("berry", true) => DockLook.Strawberry(12, 16),
@@ -250,7 +312,7 @@ namespace FloatingDock
             if (wave is FrameworkElement { Parent: Panel old }) old.Children.Remove(wave); // dalga tek oge: onceki yerinden (saat stilinde ic panel) ayir
             row.Height = Height(st);
             var (ink, dim, hot) = Tone(st);
-            font = st == "terminal" ? Mono : Theme.Ui;
+            font = st is "terminal" or "pixel" ? Mono : Theme.Ui;
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(15, 12); f.Margin = new Thickness(-4, 0, 9, 0); row.Children.Add(f); }
             if (st == "night" && parts.Count > 0) { var f = Moon(14); f.Margin = new Thickness(-3, 0, 10, 0); row.Children.Add(f); }
@@ -293,11 +355,11 @@ namespace FloatingDock
             return (p.key == "cpu" || p.key == "ram" || p.key == "phone" || p.key == "gpu") && double.TryParse(p.value.Trim('%', '°', ' '), out pct);
         }
 
-        static StackPanel Ring(double pct, Brush color, string label, string value, Brush ink, Brush dim, Brush val)
+        static StackPanel Ring(double pct, Brush color, string label, string value, Brush ink, Brush dim, Brush val, Brush track = null)
         {
             const double S = 28, R = 11.5, M = S / 2;
             var g = new Grid { Width = S, Height = S, VerticalAlignment = VerticalAlignment.Center };
-            g.Children.Add(new Ellipse { Width = 2 * R + 3, Height = 2 * R + 3, Stroke = Theme.OnDark(38), StrokeThickness = 3 });
+            g.Children.Add(new Ellipse { Width = 2 * R + 3, Height = 2 * R + 3, Stroke = track ?? Theme.OnDark(38), StrokeThickness = 3 });
             double a = Math.Clamp(pct, 0, 99.9) / 100 * 2 * Math.PI;
             if (a > 0.05)
             {

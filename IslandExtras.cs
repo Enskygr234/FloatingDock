@@ -308,7 +308,7 @@ namespace FloatingDock
             Shots.Taken += s => Dispatcher.BeginInvoke(new Action(() => OnShot(s)));
             HeavyApp.Changed += () => Dispatcher.BeginInvoke(new Action(() =>
             {
-                heavyText.Text = HeavyApp.Name == null ? "Yoran uygulama yok, bilgisayar rahat" : "En çok yoran: " + HeavyApp.Name + "  %" + HeavyApp.Percent;
+                if (state == "statusx") UpdateStrip();
             }));
             HeavyApp.Alert += (name, pct) => Dispatcher.BeginInvoke(new Action(() =>
             {

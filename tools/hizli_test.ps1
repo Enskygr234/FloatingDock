@@ -36,6 +36,16 @@ foreach ($tm in "light", "dark") {
     Sonuc "tema $tm $($x[0])" (!$p.HasExited); Kapat
   }
 }
+# ust kapsul: kucuk hali ve ustune gelince acilan serit
+Ayar @{ DockLook = "plain"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
+foreach ($st in "classic", "galaxy", "gold", "lava", "coffee", "rainbow", "pixel", "sakura", "clock", "snow", "terminal") {
+  Ayar @{ TopStyle = $st }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-$st" $ust
+  Fare ($sc.Width / 2 - 100) 24; Start-Sleep -Milliseconds 300; Fare ($sc.Width / 2 - 98) 25; Start-Sleep -Milliseconds 2200; Shot "kapx-$st" $ust
+  if ($st -eq "classic") { Shot "kapx-tam" }
+  Fare 20 400; Start-Sleep -Milliseconds 1500; Sonuc "kapsul $st" (!$p.HasExited)
+  if ($st -in "galaxy", "gold", "lava", "coffee", "rainbow", "pixel") { $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4; Shot "yuz-$st" (New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 60), 0, 120, 36); Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force }
+  Kapat
+}
 # notlar
 Remove-Item "$dir\notlar.json" -ErrorAction SilentlyContinue
 Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose" }

@@ -85,7 +85,7 @@ namespace FloatingDock
         }
 
         // ---------------- cizen is parcacigi ----------------
-        sealed class Pane { public HwndSource Src; public LiveScene Scene; public string Sig; public IntPtr Host; }
+        sealed class Pane { public HwndSource Src; public LiveScene Scene; public string Sig; public IntPtr Host, Carrier; }
         static readonly Dictionary<string, Pane> panes = new Dictionary<string, Pane>(); static DateTime retryAt; static bool told;
 
         static void Apply(List<Want> wants)
@@ -114,23 +114,19 @@ namespace FloatingDock
             if (raised) { icons = FindWindowEx(prog, IntPtr.Zero, "SHELLDLL_DefView", null); host = icons == IntPtr.Zero ? IntPtr.Zero : prog; }
             else EnumWindows((h, l) => { if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) host = FindWindowEx(IntPtr.Zero, h, "WorkerW", null); return host == IntPtr.Zero; }, IntPtr.Zero);
             if (host == IntPtr.Zero) return null;
-            var mode = Environment.GetEnvironmentVariable("FD_LIVE_MODE") ?? "A"; var worker = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); bool lay = raised && mode is "A" or "C" or "E", pp = mode == "F"; bool inWorker = mode is "D" or "G"; if (inWorker && worker != IntPtr.Zero) host = worker; if (mode == "G") lay = true;
-            IntPtr shell = IntPtr.Zero;
-            if (mode == "H" || mode == "K")
-            {
-                var a0 = new Native.POINT { x = w.Rect.left, y = w.Rect.top }; ScreenToClient(host, ref a0);
-                shell = CreateWindowEx(0x08080080, "Static", "FloatingDock Tasiyici", 0x46000000, a0.x, a0.y, w.Rect.right - w.Rect.left, w.Rect.bottom - w.Rect.top, host, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                Program.Log(new Exception("tasiyici " + shell + " hata " + Marshal.GetLastWin32Error()));
-                SetLayeredWindowAttributes(shell, 0, 255, 2); SetWindowPos(shell, icons, 0, 0, 0, 0, 0x13 | 0x40); lay = false;
-                host = shell;
-            }
             var at = new Native.POINT { x = w.Rect.left, y = w.Rect.top }; ScreenToClient(host, ref at);
             int cx = w.Rect.right - w.Rect.left, cy = w.Rect.bottom - w.Rect.top;
+            IntPtr carrier = IntPtr.Zero, parent = host;
+            if (raised)
+            {
+                // yeni Progman yalniz "katmanli" cocuk pencereleri gosterir; WPF kendi penceresinden o bicemi siler. Araya sade bir tasiyici konur
+                carrier = CreateWindowEx(0x08080080, "Static", "", 0x46000000, at.x, at.y, cx, cy, prog, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); if (carrier == IntPtr.Zero) return null;
+                SetLayeredWindowAttributes(carrier, 0, 255, 2); parent = carrier; at = new Native.POINT();
+            }
             var src = new HwndSource(new HwndSourceParameters("FloatingDock Hareketli")
             {
-                ParentWindow = host, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80 | (lay ? 0x80000 : 0), PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = pp, UsesPerPixelTransparency = mode == "T"
+                ParentWindow = parent, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80, PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = false
             });
-            if (mode == "C") SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
             try
             {
                 src.CompositionTarget.BackgroundColor = Color.FromRgb(0x0B, 0x10, 0x20);
@@ -147,12 +143,15 @@ namespace FloatingDock
                 }
                 var scene = new LiveScene(w.Effect, w.Amount); g.Children.Add(scene);
                 src.RootVisual = g;
-                if (lay) SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
-                SetWindowPos(src.Handle, raised && !inWorker && shell == IntPtr.Zero ? icons : IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40); // simgelerin hemen arkasi, gorunur
-                if (raised && mode != "B") { var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13); }
-                return new Pane { Src = src, Scene = scene, Sig = w.Sig, Host = host };
+                SetWindowPos(src.Handle, IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40);
+                if (raised)
+                {
+                    SetWindowPos(carrier, icons, 0, 0, 0, 0, 0x13 | 0x40); // simgelerin hemen arkasi, gorunur
+                    var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13);
+                }
+                return new Pane { Src = src, Scene = scene, Sig = w.Sig, Host = host, Carrier = carrier };
             }
-            catch (Exception ex) { Program.Log(ex); src.Dispose(); return null; }
+            catch (Exception ex) { Program.Log(ex); src.Dispose(); if (carrier != IntPtr.Zero) DestroyWindow(carrier); return null; }
         }
 
         static void Close(string id)
@@ -160,6 +159,7 @@ namespace FloatingDock
             if (!panes.Remove(id, out var p)) return;
             p.Scene.Run(false, 0);
             try { p.Src.Dispose(); } catch (Exception ex) { Program.Log(ex); }
+            if (p.Carrier != IntPtr.Zero) DestroyWindow(p.Carrier);
             RedrawWindow(p.Host, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80); // alttaki gercek duvar kagidi yeniden cizilsin
         }
         static void CloseAll() { foreach (var k in panes.Keys.ToList()) Close(k); }
@@ -171,6 +171,7 @@ namespace FloatingDock
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
         [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+        [DllImport("user32.dll")] static extern bool DestroyWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h, ref Native.POINT p);
         [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte a, uint f);

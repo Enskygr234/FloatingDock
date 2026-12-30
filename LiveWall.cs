@@ -114,12 +114,14 @@ namespace FloatingDock
             if (raised) { icons = FindWindowEx(prog, IntPtr.Zero, "SHELLDLL_DefView", null); host = icons == IntPtr.Zero ? IntPtr.Zero : prog; }
             else EnumWindows((h, l) => { if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) host = FindWindowEx(IntPtr.Zero, h, "WorkerW", null); return host == IntPtr.Zero; }, IntPtr.Zero);
             if (host == IntPtr.Zero) return null;
+            var mode = Environment.GetEnvironmentVariable("FD_LIVE_MODE") ?? "A"; var worker = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); bool lay = raised && mode is "A" or "C" or "E", pp = mode == "F"; bool inWorker = mode is "D" or "G"; if (inWorker && worker != IntPtr.Zero) host = worker; if (mode == "G") lay = true;
             var at = new Native.POINT { x = w.Rect.left, y = w.Rect.top }; ScreenToClient(host, ref at);
             int cx = w.Rect.right - w.Rect.left, cy = w.Rect.bottom - w.Rect.top;
             var src = new HwndSource(new HwndSourceParameters("FloatingDock Hareketli")
             {
-                ParentWindow = host, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80 | (raised ? 0x80000 : 0), PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = false
+                ParentWindow = host, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80 | (lay ? 0x80000 : 0), PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = pp
             });
+            if (mode == "C") SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
             try
             {
                 src.CompositionTarget.BackgroundColor = Color.FromRgb(0x0B, 0x10, 0x20);
@@ -136,9 +138,9 @@ namespace FloatingDock
                 }
                 var scene = new LiveScene(w.Effect, w.Amount); g.Children.Add(scene);
                 src.RootVisual = g;
-                if (raised) SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
-                SetWindowPos(src.Handle, raised ? icons : IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40); // simgelerin hemen arkasi, gorunur
-                if (raised) { var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13); }
+                if (lay) SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
+                SetWindowPos(src.Handle, raised && !inWorker ? icons : IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40); // simgelerin hemen arkasi, gorunur
+                if (raised && mode != "B") { var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13); }
                 return new Pane { Src = src, Scene = scene, Sig = w.Sig, Host = host };
             }
             catch (Exception ex) { Program.Log(ex); src.Dispose(); return null; }

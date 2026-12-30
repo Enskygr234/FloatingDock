@@ -18,7 +18,7 @@ jobs:
       - name: Dene
         shell: pwsh
         continue-on-error: true
-        run: ./tools/hizli_test.ps1
+        run: if (Test-Path tools/canli_deney.ps1) { ./tools/canli_deney.ps1 } else { ./tools/hizli_test.ps1 }
       - name: ci-yeni dalina koy
         shell: bash
         run: |

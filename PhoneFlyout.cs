@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -87,6 +87,11 @@ namespace FloatingDock
             Grid.SetColumn(tx, 1); card.Children.Add(tx);
             root.Children.Add(Card(new Border { Padding = new Thickness(12), Child = card }, 0));
 
+            if (on && PhoneSync.NoteHealth is ("izin" or "kapali"))
+            {
+                var w = Wrap(Text(PhoneSync.NoteHealth == "izin" ? "Mesajların buraya gelmiyor: telefonda bildirim erişimi kapalı. Telefonda FloatingDock'u aç, “İzni aç”a dokun." : "Telefonda “Bildirimleri bilgisayara gönder” kapalı, mesajlar buraya gelmez.", Theme.Caption, Theme.TextPrimary));
+                w.Margin = new Thickness(2, 10, 2, 0); root.Children.Add(w);
+            }
             if (!on)
             {
                 var n = Wrap(Text("Telefonda Bilgisayar uygulamasını aç, kendiliğinden bağlanır. İkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Caption, Theme.TextTertiary));

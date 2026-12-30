@@ -38,6 +38,9 @@ namespace FloatingDock
         public static string PhoneName => Settings.Current.PhoneName;
         public static int Battery { get; private set; } = -1;
         public static bool Charging { get; private set; }
+        /// <summary>Telefonun bildirim durumu: "ok", "izin" (telefonda kapali), "uyuyor", "kapali" (kullanici kapatti) ya da "" (eski telefon surumu).</summary>
+        public static string NoteHealth { get; private set; } = "";
+        static bool healthTold;
         public static string Network { get; private set; } = "";
         public static int Signal { get; private set; } = -1;
         public static int Port { get; private set; }
@@ -434,6 +437,8 @@ namespace FloatingDock
                 case "status":
                     PhoneRemote.BatteryNote(Battery, m["bat"]?.GetValue<int>() ?? -1, m["chg"]?.GetValue<bool>() ?? false);
                     Battery = m["bat"]?.GetValue<int>() ?? -1; Charging = m["chg"]?.GetValue<bool>() ?? false;
+                    NoteHealth = S("nl");
+                    if (NoteHealth == "izin" && !healthTold) { healthTold = true; Hub.Toast("Telefon mesajları gelmiyor", "Telefonda FloatingDock'u aç, \"İzni aç\"a dokun", null, "\uE8BD"); }
                     Network = S("net"); Signal = m["sig"]?.GetValue<int>() ?? -1;
                     Fire(); break;
                 case "notif":

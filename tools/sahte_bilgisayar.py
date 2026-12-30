@@ -78,7 +78,7 @@ try:
     say(m is not None and m.get("reply") is False, "cevap dugmesi olmayan bildirim 'cevaplanamaz' diye geldi")
     # v2.2: mesaja bilgisayardan cevap (WhatsApp gibi "Cevapla" dugmeli sahte uygulama)
     G = "am start -n com.fd.yardimci/.Gonder --es is "
-    sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["title"] == "grup" and m["text"] == "Naber" and m.get("reply") is True, "WhatsApp gibi sessiz tek bildirim geldi: %r" % (m and (m["title"], m["text"], m.get("reply"))))
+    sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["title"] == "grup" and m["text"] == "Naber" and m.get("reply") is True, "WhatsApp gibi sessiz tek bildirim geldi: %s" % (m and [m["title"], m["text"], m.get("reply")]))
     sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "ayni mesaj iki kez gelmedi")
     sh(G + "grup --es metin Yeni --el saat 3000"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["text"] == "Yeni", "ayni sohbette yeni mesaj geldi")
     sh(G + "sustur"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "susturulan sohbet gelmedi")

@@ -31,7 +31,7 @@ Add-Type 'using System; using System.Text; using System.Runtime.InteropServices;
 $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 10; Kapat
 Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", "deniz-alti" -Wait
 Ayar @{ DesignVersion = 2030; LiveWall = "baloncuk"; Theme = "dark" }
-foreach ($m in "A", "B", "C", "D", "F", "G") {
+foreach ($m in "H", "T") {
   $env:FD_LIVE_MODE = $m; (New-Object -ComObject Shell.Application).MinimizeAll(); Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "canli-$m"; Start-Sleep -Milliseconds 900; Shot "canli2"
   $f = Fark "canli-$m" "canli2"; Sonuc "yol $m" ($f -gt 8 -and !$p.HasExited) "degisen $f"; [TR]::Dok() | Tee-Object $t -Append; Kapat; Start-Sleep -Seconds 1
 }

@@ -115,11 +115,20 @@ namespace FloatingDock
             else EnumWindows((h, l) => { if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero) host = FindWindowEx(IntPtr.Zero, h, "WorkerW", null); return host == IntPtr.Zero; }, IntPtr.Zero);
             if (host == IntPtr.Zero) return null;
             var mode = Environment.GetEnvironmentVariable("FD_LIVE_MODE") ?? "A"; var worker = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); bool lay = raised && mode is "A" or "C" or "E", pp = mode == "F"; bool inWorker = mode is "D" or "G"; if (inWorker && worker != IntPtr.Zero) host = worker; if (mode == "G") lay = true;
+            IntPtr shell = IntPtr.Zero;
+            if (mode == "H" || mode == "K")
+            {
+                var a0 = new Native.POINT { x = w.Rect.left, y = w.Rect.top }; ScreenToClient(host, ref a0);
+                shell = CreateWindowEx(0x08080080, "Static", "FloatingDock Tasiyici", 0x46000000, a0.x, a0.y, w.Rect.right - w.Rect.left, w.Rect.bottom - w.Rect.top, host, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                Program.Log(new Exception("tasiyici " + shell + " hata " + Marshal.GetLastWin32Error()));
+                SetLayeredWindowAttributes(shell, 0, 255, 2); SetWindowPos(shell, icons, 0, 0, 0, 0, 0x13 | 0x40); lay = false;
+                host = shell;
+            }
             var at = new Native.POINT { x = w.Rect.left, y = w.Rect.top }; ScreenToClient(host, ref at);
             int cx = w.Rect.right - w.Rect.left, cy = w.Rect.bottom - w.Rect.top;
             var src = new HwndSource(new HwndSourceParameters("FloatingDock Hareketli")
             {
-                ParentWindow = host, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80 | (lay ? 0x80000 : 0), PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = pp
+                ParentWindow = host, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80 | (lay ? 0x80000 : 0), PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = pp, UsesPerPixelTransparency = mode == "T"
             });
             if (mode == "C") SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
             try
@@ -139,7 +148,7 @@ namespace FloatingDock
                 var scene = new LiveScene(w.Effect, w.Amount); g.Children.Add(scene);
                 src.RootVisual = g;
                 if (lay) SetLayeredWindowAttributes(src.Handle, 0, 255, 2);
-                SetWindowPos(src.Handle, raised && !inWorker ? icons : IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40); // simgelerin hemen arkasi, gorunur
+                SetWindowPos(src.Handle, raised && !inWorker && shell == IntPtr.Zero ? icons : IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40); // simgelerin hemen arkasi, gorunur
                 if (raised && mode != "B") { var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13); }
                 return new Pane { Src = src, Scene = scene, Sig = w.Sig, Host = host };
             }
@@ -158,6 +167,7 @@ namespace FloatingDock
         delegate bool EnumProc(IntPtr h, IntPtr l);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr after, string c, string n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateWindowEx(int ex, string c, string n, uint st, int x, int y, int cx, int cy, IntPtr p, IntPtr m, IntPtr i, IntPtr l);
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
         [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);

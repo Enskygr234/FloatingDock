@@ -34,6 +34,7 @@
     <Compile Remove="store\**" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="wallpapers\petal.png" LogicalName="wallpapers/petal.png" />
     <EmbeddedResource Include="wallpapers\*.jpg" LogicalName="wallpapers/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

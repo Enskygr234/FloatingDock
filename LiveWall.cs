@@ -22,12 +22,12 @@ namespace FloatingDock
         public static readonly (string key, string name)[] Effects =
         {
             ("", "Yok"), ("kar", "Kar"), ("yildiz", "Kayan yıldız"), ("yagmur", "Yağmur"), ("sakura", "Çiçek yaprağı"), ("sonbahar", "Sonbahar yaprağı"),
-            ("baloncuk", "Baloncuk"), ("ates", "Ateş böceği"), ("bulut", "Bulut"), ("kalp", "Kalp"),
+            ("baloncuk", "Baloncuk"), ("ates", "Ateş böceği"), ("bulut", "Sis"), ("kalp", "Kalp"),
         };
         public static readonly (string name, string wall, string effect)[] Sets =
         {
-            ("Karlı Dağ Evi", "dag-evi", "kar"), ("Kayan Yıldızlar", "midnight-purple", "yildiz"), ("Sakura Tepesi", "sakura-tepe", "sakura"), ("Bulut Ülkesi", "bulut-ulkesi", "bulut"),
-            ("Deniz Altı", "deniz-alti", "baloncuk"), ("Ateş Böcekleri", "gol-evi", "ates"), ("Yağmurlu Şehir", "cyber-winter", "yagmur"), ("Kalpli Gökyüzü", "bulut-ulkesi", "kalp"),
+            ("Karlı Dağ Evi", "dag-evi", "kar"), ("Sakura Dalı", "sakura-dali", "sakura"), ("Samanyolu", "samanyolu", "yildiz"), ("Bulut Denizi", "bulut-denizi", "bulut"),
+            ("Derin Mavi", "derin-mavi", "baloncuk"), ("Yağmurlu Cam", "yagmurlu-cam", "yagmur"), ("Ateş Böcekleri", "gol-evi", "ates"), ("Pembe Bulutlar", "pembe-bulutlar", "bulut"),
         };
         public static string Now => Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
 
@@ -185,21 +185,29 @@ namespace FloatingDock
         struct P { public double X, Y, Z, F; }
         readonly string fx; readonly P[] ps; readonly DispatcherTimer timer; readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch(); readonly double from;
         const int Shades = 6; readonly Brush[] shade = new Brush[Shades]; readonly Pen[] pens = new Pen[Shades];
-        static readonly Geometry Petal = G("M0,0 C2.500,-5 10,-4.500 11,0 C10,4.500 2.500,5 0,0 Z"), Leaf = G("M-7,6 C-8,-1 -3,-7 7,-7 C7,3 2,8 -7,6 Z"), Heart = G("M0,7 C-9,0 -8,-7 -3.600,-7 C-1.400,-7 0,-5 0,-4 C0,-5 1.400,-7 3.600,-7 C8,-7 9,0 0,7 Z");
-        static readonly Geometry Cloud = Puff();
-        static Geometry G(string d) { var g = Geometry.Parse(d); g.Freeze(); return g; }
-        static Geometry Puff()
+        static readonly Geometry Leaf = G("M-7,6 C-8,-1 -3,-7 7,-7 C7,3 2,8 -7,6 Z"), Heart = G("M0,7 C-9,0 -8,-7 -3.600,-7 C-1.400,-7 0,-5 0,-4 C0,-5 1.400,-7 3.600,-7 C8,-7 9,0 0,7 Z");
+        static readonly Brush Glint = Soft(); static Brush Soft() { var q = new RadialGradientBrush(Color.FromArgb(235, 255, 255, 255), Color.FromArgb(0, 255, 255, 255)); q.Freeze(); return q; }
+        static ImageSource[] frames;
+        /// <summary>Kiraz yapragi: 3B yapragin 16 karesi (wallpapers/petal.png).</summary>
+        static ImageSource[] Frames()
         {
-            var g = new GeometryGroup { FillRule = FillRule.Nonzero };
-            foreach (var (x, y, r) in new[] { (-34.0, 2.0, 17.0), (-12.0, -10.0, 23.0), (15.0, -6.0, 20.0), (36.0, 4.0, 14.0) }) g.Children.Add(new EllipseGeometry(new Point(x, y), r, r));
-            g.Children.Add(new RectangleGeometry(new Rect(-50, 0, 99, 19), 9.5, 9.5)); var o = g.GetOutlinedPathGeometry(); o.Freeze(); return o;
+            if (frames != null) return frames;
+            try
+            {
+                using var st = typeof(LiveScene).Assembly.GetManifestResourceStream("wallpapers/petal.png");
+                var bi = new System.Windows.Media.Imaging.BitmapImage(); bi.BeginInit(); bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; bi.StreamSource = st; bi.EndInit(); bi.Freeze();
+                int s = bi.PixelHeight; var l = new ImageSource[bi.PixelWidth / s];
+                for (int i = 0; i < l.Length; i++) { var c = new System.Windows.Media.Imaging.CroppedBitmap(bi, new Int32Rect(i * s, 0, s, s)); c.Freeze(); l[i] = c; }
+                return frames = l;
+            }
+            catch (Exception ex) { Program.Log(ex); return frames = new ImageSource[0]; }
         }
-
+        static Geometry G(string d) { var g = Geometry.Parse(d); g.Freeze(); return g; }
         /// <param name="still">Ornek kartinda duran kare icin saniye; hareketliyse null.</param>
         public LiveScene(string fx, int amount, double? still = null)
         {
             this.fx = fx; IsHitTestVisible = false; from = still ?? 20;
-            int n = fx switch { "kar" => 150, "yildiz" => 90, "yagmur" => 170, "sakura" => 40, "sonbahar" => 34, "baloncuk" => 46, "ates" => 44, "bulut" => 8, "kalp" => 32, _ => 0 };
+            int n = fx switch { "kar" => 150, "yildiz" => 46, "yagmur" => 150, "sakura" => 26, "sonbahar" => 34, "baloncuk" => 38, "ates" => 44, "bulut" => 9, "kalp" => 32, _ => 0 };
             var r = new Random(7); ps = new P[Math.Max(n > 0 ? 3 : 0, n * amount / 100)];
             for (int i = 0; i < ps.Length; i++) ps[i] = new P { X = r.NextDouble(), Y = r.NextDouble(), Z = r.NextDouble(), F = r.NextDouble() * Math.PI * 2 };
             for (int i = 0; i < Shades; i++)
@@ -212,8 +220,17 @@ namespace FloatingDock
                     double al = fx is "sakura" or "sonbahar" or "kalp" ? m : fx == "bulut" ? 110 + 90 * a : m * (.25 + .75 * a);
                     b = new SolidColorBrush(Color.FromArgb((byte)al, (byte)(c >> 16), (byte)(c >> 8), (byte)c));
                 }
+                if (fx is "kar" or "bulut" or "baloncuk" or "yildiz")
+                {
+                    // kenari yumusak: yakin kar tanesi bulanik, sis dagilir, baloncugun ici bos kenari parlak
+                    var q = new RadialGradientBrush(); void At(double al, double o, byte gg = 255) => q.GradientStops.Add(new GradientStop(Color.FromArgb((byte)Math.Clamp(al, 0, 255), fx == "baloncuk" ? (byte)205 : (byte)255, fx == "baloncuk" ? (byte)240 : (byte)255, 255), o));
+                    if (fx == "bulut") { double k = 26 + 26 * a; At(k, 0); At(k * .72, .35); At(k * .25, .7); At(0, 1); }
+                    else if (fx == "baloncuk") { At(10, 0); At(16, .7); At(70 + 60 * a, .9); At(150 + 70 * a, .96); At(0, 1); }
+                    else { double k = fx == "yildiz" ? 60 + 190 * a : 90 + 150 * a, edge = fx == "kar" ? .75 - .45 * a : .25; At(k, 0); At(k * .9, edge); At(0, 1); }
+                    b = q;
+                }
                 b.Freeze(); shade[i] = b;
-                var pb = new SolidColorBrush(fx == "baloncuk" ? Color.FromArgb((byte)(90 + 120 * a), 0xE4, 0xFA, 0xFF) : Color.FromArgb((byte)(40 + 110 * a), 0xC8, 0xDF, 0xFF)); pb.Freeze(); pens[i] = new Pen(pb, fx == "baloncuk" ? 1.4 : .7 + a) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pens[i].Freeze();
+                var pb = new SolidColorBrush(fx == "baloncuk" ? Color.FromArgb((byte)(90 + 120 * a), 0xE4, 0xFA, 0xFF) : Color.FromArgb((byte)(22 + 62 * a), 0xC8, 0xDF, 0xFF)); pb.Freeze(); pens[i] = new Pen(pb, fx == "baloncuk" ? 1.4 : .7 + a) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pens[i].Freeze();
             }
             if (still != null) return;
             timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) }; timer.Tick += (s, e) => InvalidateVisual();
@@ -239,21 +256,27 @@ namespace FloatingDock
                 switch (fx)
                 {
                     case "kar":
-                        { double z = .3 + .7 * p.Z * p.Z, y = Fr(p.Y + t * .042 * z) * (h + 20) - 10, x = Fr(p.X + .006 * t * z) * w + Math.Sin(t * .5 + p.F) * 18 * u * z, r = (1 + 3.4 * z) * u; d.DrawEllipse(shade[S(z)], null, new Point(x, y), r, r); break; }
+                        { double z = .3 + .7 * p.Z * p.Z, y = Fr(p.Y + t * .042 * z) * (h + 20) - 10, x = Fr(p.X + .006 * t * z) * w + Math.Sin(t * .5 + p.F) * 18 * u * z, r = (1.3 + 5.2 * z * z) * u; d.DrawEllipse(shade[S(z)], null, new Point(x, y), r, r); break; }
                     case "yildiz":
-                        { double a = .5 + .5 * Math.Sin(t * (.5 + p.Z) + p.F), r = (.7 + 1.7 * p.Z * p.Z) * u; d.DrawEllipse(shade[S(a)], null, new Point(p.X * w, Math.Pow(p.Y, 1.3) * h * .62), r, r); break; }
+                        { double a = .5 + .5 * Math.Sin(t * (.5 + p.Z) + p.F), r = (.9 + 2.2 * p.Z * p.Z) * u; d.DrawEllipse(shade[S(a)], null, new Point(p.X * w, Math.Pow(p.Y, 1.3) * h * .62), r, r); break; }
                     case "yagmur":
                         { double z = .35 + .65 * p.Z, y = Fr(p.Y + t * (.75 + .6 * z)) * (h * 1.15) - h * .1, len = (16 + 26 * z) * u, x = Fr(p.X + p.Y * .1) * w * 1.1 - y * .08; d.DrawLine(pens[S(p.Z)], new Point(x, y), new Point(x - len * .08, y + len)); break; }
-                    case "sakura": case "sonbahar":
-                        { double z = .5 + .5 * p.Z, y = Fr(p.Y + t * .03 * (.6 + z)) * (h + 60) - 30, x = Fr(p.X - t * .014 * z) * (w + 80) - 40 + Math.Sin(t * .8 + p.F) * 26 * u, k = u * (fx == "sakura" ? 1.05 : 1.25) * z; Draw(d, fx == "sakura" ? Petal : Leaf, shade[i % Shades], x, y, k, k * (.45 + .55 * Math.Abs(Math.Cos(t * .9 + p.F))), p.F * 57 + t * 38 * (i % 2 == 0 ? 1 : -1)); break; }
+                    case "sakura":
+                        {
+                            // gercek yapragin 16 acidan resmi: dusererken doner
+                            double z = .45 + .75 * p.Z, y = Fr(p.Y + t * .034 * (.6 + z)) * (h + 80) - 40, x = Fr(p.X - t * .016 * z) * (w + 120) - 60 + Math.Sin(t * .8 + p.F) * 30 * u, r = 15 * z * u; var fr = Frames(); if (fr.Length == 0) break;
+                            d.PushTransform(new RotateTransform(p.F * 57 + t * 21 * (i % 2 == 0 ? 1 : -1), x, y)); d.DrawImage(fr[(int)(Fr(p.F + t * (.16 + .12 * p.Z)) * fr.Length) % fr.Length], new Rect(x - r, y - r, 2 * r, 2 * r)); d.Pop(); break;
+                        }
+                    case "sonbahar":
+                        { double z = .5 + .5 * p.Z, y = Fr(p.Y + t * .03 * (.6 + z)) * (h + 60) - 30, x = Fr(p.X - t * .014 * z) * (w + 80) - 40 + Math.Sin(t * .8 + p.F) * 26 * u, k = u * 1.25 * z; Draw(d, Leaf, shade[i % Shades], x, y, k, k * (.45 + .55 * Math.Abs(Math.Cos(t * .9 + p.F))), p.F * 57 + t * 38 * (i % 2 == 0 ? 1 : -1)); break; }
                     case "kalp":
                         { double y = h + 30 - Fr(p.Y + t * .024 * (.6 + p.Z)) * (h + 60), x = p.X * w + Math.Sin(t * .6 + p.F) * 24 * u, k = u * (.8 + 1.1 * p.Z); Draw(d, Heart, shade[i % Shades], x, y, k, k, Math.Sin(t * .7 + p.F) * 14); break; }
                     case "baloncuk":
-                        { double y = h + 30 - Fr(p.Y + t * .034 * (.5 + p.Z)) * (h + 60), x = p.X * w + Math.Sin(t * .9 + p.F) * 14 * u, r = (3 + 13 * p.Z * p.Z) * u; d.DrawEllipse(shade[S(p.Z)], pens[S(p.Z)], new Point(x, y), r, r); d.DrawEllipse(Brushes.White, null, new Point(x - r * .35, y - r * .4), r * .16, r * .16); break; }
+                        { double y = h + 30 - Fr(p.Y + t * .034 * (.5 + p.Z)) * (h + 60), x = p.X * w + Math.Sin(t * .9 + p.F) * 14 * u, r = (2.5 + 9 * p.Z * p.Z * p.Z) * u; d.DrawEllipse(shade[S(p.Z)], null, new Point(x, y), r, r * (.92 + .08 * Math.Sin(t * 3 + p.F))); d.DrawEllipse(Glint, null, new Point(x - r * .38, y - r * .42), r * .20, r * .13); break; }
                     case "ates":
                         { double a = Math.Pow(.5 + .5 * Math.Sin(t * (.7 + p.Z) + p.F), 1.6), x = (p.X + .035 * Math.Sin(t * .21 + p.F) + .015 * Math.Sin(t * .53 + p.F * 2)) * w, y = (.38 + .56 * p.Y + .03 * Math.Cos(t * .27 + p.F * 1.7)) * h, r = (8 + 11 * p.Z) * u; if (a > .06) d.DrawEllipse(shade[S(a)], null, new Point(x, y), r, r); break; }
                     case "bulut":
-                        { double z = .4 + .6 * p.Z, k = u * (1.5 + 2.2 * z), span = w + 130 * k, x = Fr(p.X + t * .0045 * z) * span - 65 * k, y = (.07 + .5 * (i + .5) / ps.Length) * h + Math.Sin(t * .2 + p.F) * 6 * u; Draw(d, Cloud, shade[S(p.Z)], x, y, k, k, 0); break; }
+                        { double rx = w * (.22 + .20 * p.Z), ry = h * (.07 + .07 * p.Z), x = Fr(p.X + t * .0042 * (.5 + p.Z)) * (w + 2 * rx) - rx, y = h * (.56 + .40 * (i + .5) / ps.Length) + Math.Sin(t * .13 + p.F) * 14 * u; d.DrawEllipse(shade[S(p.Z)], null, new Point(x, y), rx, ry); break; }
                 }
             }
             if (fx == "yildiz")

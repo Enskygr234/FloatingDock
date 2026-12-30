@@ -136,6 +136,8 @@ namespace FloatingDock
         public bool DockNotes { get; set; } = true;
         /// <summary>v2.3: Nabiz stilinde saatin yaninda iki goz (istege bagli).</summary>
         public bool PulseEyes { get; set; }
+        /// <summary>v2.3: ust kapsule tiklayinca / asagi cekince denetim ekrani acilir.</summary>
+        public bool GlassPanel { get; set; } = true;
         /// <summary>v2.3: kullanicinin yaptigi temalar (OwnThemes); hareketli duvar kagidi: hareket, yogunluk (%), pilde dursun.</summary>
         public List<OwnTheme> OwnThemes { get; set; } = new List<OwnTheme>();
         public string LiveWall { get; set; } = "";

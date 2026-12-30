@@ -62,6 +62,8 @@ namespace FloatingDock
         /// <summary>Dock baglar: telefon panelini bu mesaja cevap yazma ekraniyla ac (anahtar).</summary>
         public static Action<string> OpenPhoneReply;
         public static Action OpenPhonePanel;
+        /// <summary>Hizli ayarlar; true: Bluetooth cihaz listesiyle.</summary>
+        public static Action<bool> OpenQuick;
         /// <summary>Kapsuldeki bildirimi kapat (cevap kutusu acilinca ustune binmesin).</summary>
         public static event Action NoteDismissed;
         public static void DismissNote() => NoteDismissed?.Invoke();

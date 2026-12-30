@@ -268,12 +268,14 @@ namespace FloatingDock
             pill.PreviewMouseMove += OnDragMove;
             pill.PreviewMouseLeftButtonUp += (s, e) => { pressed = false; if (dragging) { e.Handled = true; EndDrag(); } }; // surukleme tiklama sayilmasin
             pill.LostMouseCapture += (s, e) => EndDrag();
+            pill.MouseLeftButtonUp += (s, e) => { if (!Settings.Current.GlassPanel || dragging || state is not ("status" or "statusx")) return; e.Handled = true; OpenPanel(); };
             var menu = new System.Windows.Controls.ContextMenu();
             var center = new MenuItem { Header = "Adayı ortaya al" };
             center.Click += (s, e) => { Settings.Current.IslandX = 0.5; Settings.Current.SaveQuiet(); Place(); };
             menu.Items.Add(center);
             var opts = new MenuItem { Header = "Üst kapsül ayarları…" };
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
+            var panel = new MenuItem { Header = "Denetim ekranı" }; panel.Click += (s, e) => Dispatcher.BeginInvoke(new Action(OpenPanel), DispatcherPriority.ApplicationIdle); menu.Items.Add(panel);
             var pomo = new MenuItem();
             pomo.Click += (s, e) => { if (Pomodoro.On) IslandTimer.Stop(); else Pomodoro.Start(); };
             menu.Opened += (s, e) => pomo.Header = Pomodoro.On ? "Pomodoro'yu bitir" : "Pomodoro başlat (" + Settings.Current.PomoWork + " dk)";
@@ -551,6 +553,10 @@ namespace FloatingDock
             pillShift.X = to;
         }
 
+        void OpenPanel()
+        {
+            double k = VisualTreeHelper.GetDpi(this).DpiScaleX; FloatingDock.GlassPanel.Toggle(Screens.Primary, (Left + WinW / 2 + pillShift.X) * k, cur); hovering = false; ApplyState();
+        }
         void OnDragMove(object sender, System.Windows.Input.MouseEventArgs e)
         {
             if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) { pressed = false; return; }
@@ -559,6 +565,7 @@ namespace FloatingDock
             double k = VisualTreeHelper.GetDpi(this).DpiScaleX, sw = SystemParameters.PrimaryScreenWidth;
             if (!dragging)
             {
+                if (Settings.Current.GlassPanel && c.y - pressAt.y > 20 * k && c.y - pressAt.y > Math.Abs(c.x - pressAt.x)) { pressed = false; OpenPanel(); return; } // telefondaki gibi asagi cek
                 if (Math.Abs(c.x - pressAt.x) < 6 * k) return;
                 dragging = true;
                 // acik ada suruklenirken kuculur; imlec kucuk hapin ustunde kalsin
@@ -912,7 +919,7 @@ namespace FloatingDock
             // oncelik: bildirim > ses/parlaklik > pil > zamanlayici > medya
             string s;
             var now = DateTime.Now;
-            if (fullscreen || GameMode.Active) s = "none";
+            if (fullscreen || GameMode.Active || FloatingDock.GlassPanel.Shown) s = "none";
             else if (ExtraState(true) is string ex1) s = ex1;
             else if (note != null) s = "notif";
             else if (ExtraState(false) is string ex2) s = ex2;

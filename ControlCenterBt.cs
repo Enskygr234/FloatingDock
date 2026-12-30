@@ -71,6 +71,7 @@ namespace FloatingDock
             if (!Program.Demo && btRadio != null && !BtOn) _ = SetBluetooth(true);
         }
 
+        public void BtList(bool on) => ShowBluetooth(on);
         void ShowBluetooth(bool on)
         {
             btOpen = on;

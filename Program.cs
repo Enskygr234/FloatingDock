@@ -116,7 +116,7 @@ namespace FloatingDock
                 if (args[1] == "pano") a.Startup += (s5, e5) => ClipHistory.Demo();
                 if (args[1] == "telefon") a.Startup += (s6, e6) => { try { PhoneSync.Start(); } catch (Exception ex) { Log(ex); } };
                 Flyout f = args[1] == "takvim" ? new CalendarFlyout() : args[1] == "baslat" ? new StartMenu() : args[1] == "ayarlar" ? new SettingsFlyout()
-                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : args[1] == "pano" ? new ClipFlyout() : args[1] is "not" or "notlar" ? new NotesFlyout() : args[1] == "calistir" ? new RunFlyout() : new ControlCenter();
+                         : args[1] == "tepsi" ? new TrayFlyout() : args[1] == "hava" ? new WeatherFlyout() : args[1] == "muzik" ? new PlayerFlyout() : args[1] == "telefon" ? new PhoneFlyout() : args[1] == "pano" ? new ClipFlyout() : args[1] == "denetim" ? new GlassPanel() : args[1] is "not" or "notlar" ? new NotesFlyout() : args[1] == "calistir" ? new RunFlyout() : new ControlCenter();
                 if (f is PlayerFlyout) a.Startup += async (s1, e1) => { try { await Hub.Media.StartAsync(); } catch { } };
                 if (f is ControlCenter cb && args[1] == "bluetooth") cb.TestBluetooth = true;
                 else if (f is ControlCenter cc && args.Length > 3) cc.TestExpand = args[3];
@@ -137,7 +137,7 @@ namespace FloatingDock
                     }
                     double sw = Native.GetSystemMetrics(0), sh = Native.GetSystemMetrics(1);
                     double dpi = System.Windows.Media.VisualTreeHelper.GetDpi(new System.Windows.Controls.Border()).DpiScaleX;
-                    if (f is StartMenu) f.ShowFull(Screens.Primary); else f.ShowAt(sw * 0.72, sh / dpi - 64);
+                    if (f is StartMenu) f.ShowFull(Screens.Primary); else if (f is GlassPanel gp) gp.ShowTop(Screens.Primary, sw / 2, null); else f.ShowAt(sw * 0.72, sh / dpi - 64);
                     if (f is SettingsFlyout sf && args.Length > 3) { var g = args[3]; var gt = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) }; gt.Tick += (s4, e4) => { gt.Stop(); sf.TestScrollTo(g); }; gt.Start(); }
                     if (f is StartMenu sm && args.Length > 3) { var q = args[3]; var qt = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) }; qt.Tick += (s3, e3) => { qt.Stop(); sm.TestQuery(q); }; qt.Start(); }
                     var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(secs) };

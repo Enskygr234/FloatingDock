@@ -187,6 +187,7 @@ namespace FloatingDock
                 Hub.OpenPlayer = () => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().BarOpen("player", null)));
                 // kapsuldeki telefon mesajina tiklayinca: cevap kutusu kapsulun altinda acilir
                 Hub.OpenPhoneReply = key => Dispatcher.BeginInvoke(new Action(() => { Hub.DismissNote(); phoneFly.StartReply(key); if (!phoneFly.IsOpen) DockManager.AtCursor().BarOpen("phone", null, true); }));
+                Hub.OpenQuick = list => Dispatcher.BeginInvoke(new Action(() => { if (!control.IsOpen) DockManager.AtCursor().BarOpen("qs", null, true); control.BtList(list); }));
                 Hub.OpenPhonePanel = () => Dispatcher.BeginInvoke(new Action(() => { if (!phoneFly.IsOpen) DockManager.AtCursor().BarOpen("phone", null, true); }));
                 Hub.PhoneReplyTyped = t => Dispatcher.BeginInvoke(new Action(() => phoneFly.TestType(t)));
                 Hub.PhoneReplySend = () => Dispatcher.BeginInvoke(new Action(() => phoneFly.TestSend()));

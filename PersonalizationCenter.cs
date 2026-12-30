@@ -781,6 +781,7 @@ namespace FloatingDock
         void BuildTop()
         {
             Row("Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar", Tog("Üst kapsül", S.TopCapsule, v => S.TopCapsule = v));
+            Row("Denetim ekranı", "Kapsüle tıkla ya da tutup aşağı çek: Wi-Fi, Bluetooth, ses, parlaklık, güç", Tog("Denetim ekranı", S.GlassPanel, v => S.GlassPanel = v));
             Group("Küçülünce", "Bir pencere tam boy olunca kapsül çekilir, yerinde bu kalır");
             var rest = new StackPanel(); pane.Children.Add(rest);
             TopRest(rest);

@@ -60,6 +60,7 @@ namespace FloatingDock
             ("alan", "Duvar kâğıdı", ""),
             ("alan", "Bildirimleri sustur", "Rahatsız etme açılır, başka bir alana geçince kapanır"),
             ("ust", "Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar"),
+            ("ust", "Denetim ekranı", "Kapsüle tıkla ya da tutup aşağı çek: Wi-Fi, Bluetooth, ses, parlaklık, güç"),
             ("ust", "Küçülünce", "Bir pencere tam boy olunca kapsül çekilir, yerinde bu kalır"),
             ("ust", "Stil", ""),
             ("ust", "Nabız'da iki göz", "Yalnız Nabız stilinde: saatin yanından fareyi izler, göz kırpar"),

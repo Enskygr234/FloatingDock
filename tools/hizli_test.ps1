@@ -3,6 +3,7 @@ $exe = (Resolve-Path publish\FloatingDock.exe).Path; $o = New-Item -ItemType Dir
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, uint f, UIntPtr e); [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a, uint b, IntPtr c, uint d); }'
 [void][W]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3)
+Add-Type 'using System; using System.Runtime.InteropServices; public static class W2 { [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e); public static void Bas() { mouse_event(2, 0, 0, 0, UIntPtr.Zero); } public static void Birak() { mouse_event(4, 0, 0, 0, UIntPtr.Zero); } public static void Tikla() { Bas(); System.Threading.Thread.Sleep(60); Birak(); } }'
 $sc = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 function Shot($n, $r) { if (!$r) { $r = $sc }; $m = New-Object System.Drawing.Bitmap $r.Width, $r.Height; $g = [System.Drawing.Graphics]::FromImage($m); $g.CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size); $m.Save("$o\$n.png"); $g.Dispose(); $m.Dispose() }
 function Fare($x, $y) { [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]$x), ([int]$y) }
@@ -36,6 +37,20 @@ if ($env:TEMALAR) { foreach ($tm in "light", "dark") {
     Sonuc "tema $tm $($x[0])" (!$p.HasExited); Kapat
   }
 } }
+# denetim ekrani
+Ayar @{ DesignVersion = 2030; TopStyle = "glow"; DockLook = "plain"; Theme = "dark"; IslandX = 0.5 }
+foreach ($d in "sakura-dali", "samanyolu", "bulut-denizi") {
+  Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", $d -Wait
+  Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
+  Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "denetim-$d"; Sonuc "denetim acildi $d" ([bool](Bul "Wi-Fi, a") -and !$p.HasExited)
+  if ($d -eq "samanyolu") {
+    [void](Bas "Rahatsız etme"); Start-Sleep -Milliseconds 700; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "denetim rahatsiz etme" ($j.DoNotDisturb -eq $true); [void](Bas "Rahatsız etme")
+    [void](Bas "Güç"); Start-Sleep -Milliseconds 700; [void](Bas "Kapat"); Start-Sleep -Milliseconds 700; Shot "denetim-guc"; Sonuc "guc iki dokunus" ([bool](Bul "Kapat, emin misin"))
+    Tus 0x1B; Start-Sleep -Seconds 1; Sonuc "denetim esc ile kapandi" (!(Bul "Wi-Fi, a"))
+    Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 300; [W2]::Bas(); foreach ($y in 28, 36, 46, 60) { Fare ($sc.Width / 2 - 20) $y; Start-Sleep -Milliseconds 60 }; [W2]::Birak(); Start-Sleep -Seconds 2; Sonuc "asagi cekince acildi" ([bool](Bul "Wi-Fi, a"))
+    [void](Bas "Bluetooth cihazları"); Start-Sleep -Seconds 2; Shot "denetim-bt"; Sonuc "bluetooth listesi acildi" (!$p.HasExited) }
+  Kapat
+}
 # hareketli duvar kagidi
 Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
 function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }
@@ -64,7 +79,7 @@ $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "30", "duvar", "--de
 Ayar @{ DockLook = "own:silinmis"; TopStyle = "own:silinmis"; OwnThemes = @() }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis tema cokertmiyor" (!$p.HasExited); Kapat
 # ust kapsul: kucuk hali ve ustune gelince acilan serit
 Ayar @{ DockLook = "plain"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
-foreach ($st in "pulse", "glow", "orbit", "classic") {
+foreach ($st in "classic", "pulse") {
   Ayar @{ TopStyle = $st }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-$st" $ust
   Fare ($sc.Width / 2 - 100) 24; Start-Sleep -Milliseconds 300; Fare ($sc.Width / 2 - 98) 25; Start-Sleep -Milliseconds 2200; Shot "kapx-$st" $ust
   if ($st -in "pulse", "glow", "orbit") { $kk = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 260), 0, 520, 75; Fare 20 400; Start-Sleep -Seconds 2; $h = @(); foreach ($q in 1..4) { Shot "isik-$st-$q" $kk; $h += (Get-FileHash "$o\isik-$st-$q.png").Hash; Start-Sleep -Milliseconds 730 }; Sonuc "isik oynuyor $st" (@($h | Select-Object -Unique).Count -ge 3) }

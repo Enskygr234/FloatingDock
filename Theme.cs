@@ -84,7 +84,8 @@ namespace FloatingDock
             public (Color fill, Color ink)[] Pastels;
         }
 
-        public static readonly (string key, string name)[] Palettes = { ("graphite", "Grafit"), ("mint", "Nane & deniz"), ("lavender", "Lavanta"), ("sand", "Sıcak kum") };
+        public static readonly (string key, string name)[] Palettes = { ("graphite", "Grafit"), ("mint", "Nane & deniz"), ("lavender", "Lavanta"), ("sand", "Sıcak kum"), ("blossom", "Pembe"), ("sky", "Gökyüzü"), ("meadow", "Çayır") };
+        static Color Hx(uint c) => Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);
 
         static PaletteDef Palette(string key) => key switch
         {
@@ -123,6 +124,21 @@ namespace FloatingDock
                     (Color.FromRgb(0xDD, 0xEB, 0xD8), Color.FromRgb(0x3F, 0x5F, 0x2E)), (Color.FromRgb(0xF8, 0xE7, 0xC2), Color.FromRgb(0x85, 0x4D, 0x0E)),
                     (Color.FromRgb(0xF7, 0xD9, 0xC8), Color.FromRgb(0x9A, 0x34, 0x12)), (Color.FromRgb(0xF3, 0xDA, 0xD9), Color.FromRgb(0x8E, 0x2B, 0x3A)),
                 }
+            },
+            "blossom" => new PaletteDef
+            {
+                Accent = "rose", Ink = Hx(0x3B2530), Bg = Hx(0xFCF1F5), Card = Hx(0xFFFAFC), Shadow = Hx(0x8E2F5E), DarkInk = Hx(0xFBEFF4), DarkBg = Hx(0x261A21), DarkCard = Hx(0x33232C),
+                Pastels = Palette("lavender").Pastels
+            },
+            "sky" => new PaletteDef
+            {
+                Accent = "ice", Ink = Hx(0x1E2C3A), Bg = Hx(0xEEF5FB), Card = Hx(0xFAFDFF), Shadow = Hx(0x1B4B73), DarkInk = Hx(0xEDF4FB), DarkBg = Hx(0x131B26), DarkCard = Hx(0x1C2735),
+                Pastels = Palette("mint").Pastels
+            },
+            "meadow" => new PaletteDef
+            {
+                Accent = "green", Ink = Hx(0x24301F), Bg = Hx(0xF2F7EC), Card = Hx(0xFCFEF9), Shadow = Hx(0x3B5E2A), DarkInk = Hx(0xF0F6EA), DarkBg = Hx(0x182018), DarkCard = Hx(0x222C21),
+                Pastels = Palette("sand").Pastels
             },
             _ => new PaletteDef
             {

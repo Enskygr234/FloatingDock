@@ -247,8 +247,8 @@ namespace FloatingDock
             }
             var dock = new Border
             {
-                CornerRadius = new CornerRadius(Math.Min(s.DockRadius * 1.1, (tile + 16) / 2)), Background = B(A(card, (byte)(255 * Math.Clamp(s.DockOpacity, 40, 100) / 100))),
-                BorderBrush = B(A(ink, 26)), BorderThickness = new Thickness(1), Child = row, Effect = Shadow(dark, 26, 9),
+                CornerRadius = new CornerRadius(Math.Min(s.DockRadius * 1.1, (tile + 16) / 2)), Background = DockLook.Fill(DockLook.Now, dark, s.DockOpacity / 100.0, B(A(card, (byte)(255 * Math.Clamp(s.DockOpacity, 40, 100) / 100)))),
+                BorderBrush = B(A(ink, 26)), BorderThickness = new Thickness(1), Child = DockLook.Trim(DockLook.Now, dark, 1.1) is { } trim ? new Grid { Children = { trim, row } } : row, Effect = Shadow(dark, 26, 9),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 18)
             };
             canvas.Children.Add(dock);

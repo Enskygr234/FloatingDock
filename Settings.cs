@@ -131,6 +131,10 @@ namespace FloatingDock
         /// <summary>v2.1: pano gecmisi (yalniz bellekte), dock'ta pano dugmesi, muzik kapagindan renk, kapsulde muzik / aktarim.</summary>
         public bool ClipHistory { get; set; } = true;
         public bool DockClips { get; set; } = true;
+        /// <summary>v2.3: alt dock'un temasi (DockLook), dock'ta hizli not ve odak dugmeleri.</summary>
+        public string DockLook { get; set; } = "plain";
+        public bool DockNotes { get; set; } = true;
+        public bool DockFocus { get; set; } = true;
         public bool DockMediaColor { get; set; } = true;
         public bool TopSmart { get; set; } = true;
         /// <summary>Oyun modu: tam ekran oyunda bildirimleri sustur; kosede sicaklik.</summary>

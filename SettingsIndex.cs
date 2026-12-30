@@ -6,6 +6,7 @@ namespace FloatingDock
         public static readonly (string page, string title, string desc)[] Items =
         {
             ("dock", "Hazır stiller", "Birine bas, sonra aşağıdan istediğin gibi değiştir"),
+            ("dock", "Dock temaları", "Renk, süs ve arada bir süzülen yapraklar. Tasarruf ayarında hareket etmez"),
             ("dock", "Performans", "Zayıf bilgisayarda Tasarruf'u seç"),
             ("dock", "Görünüm", ""),
             ("dock", "Boyut", ""),
@@ -19,6 +20,10 @@ namespace FloatingDock
             ("dock", "Saat ve tarih", "Takvimi ve bildirimleri açar"),
             ("dock", "Pano geçmişi", "Son kopyaladıkların yalnız bellekte durur, FloatingDock kapanınca silinir. Parola yöneticilerinin gizli işaretlediği kopyalar alınmaz"),
             ("dock", "Dock'ta pano düğmesi", ""),
+            ("dock", "Not ve odak", ""),
+            ("dock", "Dock'ta not düğmesi", "Aklına geleni yaz, Enter'a bas. Notlar yalnız bu bilgisayarda durur"),
+            ("dock", "Dock'ta odak düğmesi", "Bir tıkla ders turunu başlatır: odak, mola, odak…"),
+            ("dock", "Odakta bildirimler sussun", "Mola gelince yeniden görünür"),
             ("dock", "Davranış", ""),
             ("dock", "İkonları büyüt", "Fare üzerindeyken ikonlar ve komşuları büyür"),
             ("dock", "Büyütme miktarı", ""),
@@ -155,6 +160,7 @@ namespace FloatingDock
             ("duvar", "Yerleşim", "Görsel ekrana nasıl yerleşsin"),
             ("duvar", "Windows duvar kâğıdı", ""),
             ("duvar", "Eski duvar kâğıdına dön", "Winter'dan önce kullandığın Windows duvar kâğıtları geri gelir"),
+            ("renk", "Tatlı takımlar", "Tek tıkla alt dock, üst kapsül ve renkler aynı temaya geçer. Açık / koyu seçimin değişmez"),
             ("renk", "Hazır Winter temaları", "Tema, palet, vurgu, Başlat tonu ve duvar kâğıdı birlikte"),
             ("renk", "Duvar kâğıdını da uygula", "Hazır temayı seçince Windows duvar kâğıdı da değişir"),
             ("renk", "Tema", ""),

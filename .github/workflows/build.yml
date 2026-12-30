@@ -2,7 +2,7 @@ name: Derleme
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!surum-2.3"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

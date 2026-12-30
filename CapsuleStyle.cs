@@ -20,6 +20,10 @@ namespace FloatingDock
             ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
             ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
+            ("cloud", "Bulut", "Gök mavisi, minik bulutlu"),
+            ("candy", "Şeker", "Pembe mor, renkli şekerler"),
+            ("berry", "Çilek", "Çilekli tatlı pembe"),
+            ("meadow", "Papatya", "Yeşil çayır, papatyalar"),
             ("night", "Yıldızlı Gece", "Lacivert gökyüzü, ay ve parlayan yıldızlar"),
             ("aurora", "Kuzey Işıkları", "Yeşilden mora akan gece göğü, yıldızlar kırpışır"),
             ("ocean", "Okyanus", "Derin mavi su, baloncuklar yukarı çıkar"),
@@ -75,6 +79,10 @@ namespace FloatingDock
                 case "ocean": return (Mix(90, 0x11699C, 0x0A3A70), B(0x9FE6FF, A(130)), 1, shade);
                 case "sunset": return (Mix(0, 0xB84A2E, 0xA33A62, 0x4B2C7C), B(0xFFD3A0, A(140)), 1, shade);
                 case "autumn": return (Mix(1, 0x7A3A18, 0x4E2412), B(0xF2B26B, A(120)), 1, shade);
+                case "cloud": return (Mix(90, 0xF2F9FF, 0xC6E1F8), B(0xFFFFFF, A(230)), 1, shade);
+                case "candy": return (Mix(0, 0xFFE0F1, 0xE9DDFF, 0xD6EBFF), B(0xFFFFFF, A(230)), 1, shade);
+                case "berry": return (Mix(90, 0xFFEDEE, 0xFFC6CE), B(0xFFFFFF, A(230)), 1, shade);
+                case "meadow": return (Mix(90, 0xF3FAE9, 0xCBE7B6), B(0xFFFFFF, A(230)), 1, shade);
                 case "terminal": return (B(0x040906, A(252)), B(0x37B463, A(170)), 1, shade);
             }
             if (st == "sakura")
@@ -86,13 +94,17 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : null;
+        public static Brush WaveBrush(string st) => st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : null;
 
         /// <summary>Stilin yazi renkleri: ana, soluk, uyari.</summary>
         static (Brush ink, Brush dim, Brush hot) Tone(string st) => st switch
         {
             "snow" => (B(0x14304A), B(0x4B6B80), B(0xB3382B)),
             "sakura" => (B(0x5A2140), B(0xA0587A), B(0xC2334D)),
+            "cloud" => (B(0x1D3F5E), B(0x4A6D8C), B(0xB3382B)),
+            "candy" => (B(0x4A2560), B(0x7B558F), B(0xB8244F)),
+            "berry" => (B(0x5E1626), B(0x94485A), B(0xA3142E)),
+            "meadow" => (B(0x26401B), B(0x4F6E40), B(0xA83A20)),
             "night" => (B(0xFFF4D6), B(0x9FB0D8), B(0xFF8A6B)),
             "newyear" => (Brushes.White, B(0xFFD6DA), B(0xFFE08A)),
             "aurora" => (B(0xF1FFFA), B(0xB5E6D8), B(0xFFB08A)),
@@ -152,6 +164,10 @@ namespace FloatingDock
             FrameworkElement f = (st, end) switch
             {
                 ("aurora", false) => Star(5, 0x9CFFDD), ("aurora", true) => Star(3.5, 0xD9C2FF),
+                ("cloud", false) => DockLook.Cloud(20), ("cloud", true) => DockLook.Cloud(14),
+                ("candy", false) => DockLook.Candy(19, 0xFF6FAE, -18), ("candy", true) => DockLook.Candy(15, 0x7C8CFF, 20),
+                ("berry", false) => DockLook.Strawberry(16, -10), ("berry", true) => DockLook.Strawberry(12, 16),
+                ("meadow", false) => DockLook.Daisy(16, 8), ("meadow", true) => DockLook.Daisy(12, 0),
                 ("ocean", false) => Fish(17), ("ocean", true) => Bubble(9),
                 ("sunset", false) => Sun(18),
                 ("autumn", false) => Leaf(14, 0xF29A45, -8), ("autumn", true) => Leaf(10, 0xD9612B, 60),

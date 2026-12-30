@@ -353,6 +353,9 @@ namespace FloatingDock
             if (Theme.Motion) Flyout.Stagger(pane.Children, 14, 0);
         }
 
+        /// <summary>Ayni sayfayi yeniden ciz ama kaydirildigi yerde kal.</summary>
+        void Redraw() { var y = paneScroll.VerticalOffset; Select(current); Dispatcher.BeginInvoke(new Action(() => paneScroll.ScrollToVerticalOffset(y)), DispatcherPriority.Loaded); }
+
         /// <summary>Bir ayar degisti: onizlemeyi guncelle, kisa bir sure sonra kaydet; gerekiyorsa "yeniden baslat" cubugunu goster.</summary>
         void Changed(bool restart = false, bool saveNow = false)
         {
@@ -477,6 +480,8 @@ namespace FloatingDock
                 Flyout.SecondaryButton("Renkli", () => Style("large", 26, 100, "pastel", 0.35)),
                 Flyout.SecondaryButton("Mini", () => Style("small", 14, 92, "none", 0.45)),
                 Flyout.SecondaryButton("Keskin", () => Style("medium", 4, 100, "none", 0))));
+            Group("Dock temaları", "Renk, süs ve arada bir süzülen yapraklar. Tasarruf ayarında hareket etmez");
+            pane.Children.Add(DockLooks());
             Row("Performans", "Zayıf bilgisayarda Tasarruf'u seç", PerfSeg());
             Group("Görünüm");
             Row("Boyut", null, Seg(new[] { "Küçük", "Orta", "Büyük" }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v));
@@ -491,6 +496,10 @@ namespace FloatingDock
             Group("Pano geçmişi", "Son kopyaladıkların yalnız bellekte durur, FloatingDock kapanınca silinir. Parola yöneticilerinin gizli işaretlediği kopyalar alınmaz");
             Row("Pano geçmişi", "Son 30 yazı ve 6 resim", Tog("Pano geçmişi", S.ClipHistory, v => { S.ClipHistory = v; if (!v) FloatingDock.ClipHistory.Wipe(); }));
             Row("Dock'ta pano düğmesi", null, Tog("Dock'ta pano düğmesi", S.DockClips, v => S.DockClips = v));
+            Group("Not ve odak");
+            Row("Dock'ta not düğmesi", "Aklına geleni yaz, Enter'a bas. Notlar yalnız bu bilgisayarda durur", Tog("Dock'ta not düğmesi", S.DockNotes, v => S.DockNotes = v));
+            Row("Dock'ta odak düğmesi", "Bir tıkla ders turunu başlatır: odak, mola, odak…", Tog("Dock'ta odak düğmesi", S.DockFocus, v => S.DockFocus = v));
+            Row("Odakta bildirimler sussun", "Mola gelince yeniden görünür", Tog("Odakta bildirimler sussun", S.PomoQuiet, v => S.PomoQuiet = v));
             Group("Davranış");
             Row("İkonları büyüt", "Fare üzerindeyken ikonlar ve komşuları büyür", Tog("İkonları büyüt", S.Magnify, v => S.Magnify = v));
             Slider("Büyütme miktarı", null, 0.1, 0.6, S.MagnifyAmount, x => "%" + Math.Round(x * 100), x => S.MagnifyAmount = Math.Round(x, 2));
@@ -506,6 +515,42 @@ namespace FloatingDock
             }
             Group("Sabitlenenler");
             Note("Dock'taki uygulamaları dock'un üzerinde sürükleyerek sırala; dosya ya da uygulamayı dock'a bırakarak sabitle; sağ tıkla kaldır.");
+        }
+
+        UIElement DockLooks()
+        {
+            var wp = new WrapPanel(); bool dark = Theme.PreviewColors(S.Theme, S.Palette, S.Accent).dark;
+            foreach (var (key, name, desc) in DockLook.All)
+            {
+                var k = key; bool on = DockLook.Now == k;
+                var sp = new StackPanel { Width = 176, Margin = new Thickness(8, 8, 8, 8) };
+                sp.Children.Add(LookSample(k, dark, null));
+                var t = T(name, Theme.Body, Theme.TextPrimary, Theme.Bold); t.Margin = new Thickness(4, 7, 0, 0); sp.Children.Add(t);
+                var d = T(desc, Theme.Caption, Theme.TextTertiary); d.Margin = new Thickness(4, 0, 0, 0); sp.Children.Add(d);
+                var b = Flyout.Clickable(sp, () => { S.DockLook = k; Changed(); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Dock teması: " + name + (on ? ", seçili" : ""));
+                wp.Children.Add(b);
+            }
+            return wp;
+        }
+
+        /// <summary>Temanin kucuk ornegi: ustte (istenirse) kapsul, altta dock.</summary>
+        static UIElement LookSample(string look, bool dark, string capsule)
+        {
+            var g = new Grid { Height = capsule == null ? 66 : 104, IsHitTestVisible = false, ClipToBounds = true };
+            g.Children.Add(new Border { CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new LinearGradientBrush(dark ? Color.FromRgb(0x1C, 0x25, 0x3D) : Color.FromRgb(0xB9, 0xCF, 0xE6), dark ? Color.FromRgb(0x31, 0x2C, 0x55) : Color.FromRgb(0xDC, 0xD3, 0xEC), 40) });
+            var icons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var c in new[] { Color.FromRgb(0xE9, 0xB4, 0x4C), Color.FromRgb(0x4C, 0x9B, 0xE8), Color.FromRgb(0x3D, 0xAE, 0x73), Color.FromRgb(0x7C, 0x8C, 0xF0) })
+                icons.Children.Add(new Border { Width = 15, Height = 15, CornerRadius = new CornerRadius(4.5), Background = new SolidColorBrush(c), Margin = new Thickness(3, 0, 3, 0) });
+            var pc = Theme.PreviewColors(dark ? "dark" : "light", "graphite", "auto");
+            var dock = new Grid { Width = 144, Height = 32, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, capsule == null ? 13 : 11) };
+            dock.Children.Add(new Border { CornerRadius = new CornerRadius(12), Background = DockLook.Fill(look, dark, 1, new SolidColorBrush(pc.card)) });
+            dock.Children.Add(DockLook.Rim(look, dark, 12, () => new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(40, pc.ink.R, pc.ink.G, pc.ink.B)) }));
+            if (DockLook.Trim(look, dark, 0.72) is { } trim) dock.Children.Add(trim);
+            dock.Children.Add(icons); g.Children.Add(dock);
+            if (capsule != null) g.Children.Add(new Viewbox { Child = CapsuleStyle.Sample(capsule, 2), Height = 22, StretchDirection = StretchDirection.DownOnly, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 9, 8, 0) });
+            return g;
         }
 
         // ================= Guvenlik kilidi =================
@@ -1492,9 +1537,27 @@ namespace FloatingDock
             ("Pure Minimal", "dark", "sand", "auto", "theme", "pure-minimal", "Sade ve sıcak koyu"),
         };
         bool presetWallpaper = true;
+        static readonly (string name, string look, string top, string palette, string accent)[] Sets =
+        {
+            ("Sakura", "sakura", "sakura", "blossom", "rose"), ("Bulut", "cloud", "cloud", "sky", "ice"), ("Şeker", "candy", "candy", "blossom", "violet"),
+            ("Çilek", "berry", "berry", "blossom", "rose"), ("Papatya", "meadow", "meadow", "meadow", "green"), ("Yıldızlı Gece", "night", "night", "lavender", "violet"),
+            ("Okyanus", "ocean", "ocean", "sky", "teal"), ("Sonbahar", "autumn", "autumn", "sand", "coral"), ("Sade", "plain", "classic", "graphite", "auto"),
+        };
 
         void BuildColors()
         {
+            Group("Tatlı takımlar", "Tek tıkla alt dock, üst kapsül ve renkler aynı temaya geçer. Açık / koyu seçimin değişmez");
+            var sets = new WrapPanel(); bool darkNow = Theme.PreviewColors(S.Theme, S.Palette, S.Accent).dark;
+            foreach (var x in Sets)
+            {
+                var z = x; bool on = DockLook.Now == z.look && CapsuleStyle.Now == z.top && S.Palette == z.palette && S.Accent == z.accent;
+                var card = new StackPanel { Width = 176, Margin = new Thickness(8) }; card.Children.Add(LookSample(z.look, darkNow, z.top));
+                var nm = T(z.name, Theme.Body, Theme.TextPrimary, Theme.Bold); nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
+                var cb = Flyout.Clickable(card, () => { S.DockLook = z.look; S.TopStyle = z.top; S.Palette = z.palette; S.Accent = z.accent; Changed(true, true); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                cb.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); cb.Margin = new Thickness(0, 3, 7, 4);
+                System.Windows.Automation.AutomationProperties.SetName(cb, "Takım: " + z.name + (on ? ", seçili" : "")); sets.Children.Add(cb);
+            }
+            pane.Children.Add(sets);
             Group("Hazır Winter temaları", "Tema, palet, vurgu, Başlat tonu ve duvar kâğıdı birlikte");
             var wrap = new WrapPanel();
             foreach (var p in Presets)
@@ -1522,11 +1585,26 @@ namespace FloatingDock
 
             Group("Tema");
             Row("Açık / koyu", null, Seg(new[] { "Sistem", "Koyu", "Açık" }, new[] { "system", "dark", "light" }, S.Theme, v => S.Theme = v, true));
-            var palKeys = Theme.Palettes.Select(p => p.key).ToArray();
             Block("Renk paleti", "Zemin, kartlar ve uygulama kutularının tonları",
-                Flyout.Segmented(Theme.Palettes.Select(p => p.name).ToArray(), Math.Max(0, Array.IndexOf(palKeys, S.Palette)), i => { S.Palette = palKeys[i]; Changed(true, true); }));
+                PaletteChips());
             Block("Vurgu rengi", "Başlat düğmesi, seçili öğeler, kaydırıcılar", AccentSwatches());
             Note("Tema değişiklikleri önizlemede hemen görünür; uygulamanın kendisi “Şimdi uygula” ile yeniden başlayınca değişir.");
+        }
+
+        UIElement PaletteChips()
+        {
+            var wp = new WrapPanel();
+            foreach (var (key, name) in Theme.Palettes)
+            {
+                var k = key; bool on = S.Palette == k; var pc = Theme.PreviewColors(S.Theme, k, "auto");
+                var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(9, 7, 12, 7) };
+                foreach (var c in new[] { pc.card, pc.accent }) sp.Children.Add(new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(c), BorderBrush = Theme.Ink(Theme.StrokeDefault), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 4, 0) });
+                var t = T(name, Theme.Body, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular); t.Margin = new Thickness(4, 0, 0, 0); sp.Children.Add(t);
+                var b = Flyout.Clickable(sp, () => { S.Palette = k; Changed(true, true); Redraw(); }, Theme.RadiusMd, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 0, 7, 7);
+                System.Windows.Automation.AutomationProperties.SetName(b, "Palet: " + name + (on ? ", seçili" : "")); wp.Children.Add(b);
+            }
+            return wp;
         }
 
         async Task ApplyPreset((string name, string theme, string palette, string accent, string tint, string wallpaper, string desc) p)

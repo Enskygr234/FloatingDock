@@ -69,6 +69,13 @@ namespace FloatingDock
         readonly List<(FrameworkElement el, ScaleTransform mag, TranslateTransform shift)> appMag = new List<(FrameworkElement, ScaleTransform, TranslateTransform)>();
         /// <summary>Hapin zemini: ikonlar buyudukce iki yana genisler.</summary>
         Grid pillBack;
+        /// <summary>Dock temasinin suzulen yapraklari, baloncuklari.</summary>
+        Canvas drift; DateTime driftAt;
+        void Drift(double every)
+        {
+            if (drift == null || dockHidden || fullscreenHere || (DateTime.Now - driftAt).TotalSeconds < every) return;
+            driftAt = DateTime.Now; DockLook.Drift(drift, drift.ActualWidth, drift.ActualHeight);
+        }
         double magX;
         bool magOn;
         /// <summary>Acilis ziplamasi icin uygulama kutularinin dikey kaydirmasi.</summary>
@@ -100,7 +107,7 @@ namespace FloatingDock
         static string VisualSig()
         {
             var s = Settings.Current;
-            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired, Perf.Saver);
+            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.DockLook, s.DockNotes, s.DockFocus, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired, Perf.Saver);
         }
 
         /// <summary>Gorunum ayari degisti: kapsulu yeniden kur (yeniden baslatma gerekmez).</summary>
@@ -159,12 +166,13 @@ namespace FloatingDock
                 Hub.HistoryChanged -= historyHandler;
                 Hub.MediaChanged -= mediaHandler;
                 PhoneSync.Changed -= phoneHandler;
+                IslandTimer.Changed -= focusHandler;
                 Settings.Current.Changed -= settingsHandler;
                 preview.Close();
                 line?.Close();
                 widgets?.Close();
                 if (!main) return;
-                phoneFly.Close(); clipFly.Close(); control.Close(); calendar.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
+                phoneFly.Close(); clipFly.Close(); notesFly.Close(); control.Close(); calendar.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
             };
             if (main)
             {
@@ -192,9 +200,12 @@ namespace FloatingDock
             mediaHandler = m => Dispatcher.BeginInvoke(new Action(ShowMedia));
             phoneHandler = () => Dispatcher.BeginInvoke(new Action(() => { var vs = VisualSig(); if (vs != visualSig) { visualSig = vs; RebuildUi(); } else ShowPhone(); }));
             PhoneSync.Changed += phoneHandler;
+            focusHandler = () => Dispatcher.BeginInvoke(new Action(ShowFocus));
+            IslandTimer.Changed += focusHandler;
             Hub.MediaChanged += mediaHandler;
 
             timers.Add(Perf.Timer(() => Perf.WindowsMs, Refresh));
+            timers.Add(Perf.Timer(() => 15000, () => Drift(44)));
             Refresh();
         }
 
@@ -238,11 +249,12 @@ namespace FloatingDock
                 DockManager.ReloadPinned();
             };
             row.MouseLeave += (s, e) => { ResetMagnify(); preview.HoverOther(); };
+            row.MouseEnter += (s, e) => Drift(8);
             row.Children.Add(MakeItem(WinterLogo.Create(Math.Round(TileSize * 0.46), Theme.Fg()), "Başlat", () => Toggle(start, null), 0));
             row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
-            mediaPart = null; mediaTint = null; unreadBadge = null; volGlyph = null; phoneText = null;
+            mediaPart = null; mediaTint = null; unreadBadge = null; volGlyph = null; phoneText = null; focusGlyph = null; focusZone = null;
             timeText = new TextBlock(); dateText = new TextBlock();
             if (Settings.Current.DockMedia) row.Children.Add(mediaPart = BuildMedia());
             if (Settings.Current.DockStatus || Settings.Current.DockClock) row.Children.Add(BuildStatus());
@@ -252,9 +264,11 @@ namespace FloatingDock
             var pill = new Grid { Margin = new Thickness(PadSide, PadTop, PadSide, PadBottom) };
             var radius = new CornerRadius(PillRadius);
             pillBack = new Grid { IsHitTestVisible = false };
-            if (Perf.Saver) pillBack.Children.Add(new Border { CornerRadius = radius, Background = Theme.PillBrush() });
-            else pillBack.Children.Add(new ShadowPill(PillRadius, Theme.PillBrush(), () => Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2)));
-            pillBack.Children.Add(Theme.Rim(PillRadius));
+            if (Perf.Saver) pillBack.Children.Add(new Border { CornerRadius = radius, Background = DockLook.Fill() });
+            else pillBack.Children.Add(new ShadowPill(PillRadius, DockLook.Fill(), () => Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2)));
+            pillBack.Children.Add(DockLook.Rim(DockLook.Now, Theme.Dark, PillRadius, () => Theme.Rim(PillRadius)));
+            pillBack.Children.Add(drift = new Canvas { ClipToBounds = true, Margin = new Thickness(PillRadius / 2, 1, PillRadius / 2, 1) });
+            if (DockLook.Trim(DockLook.Now, Theme.Dark) is { } trim) pillBack.Children.Add(trim);
             pill.Children.Add(pillBack);
             pill.Children.Add(row);
             return new Grid { Background = Brushes.Transparent, Children = { pill }, ContextMenu = BuildMenu() };
@@ -367,6 +381,17 @@ namespace FloatingDock
                     clips = Zone(Glyph("\uE77F", 16), "Pano geçmişi", () => Toggle(clipFly, clips), 9);
                     part.Children.Add(clips);
                 }
+                if (s.DockNotes)
+                {
+                    Grid notes = null;
+                    notes = Zone(Glyph("\uE70B", 16), "Hızlı notlar", () => Toggle(notesFly, notes), 9);
+                    part.Children.Add(notes);
+                }
+                if (s.DockFocus)
+                {
+                    focusGlyph = Glyph("\uE916", 16);
+                    part.Children.Add(focusZone = Zone(focusGlyph, "Odak modu", FocusClick, 9)); ShowFocus();
+                }
                 if (s.DockPhone && PhoneSync.Paired)
                 {
                     phoneText = Label(13, Theme.TextSecondary, Theme.Bold); phoneText.Margin = new Thickness(5, 0, 0, 0);
@@ -405,6 +430,24 @@ namespace FloatingDock
             return part;
         }
 
+        TextBlock focusGlyph; Grid focusZone; Action focusHandler;
+
+        static void FocusClick()
+        {
+            if (Pomodoro.On) { IslandTimer.Stop(); Hub.Capsule("Odak bitti", "\uE916", 3); }
+            else if (IslandTimer.Active) Hub.Toast("Çalışan bir zamanlayıcı var", "Önce onu bitir, sonra odak modunu başlat", null, "\uE916"); // kullanicinin sayacini ezme
+            else Pomodoro.Start();
+        }
+
+        /// <summary>Odak acikken dugme vurgu renginde.</summary>
+        void ShowFocus()
+        {
+            if (focusGlyph == null) return;
+            focusGlyph.Foreground = Pomodoro.On ? Theme.Brush(Theme.Accent) : Theme.Fg();
+            var tip = Pomodoro.On ? "Odak modunu bitir" : "Odak modunu başlat (" + Settings.Current.PomoWork + " dk)";
+            focusZone.ToolTip = NameTip(tip, false); System.Windows.Automation.AutomationProperties.SetName(focusZone, tip);
+        }
+
         TextBlock phoneText, phoneIcon;
         Action phoneHandler;
 
@@ -438,11 +481,12 @@ namespace FloatingDock
         static readonly PlayerFlyout playerFly = new PlayerFlyout();
         static readonly PhoneFlyout phoneFly = new PhoneFlyout();
         static readonly ClipFlyout clipFly = new ClipFlyout();
+        static readonly NotesFlyout notesFly = new NotesFlyout();
         static readonly RunFlyout runFly = new RunFlyout();
         static DockWindow activeDock;
         static WinKeyHook winKey;
         /// <summary>Bu dock'un ekraninda acik bir panel ya da bu dock'un menusu var mi?</summary>
-        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
+        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
         bool itemMenuOpen;
 
         public void Toggle(Flyout f, FrameworkElement anchor)
@@ -450,7 +494,7 @@ namespace FloatingDock
             preview.HidePreview();
             // ayni panel baska ekranda aciksa kapatma, bu ekrana tasi
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             if (dockHidden) SlideTo(false);
             // Baslat menusu ekranin ortasinda, digerleri kendi dugmesinin ustunde acilir
@@ -471,13 +515,13 @@ namespace FloatingDock
             Flyout f = what switch
             {
                 "start" => start, "weather" => weatherFly, "tray" => trayFly, "qs" => control,
-                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "run" => runFly, "settings" => settingsFly, _ => null
+                "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "notes" => notesFly, "run" => runFly, "settings" => settingsFly, _ => null
             };
             if (f == null) return;
             if (f is StartMenu || !below) { Toggle(f, anchor); return; }
             preview.HidePreview();
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, runFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             double x = anchor == null || PresentationSource.FromVisual(anchor) == null ? screen.CenterX : anchor.PointToScreen(new Point(anchor.ActualWidth / 2, 0)).X;
             f.ShowBelow(screen, x, screen.Bounds.top + 46 * scale);

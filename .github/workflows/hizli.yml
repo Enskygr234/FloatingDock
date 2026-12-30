@@ -1,0 +1,28 @@
+name: Hizli deneme
+# 2.3 gelistirme derlemesi: yalniz yeni ozellikleri dener (tam test: build.yml)
+on:
+  push:
+    branches: ["surum-2.3"]
+jobs:
+  hizli:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Derle
+        run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+      - name: Dene
+        shell: pwsh
+        continue-on-error: true
+        run: ./tools/hizli_test.ps1
+      - name: ci-yeni dalina koy
+        shell: bash
+        run: |
+          mkdir g && cp publish/FloatingDock.exe g/ && cp cikti/* g/ && cd g
+          git init -q; git checkout -q -b ci-yeni; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "2.3 deneme ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-yeni

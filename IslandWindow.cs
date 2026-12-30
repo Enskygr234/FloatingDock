@@ -55,16 +55,17 @@ namespace FloatingDock
         void Petals(int count = 5)
         {
             var st = CapsuleStyle.Now;
-            if (!(st is "sakura" or "newyear" or "snow" or "night" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
+            if (!(st is "sakura" or "newyear" or "snow" or "night" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow") || !(state == "status" || state == "statusx") || !Theme.Motion || Perf.Saver || Perf.Away) return;
             if ((DateTime.Now - petalsAt).TotalSeconds < 3) return;
             petalsAt = DateTime.Now;
             double w = Math.Max(pill.ActualWidth, 60), h = Math.Max(pillTargetH, 34); // panel aciliyorsa yapraklar sonuna kadar dussun
             if (st == "night") { Twinkle(w, h, count + 2, 0xFFF1C2); return; }
             if (st == "aurora") { Twinkle(w, h, count + 3, 0x9CFFDD, 0xD9C2FF, 0xFFFFFF); return; }
+            if (st == "cloud") { Twinkle(w, h, count, 0xFFFFFF); return; }
             if (st == "sunset") { Twinkle(w, h, count, 0xFFE3A6, 0xFFC38A); return; }
             for (int i = 0; i < count; i++)
             {
-                FrameworkElement p = st == "sakura" ? CapsuleStyle.Petal() : st == "autumn" ? CapsuleStyle.Leaf(7 + petalRnd.NextDouble() * 3, petalRnd.Next(2) == 0 ? 0xF29A45u : 0xD9612Bu) : st == "ocean" ? CapsuleStyle.Bubble(3 + petalRnd.NextDouble() * 4) : st == "terminal" ? CapsuleStyle.Bit(petalRnd.Next(2)) : new Ellipse { Width = 2.4 + petalRnd.NextDouble() * 2, Height = 2.4 + petalRnd.NextDouble() * 2, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)) };
+                FrameworkElement p = st is "candy" or "berry" or "meadow" ? DockLook.Bit(st) : st == "sakura" ? CapsuleStyle.Petal() : st == "autumn" ? CapsuleStyle.Leaf(7 + petalRnd.NextDouble() * 3, petalRnd.Next(2) == 0 ? 0xF29A45u : 0xD9612Bu) : st == "ocean" ? CapsuleStyle.Bubble(3 + petalRnd.NextDouble() * 4) : st == "terminal" ? CapsuleStyle.Bit(petalRnd.Next(2)) : new Ellipse { Width = 2.4 + petalRnd.NextDouble() * 2, Height = 2.4 + petalRnd.NextDouble() * 2, Fill = new SolidColorBrush(Color.FromArgb(230, 255, 255, 255)) };
                 if (st == "snow") ((Shape)p).Fill = new SolidColorBrush(Color.FromArgb(220, 0x8F, 0xC8, 0xE8));
                 double x = w * (0.08 + 0.84 * petalRnd.NextDouble()), drift = 14 + 22 * petalRnd.NextDouble(), secs = (2.2 + 1.4 * petalRnd.NextDouble()) * Math.Clamp(h / 60, 1, 2.2);
                 bool still = st is "ocean" or "terminal", up = st == "ocean"; if (still) drift *= up ? 0.4 : 0;

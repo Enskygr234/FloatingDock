@@ -81,7 +81,7 @@ try:
     sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["title"] == "grup" and m["text"] == "Naber" and m.get("reply") is True, "WhatsApp gibi sessiz tek bildirim geldi: %s" % (m and [m["title"], m["text"], m.get("reply")]))
     sh(G + "grup --es metin Naber"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "ayni mesaj iki kez gelmedi")
     sh(G + "grup --es metin Yeni --el saat 3000"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["text"] == "Yeni", "ayni sohbette yeni mesaj geldi")
-    sh(G + "sustur"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "susturulan sohbet gelmedi")
+    sh(G + "sustur"); m = c.wait(lambda m: m["t"] == "notif", 5); say(m is None, "susturulan sohbet gelmedi" + ("" if m is None else ": %s | %s" % (m["title"], m["text"])))
     sh(G + "ozet --es metin Tek"); m = c.wait(lambda m: m["t"] == "notif", 8); say(m is not None and m["text"] == "Tek", "yalniz ozet gonderen uygulama da geldi")
     # baglanti kopukken gelen mesaj baglaninca gelsin
     c.s.close(); time.sleep(1); sh(G + "grup --es metin Kopukken --el saat 9000"); c = Conn(srv.accept()[0]); m = c.wait(lambda m: m["t"] == "notif", 10); say(m is not None and m["text"] == "Kopukken", "kopukken gelen mesaj baglaninca geldi: %r" % (m and m["text"]))

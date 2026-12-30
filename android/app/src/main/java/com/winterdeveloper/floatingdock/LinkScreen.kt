@@ -132,6 +132,7 @@ fun LinkScreen() {
         }
         // en sik sorun: baglanti var ama bildirim izni kapali, mesajlar bilgisayara gitmiyor
         val health = remember(resumed, Prefs.version.intValue, Link.sendNotifs) { if (resumed) NotifListener.wakeUp(ctx); NotifListener.health(ctx) }
+        LaunchedEffect(health) { LinkService.running?.healthChanged() }
         if (Link.sendNotifs && health == "izin" && !WindowInsets.isImeVisible) NoAccess()
         Box(Modifier.weight(1f)) {
             when (tab) { 0 -> HomeTab(); 1 -> RemoteTab(); 2 -> FilesTab(); else -> SettingsTab(scan) }
@@ -145,7 +146,7 @@ fun LinkScreen() {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().glass(p, RoundedCornerShape(20.dp), p.ink(0.1f)).padding(16.dp)) {
-        Txt(L.t("Mesajların bilgisayara gitmiyor", "Your messages aren't reaching the PC"), 16, p.text, FontWeight.SemiBold)
+        Txt(L.t("Mesajların bilgisayara gitmiyor", "Your messages aren't reaching the PC"), 16, p.text, FontWeight.SemiBold, maxLines = 2)
         Spacer(Modifier.height(4.dp))
         Txt(L.t("Bildirim erişimi kapalı. İzni aç, listeden FloatingDock'u seç.", "Notification access is off. Turn it on and pick FloatingDock."), 13, p.text2, maxLines = 3)
         Spacer(Modifier.height(10.dp))

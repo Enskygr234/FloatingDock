@@ -18,6 +18,9 @@ namespace FloatingDock
         static readonly (string key, string name, string desc)[] all =
         {
             ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
+            ("pulse", "Nabız", "Saat ve şarkı, altından vuran ışık müzikle nefes alır"),
+            ("glow", "Kutup Işığı", "Koyu kapsül, kenarında dönen renkler"),
+            ("orbit", "Yörünge", "Kenarında ışık kuyruklu yıldız gibi dolanır"),
             ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
             ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
             ("cloud", "Bulut", "Gök mavisi, minik bulutlu"),
@@ -54,13 +57,22 @@ namespace FloatingDock
                 return all.Any(a => a.key == s) && s != "newyear" || s == "newyear" && NewYearSeason ? s : "classic";
             }
         }
-        public static double Height(string st) => st == "rings" ? 44 : st == "clock" ? 42 : 34;
+        public static double Height(string st) => st == "rings" ? 44 : st == "clock" ? 42 : st == "pulse" ? 40 : st is "glow" or "orbit" ? 38 : 34;
         public static double Radius(string st) { double r = Settings.Current.TopRadius; if (st == "pixel") return Math.Min(r, 5); return r > 16.5 ? Height(st) / 2 : r; }
 
         static Color C(uint rgb, byte a = 255) => Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
         static SolidColorBrush B(uint rgb, byte a = 255) { var b = new SolidColorBrush(C(rgb, a)); b.Freeze(); return b; }
         static readonly Brush NeonLine = Freeze(new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0x3FB6FF), 0), new GradientStop(C(0x8A6BFF), 0.5), new GradientStop(C(0x3FB6FF), 1) }, 0));
         static readonly Effect NeonGlow = Freeze(new DropShadowEffect { BlurRadius = 20, ShadowDepth = 0, Opacity = 0.75, Color = C(0x5A8BFF) });
+        static readonly Effect PulseGlow = Freeze(new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Opacity = 0.85, Color = C(0xFF6A55) });
+        static readonly Effect AuroraGlow = Freeze(new DropShadowEffect { BlurRadius = 20, ShadowDepth = 0, Opacity = 0.75, Color = C(0x7A8CFF) });
+        /// <summary>Kutup Isigi'nin kenari. Donebilsin diye dondurulmamis doner.</summary>
+        public static LinearGradientBrush GlowLine() => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0x4FF0B4), 0), new GradientStop(C(0x3BB4FF), .26), new GradientStop(C(0x8B6BFF), .5), new GradientStop(C(0xFF6FC1), .74), new GradientStop(C(0xFFC86B), 1) }, 0) { RelativeTransform = new RotateTransform(0, .5, .5) };
+        public static LinearGradientBrush PulseLight() => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0xFF4D6D), 0), new GradientStop(C(0xFF9A4D), .5), new GradientStop(C(0xFF4DBB), 1) }, 0);
+        /// <summary>Isikli stiller: canli kapsulde ayrica hareket eden isik katmani vardir.</summary>
+        public static bool Lit(string st) => st is "pulse" or "glow" or "orbit";
+        /// <summary>Nabiz icin calan sarki ve istege bagli goz; IslandWindow doldurur.</summary>
+        public static (string title, string artist) Song; public static FrameworkElement PulseEye;
         static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
         /// <summary>Kapsulun zemini, kenari ve golgesi.</summary>
@@ -68,6 +80,11 @@ namespace FloatingDock
         {
             double o = solid ? 1 : Math.Clamp(Settings.Current.TopOpacity, 20, 100) / 100.0;
             if (OwnThemes.Find(st) is { } own) { var (oa, ob, ol) = OwnThemes.Capsule(own); return (Freeze(new LinearGradientBrush(C(oa, (byte)(252 * o)), C(ob, (byte)(252 * o)), 0)), B(ol, (byte)(200 * o)), 1, shade); }
+            if (st == "pulse")
+                return (Freeze(new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0x0B0B12, (byte)(252 * o)), 0.4), new GradientStop(C(0x2A1220, (byte)(252 * o)), 1) }, 90)),
+                    Freeze(new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0xFFFFFF, 26), 0), new GradientStop(C(0xFF8A5C, 40), 0.6), new GradientStop(C(0xFF8A5C, 235), 1) }, 90)), 1.2, Perf.Saver ? shade : PulseGlow);
+            if (st == "glow") return (Freeze(new LinearGradientBrush(C(0x0F1322, (byte)(252 * o)), C(0x070912, (byte)(252 * o)), 90)), Freeze(GlowLine()), 2, Perf.Saver ? shade : AuroraGlow);
+            if (st == "orbit") return (Freeze(new LinearGradientBrush(C(0x0D1326, (byte)(252 * o)), C(0x070A14, (byte)(252 * o)), 90)), Freeze(new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(0xFFFFFF), 0), new GradientStop(C(0x6FE3FF), .12), new GradientStop(C(0x2F6BFF), .38), new GradientStop(C(0x2B3654), .6) }, 0)), 1.5, shade);
             if (st == "snow")
                 return (Freeze(new LinearGradientBrush(C(0xF7FCFF, (byte)(250 * o)), C(0xDCEEF7, (byte)(242 * o)), 90)), B(0xFFFFFF, (byte)(235 * o)), 1, shade);
             if (st == "night")
@@ -108,13 +125,16 @@ namespace FloatingDock
         }
 
         /// <summary>Muzik dalgasinin rengi (null: sarkinin rengi).</summary>
-        public static Brush WaveBrush(string st) => OwnThemes.Find(st) is { } own ? B(OwnThemes.Inks(own).wave) : st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : st == "galaxy" ? B(0xC9A4FF) : st == "gold" ? B(0xF2D27A) : st == "lava" ? B(0xFF9A4D) : st == "coffee" ? B(0x8A5630) : st == "rainbow" ? B(0x7A5CC8) : st == "pixel" ? B(0xFF6B9A) : null;
+        public static Brush WaveBrush(string st) => OwnThemes.Find(st) is { } own ? B(OwnThemes.Inks(own).wave) : st == "pulse" ? B(0xFF9D6C) : st == "glow" ? B(0x7EF0C8) : st == "orbit" ? B(0x8FD8FF) : st == "snow" ? B(0x2F7EA8) : st == "sakura" ? B(0xD9487E) : st == "night" ? B(0xFFE08A) : st == "newyear" ? B(0xFFE7A8) : st == "aurora" ? B(0x8CF5CF) : st == "ocean" ? B(0xBDF0FF) : st == "sunset" ? B(0xFFD9A0) : st == "autumn" ? B(0xFFC27A) : st == "terminal" ? B(0x5CFF8A) : st == "cloud" ? B(0x3A86C8) : st == "candy" ? B(0xB04FC4) : st == "berry" ? B(0xDB3A54) : st == "meadow" ? B(0x4C8F35) : st == "galaxy" ? B(0xC9A4FF) : st == "gold" ? B(0xF2D27A) : st == "lava" ? B(0xFF9A4D) : st == "coffee" ? B(0x8A5630) : st == "rainbow" ? B(0x7A5CC8) : st == "pixel" ? B(0xFF6B9A) : null;
 
         /// <summary>Stilin yazi renkleri: ana, soluk, uyari.</summary>
         static (Brush ink, Brush dim, Brush hot) Tone(string st) => OwnThemes.Find(st) is { } own && OwnThemes.Inks(own) is var o ? (B(o.ink), B(o.dim), B(o.hot)) : st switch
         {
             "snow" => (B(0x14304A), B(0x4B6B80), B(0xB3382B)),
             "sakura" => (B(0x5A2140), B(0xA0587A), B(0xC2334D)),
+            "pulse" => (Brushes.White, B(0xD9B7B0), B(0xFFE066)),
+            "glow" => (Brushes.White, B(0xB4C2E0), B(0xFFB08A)),
+            "orbit" => (Brushes.White, B(0xA9BCDD), B(0xFFB08A)),
             "galaxy" => (Brushes.White, B(0xD0BDEE), B(0xFFB37A)),
             "gold" => (B(0xF8E3A6), B(0xB89B5E), B(0xFF8F5C)),
             "lava" => (B(0xFFEFE2), B(0xF0B794), B(0xFFE066)),
@@ -315,6 +335,26 @@ namespace FloatingDock
             row.Height = Height(st);
             var (ink, dim, hot) = Tone(st);
             font = st is "terminal" or "pixel" ? Mono : Theme.Ui;
+            if (st == "pulse")
+            {
+                // saat hep var; sarki calinca adi ve dalgasi; yalniz uyari veren sayilar (sicaklik) araya girer. Gerisi ustune gelince.
+                void Gap(double w) => row.Children.Add(new Border { Width = w });
+                if (Settings.Current.PulseEyes) { var ey = PulseEye ?? new Eyes("eyes", "normal"); ey.Margin = new Thickness(-9, 0, 0, 0); ey.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(ey); }
+                if (wave != null)
+                {
+                    row.Children.Add(wave);
+                    if (!string.IsNullOrWhiteSpace(Song.title))
+                    {
+                        var sg = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MaxWidth = 150 };
+                        var a = T(Song.title.Trim(), 12.5, ink, true); a.TextTrimming = TextTrimming.CharacterEllipsis; sg.Children.Add(a);
+                        if (!string.IsNullOrWhiteSpace(Song.artist)) { var b = T(Song.artist.Trim(), 10, dim, false); b.TextTrimming = TextTrimming.CharacterEllipsis; sg.Children.Add(b); }
+                        row.Children.Add(sg); Gap(12); row.Children.Add(new Border { Width = 1, Height = 18, Background = Theme.OnDark(50) }); Gap(12);
+                    }
+                }
+                row.Children.Add(T(DateTime.Now.ToString("HH:mm"), 17, ink, true));
+                foreach (var p in parts.Where(p => p.hot)) row.Children.Add(Segment(p, false, 13, ink, dim, hot));
+                return;
+            }
             if (st == "clock") { Clock(row, parts, wave, ink, dim, hot); return; }
             if (st == "sakura" && parts.Count > 0) { var f = Blossom(15, 12); f.Margin = new Thickness(-4, 0, 9, 0); row.Children.Add(f); }
             if (st == "night" && parts.Count > 0) { var f = Moon(14); f.Margin = new Thickness(-3, 0, 10, 0); row.Children.Add(f); }

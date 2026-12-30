@@ -27,7 +27,7 @@ namespace FloatingDock
         public static readonly (string wear, string name)[] Outfits = { ("rain", "Yağmur"), ("cold", "Kar, soğuk"), ("sun", "Sıcak"), ("party", "Doğum günü") };
 
         /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
-        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && OwnThemes.Is(CapsuleStyle.Now) ? CapsuleStyle.Now : Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel" ? CapsuleStyle.Now : "classic";
+        public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && OwnThemes.Is(CapsuleStyle.Now) ? CapsuleStyle.Now : Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel" or "pulse" or "glow" or "orbit" ? CapsuleStyle.Now : "classic";
 
         static SolidColorBrush Br(uint rgb, byte a = 255) { var b = new SolidColorBrush(Color.FromArgb(a, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); b.Freeze(); return b; }
 
@@ -44,7 +44,7 @@ namespace FloatingDock
                 case "snow": return (new LinearGradientBrush(Color.FromRgb(0xF7, 0xFC, 0xFF), Color.FromRgb(0xDC, 0xEE, 0xF7), 90), Br(0xFFFFFF, 235), 1, null);
                 case "night": return (new LinearGradientBrush(Color.FromRgb(0x0E, 0x1A, 0x3A), Color.FromRgb(0x22, 0x30, 0x6A), 0), Br(0x9FB4FF, 90), 1, null);
                 case "newyear": return (new LinearGradientBrush(Color.FromRgb(0xB3, 0x26, 0x3A), Color.FromRgb(0x7E, 0x16, 0x26), 90), Br(0xFFD98A, 170), 1, null);
-                case "aurora": case "ocean": case "sunset": case "autumn": case "terminal": case "cloud": case "candy": case "berry": case "meadow": case "galaxy": case "gold": case "lava": case "coffee": case "rainbow": case "pixel": { var l = CapsuleStyle.Look(ThemeKey, null, true); return (l.back, l.line, 1, null); }
+                case "aurora": case "ocean": case "sunset": case "autumn": case "terminal": case "cloud": case "candy": case "berry": case "meadow": case "galaxy": case "gold": case "lava": case "coffee": case "rainbow": case "pixel": case "pulse": case "glow": case "orbit": { var l = CapsuleStyle.Look(ThemeKey, null, true); return (l.back, l.line, 1, null); }
                 case "neon": return (Br(0x07090F, 252), new LinearGradientBrush(Color.FromRgb(0x3F, 0xB6, 0xFF), Color.FromRgb(0x8A, 0x6B, 0xFF), 0), 1.5, Perf.Saver ? null : new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 14, ShadowDepth = 0, Opacity = 0.7, Color = Color.FromRgb(0x5A, 0x8B, 0xFF) });
                 default: return (Br(0x15181C, 252), Theme.OnDark(40), 0.7, null);
             }
@@ -67,6 +67,9 @@ namespace FloatingDock
                     case "sunset": return Color.FromRgb(0xFF, 0xE7, 0xB8);
                     case "autumn": return Color.FromRgb(0xFF, 0xD0, 0x8F);
                     case "terminal": return Color.FromRgb(0x5C, 0xFF, 0x8A);
+                    case "pulse": return Color.FromRgb(0xFF, 0x9D, 0x6C);
+                    case "glow": return Color.FromRgb(0x8F, 0xE9, 0xFF);
+                    case "orbit": return Color.FromRgb(0x8F, 0xD8, 0xFF);
                     case "galaxy": return Color.FromRgb(0xE3, 0xCB, 0xFF);
                     case "gold": return Color.FromRgb(0xF7, 0xDE, 0x92);
                     case "lava": return Color.FromRgb(0xFF, 0xB3, 0x5C);

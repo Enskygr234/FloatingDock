@@ -134,6 +134,8 @@ namespace FloatingDock
         /// <summary>v2.3: alt dock'un temasi (DockLook), dock'ta hizli not ve odak dugmeleri.</summary>
         public string DockLook { get; set; } = "plain";
         public bool DockNotes { get; set; } = true;
+        /// <summary>v2.3: Nabiz stilinde saatin yaninda iki goz (istege bagli).</summary>
+        public bool PulseEyes { get; set; }
         /// <summary>v2.3: kullanicinin yaptigi temalar (OwnThemes); hareketli duvar kagidi: hareket, yogunluk (%), pilde dursun.</summary>
         public List<OwnTheme> OwnThemes { get; set; } = new List<OwnTheme>();
         public string LiveWall { get; set; } = "";

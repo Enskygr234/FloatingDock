@@ -787,6 +787,7 @@ namespace FloatingDock
             Group("Stil");
             var styles = new StackPanel(); pane.Children.Add(styles);
             CapsuleStyles(styles);
+            Row("Nabız'da iki göz", "Yalnız Nabız stilinde: saatin yanından fareyi izler, göz kırpar", Tog("Nabız'da iki göz", S.PulseEyes, v => S.PulseEyes = v));
             Group("Görünüm");
             Row("Renk", "Kar Cam'da hep açık renk", Seg(new[] { "Koyu", "Siyah", "Lacivert", "Vurgu" }, new[] { "dark", "black", "navy", "accent" }, S.TopColor, v => S.TopColor = v));
             Slider("Boyut", null, 80, 150, S.TopScale, x => "%" + Math.Round(x), x => S.TopScale = (int)Math.Round(x));

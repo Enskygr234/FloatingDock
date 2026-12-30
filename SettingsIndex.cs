@@ -62,6 +62,7 @@ namespace FloatingDock
             ("ust", "Üst kapsülü göster", "Bildirim ve ses göstergesi kapalıyken de çıkar"),
             ("ust", "Küçülünce", "Bir pencere tam boy olunca kapsül çekilir, yerinde bu kalır"),
             ("ust", "Stil", ""),
+            ("ust", "Nabız'da iki göz", "Yalnız Nabız stilinde: saatin yanından fareyi izler, göz kırpar"),
             ("ust", "Görünüm", ""),
             ("ust", "Renk", "Kar Cam'da hep açık renk"),
             ("ust", "Boyut", ""),

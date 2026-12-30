@@ -40,7 +40,7 @@ if ($env:TEMALAR) { foreach ($tm in "light", "dark") {
 Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
 function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }
 Ayar @{ DesignVersion = 2030; DockLook = "plain"; TopStyle = "classic"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
-foreach ($x in @("dag-evi", "kar"), @("samanyolu", "yildiz"), @("sakura-dali", "sakura"), @("bulut-denizi", "bulut"), @("derin-mavi", "baloncuk"), @("gol-evi", "ates"), @("yagmurlu-cam", "yagmur"), @("pembe-bulutlar", "kalp")) {
+if ($env:DUVAR) { foreach ($x in @("dag-evi", "kar"), @("samanyolu", "yildiz"), @("sakura-dali", "sakura"), @("bulut-denizi", "bulut"), @("derin-mavi", "baloncuk"), @("gol-evi", "ates"), @("yagmurlu-cam", "yagmur"), @("pembe-bulutlar", "kalp")) {
   Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", $x[0] -Wait; Ayar @{ LiveWall = $x[1] }
   (New-Object -ComObject Shell.Application).MinimizeAll(); Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "canli-$($x[1])"; Start-Sleep -Milliseconds 900; Shot "canli2"
   $f = Fark "canli-$($x[1])" "canli2"; Sonuc "hareketli $($x[1])" ([LW]::Say() -ge 1 -and $f -gt 2 -and !$p.HasExited) "pencere $([LW]::Say()), degisen nokta $f"
@@ -50,6 +50,7 @@ foreach ($x in @("dag-evi", "kar"), @("samanyolu", "yildiz"), @("sakura-dali", "
     Stop-Process -Name explorer -Force; Start-Sleep -Seconds 12; if (!(Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep -Seconds 8 }; Start-Sleep -Seconds 16; Shot "canli-gezgin"; Sonuc "Gezgin yeniden baslayinca geri geldi" ([LW]::Say() -ge 1 -and !$p.HasExited)
     Get-Process explorer | Where-Object MainWindowTitle | ForEach-Object { [void]$_.CloseMainWindow() } }
   Kapat; Start-Sleep -Seconds 1; if ($x[1] -eq "sakura") { Shot "canli-kapaninca"; Sonuc "dock kapaninca pencere gitti" ([LW]::Say() -eq 0) }
+}
 }
 Ayar @{ LiveWall = "" }; Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "restore" -Wait
 # kendi teman
@@ -63,14 +64,15 @@ $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "30", "duvar", "--de
 Ayar @{ DockLook = "own:silinmis"; TopStyle = "own:silinmis"; OwnThemes = @() }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis tema cokertmiyor" (!$p.HasExited); Kapat
 # ust kapsul: kucuk hali ve ustune gelince acilan serit
 Ayar @{ DockLook = "plain"; Palette = "graphite"; Accent = "auto"; Theme = "dark" }
-foreach ($st in "classic", "sakura") {
+foreach ($st in "pulse", "glow", "orbit", "classic") {
   Ayar @{ TopStyle = $st }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-$st" $ust
   Fare ($sc.Width / 2 - 100) 24; Start-Sleep -Milliseconds 300; Fare ($sc.Width / 2 - 98) 25; Start-Sleep -Milliseconds 2200; Shot "kapx-$st" $ust
-  if ($st -eq "classic") { Shot "kapx-tam" }
+  if ($st -in "pulse", "glow", "orbit") { $kk = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 260), 0, 520, 75; Fare 20 400; Start-Sleep -Seconds 2; $h = @(); foreach ($q in 1..4) { Shot "isik-$st-$q" $kk; $h += (Get-FileHash "$o\isik-$st-$q.png").Hash; Start-Sleep -Milliseconds 730 }; Sonuc "isik oynuyor $st" (@($h | Select-Object -Unique).Count -ge 3) }
   Fare 20 400; Start-Sleep -Milliseconds 1500; Sonuc "kapsul $st" (!$p.HasExited)
   if ($st -in "galaxy", "gold", "lava", "coffee", "rainbow", "pixel") { $n = Start-Process notepad -WindowStyle Maximized -PassThru; Start-Sleep -Seconds 4; Shot "yuz-$st" (New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 60), 0, 120, 36); Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue; Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force }
   Kapat
 }
+Ayar @{ TopStyle = "pulse"; PulseEyes = $true }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-pulsegoz" $ust; Sonuc "nabiz iki goz" (!$p.HasExited); Kapat; Ayar @{ PulseEyes = $false }
 # notlar
 Remove-Item "$dir\notlar.json" -ErrorAction SilentlyContinue
 Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose" }

@@ -33,6 +33,59 @@ namespace FloatingDock
 
         Border pill, pillBack;
         Grid pillCache;
+        /// <summary>Isikli stillerin hareket eden katmani: Nabiz'in alt isigi, Kutup Isigi'nin parlamasi, Yorunge'nin kuyruklu yildizi.</summary>
+        readonly Border halo = new Border { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        readonly Grid orbit = new Grid { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        readonly LinearGradientBrush glowLine = CapsuleStyle.GlowLine();
+        string litSig = ""; bool litOn; Eyes pulseEye; string pulseEyeKey;
+
+        /// <summary>Kapsulun boyu ya da stili degisince isigi yeniden kurar.</summary>
+        void Light(string s, double w, double h, double r)
+        {
+            var st = CapsuleStyle.Now; bool on = w > 0 && s is "status" or "statusx" && CapsuleStyle.Lit(st) && !Perf.Saver;
+            var sig = on ? st + s + Math.Round(w) + "x" + Math.Round(h) : "";
+            if (sig == litSig) return;
+            LightMove(false); litSig = sig;
+            halo.Visibility = on && st != "orbit" ? Visibility.Visible : Visibility.Collapsed; orbit.Visibility = on && st == "orbit" ? Visibility.Visible : Visibility.Collapsed; orbit.Children.Clear();
+            if (!on) { halo.Effect = null; halo.Background = null; return; }
+            if (st == "pulse")
+            {
+                halo.Background = CapsuleStyle.PulseLight(); halo.CornerRadius = new CornerRadius(12); halo.Margin = new Thickness(Math.Min(22, w * .1), h * .55, Math.Min(22, w * .1), -7);
+                halo.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 17, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance }; halo.Opacity = .8;
+            }
+            else if (st == "glow")
+            {
+                halo.Background = glowLine; halo.CornerRadius = new CornerRadius(r); halo.Margin = new Thickness(-1); halo.Opacity = .8;
+                halo.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 16, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance };
+            }
+            else
+            {
+                // cizgi boyunca kayan kesikler: ayni uctan biten, gittikce kisalan parlak kuyruk
+                double t0 = 1.6, ww = w - t0, hh = h - t0, rr = Math.Min(r, hh / 2), len = 2 * (ww - 2 * rr) + 2 * (hh - 2 * rr) + 2 * Math.PI * rr;
+                foreach (var (part, thick, col) in new[] { (.42, 1.6, Color.FromArgb(120, 0x2F, 0x6B, 0xFF)), (.28, 5.0, Color.FromArgb(46, 0x4F, 0xA8, 0xFF)), (.26, 1.7, Color.FromArgb(210, 0x4F, 0xB4, 0xFF)), (.13, 1.9, Color.FromArgb(255, 0x9F, 0xEC, 0xFF)), (.05, 6.0, Color.FromArgb(80, 0xBF, 0xF2, 0xFF)), (.035, 2.4, Colors.White) })
+                {
+                    var b = new SolidColorBrush(col); b.Freeze(); double on1 = len * part;
+                    orbit.Children.Add(new Rectangle { RadiusX = rr, RadiusY = rr, Margin = new Thickness((t0 - thick) / 2), Stroke = b, StrokeThickness = thick, StrokeDashCap = PenLineCap.Round, StrokeDashArray = new DoubleCollection { on1 / thick, (len - on1) / thick }, Tag = (len, on1, thick), StrokeDashOffset = -(len * .62 - on1) / thick });
+                }
+            }
+        }
+
+        /// <summary>Isik yalniz muzik calarken ya da ustune gelince oynar; dururken hicbir sey cizdirmez.</summary>
+        void LightMove(bool on)
+        {
+            on &= litSig.Length > 0 && Theme.Motion && !Perf.Saver && !Perf.Away; if (on == litOn) return; litOn = on;
+            var rot = (RotateTransform)glowLine.RelativeTransform; var st = CapsuleStyle.Now;
+            T Run<T>(T a) where T : Timeline { a.RepeatBehavior = RepeatBehavior.Forever; Timeline.SetDesiredFrameRate(a, 24); return a; }
+            if (!on)
+            {
+                halo.BeginAnimation(OpacityProperty, null); double keep = rot.Angle; rot.BeginAnimation(RotateTransform.AngleProperty, null); rot.Angle = keep;
+                foreach (Rectangle q in orbit.Children) { double k = q.StrokeDashOffset; q.BeginAnimation(Shape.StrokeDashOffsetProperty, null); q.StrokeDashOffset = k; }
+                return;
+            }
+            if (st == "pulse") halo.BeginAnimation(OpacityProperty, Run(new DoubleAnimation(.45, 1, TimeSpan.FromMilliseconds(620)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
+            else if (st == "glow") rot.BeginAnimation(RotateTransform.AngleProperty, Run(new DoubleAnimation(rot.Angle, rot.Angle + 360, TimeSpan.FromSeconds(7))));
+            else foreach (Rectangle q in orbit.Children) { var (len, _, thick) = ((double, double, double))q.Tag; q.BeginAnimation(Shape.StrokeDashOffsetProperty, Run(new DoubleAnimation(q.StrokeDashOffset, q.StrokeDashOffset - len / thick, TimeSpan.FromSeconds(4.5)))); }
+        }
         /// <summary>Sakura stilinde suzulen yapraklar (yalniz arada bir, kisa sure).</summary>
         readonly Canvas petals = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
         DateTime petalsAt; double pillTargetH = 34;
@@ -269,7 +322,7 @@ namespace FloatingDock
             BuildExtras(host);
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
-            pill.Child = new Grid { Children = { pillCache, petals, host, privDot, badge } };
+            pill.Child = new Grid { Children = { halo, pillCache, orbit, petals, host, privDot, badge } };
             return new Grid { Children = { pill } };
         }
 
@@ -424,10 +477,16 @@ namespace FloatingDock
             var parts = StatusParts();
             bool playing = Settings.Current.TopSmart && cur?.Playing == true;
             var sig = string.Join("|", parts) + playing + CapsuleStyle.Now;
+            if (CapsuleStyle.Now == "pulse")
+            {
+                CapsuleStyle.Song = playing ? (cur.Title, cur.Artist) : default;
+                if (!Settings.Current.PulseEyes) { pulseEye = null; pulseEyeKey = null; } else if (pulseEyeKey != FaceKey("eyes")) { pulseEyeKey = FaceKey("eyes"); pulseEye = new Eyes("eyes"); }
+                sig += CapsuleStyle.Song + DateTime.Now.ToString("HH:mm") + pulseEyeKey;
+            }
             if (sig != statusText)
             {
                 statusText = sig;
-                CapsuleStyle.Build(statusRow, CapsuleStyle.Now, parts, playing ? Wave() : null);
+                CapsuleStyle.PulseEye = pulseEye; try { CapsuleStyle.Build(statusRow, CapsuleStyle.Now, parts, playing ? Wave() : null); } finally { CapsuleStyle.PulseEye = null; }
                 Moving();
             }
             if (state == "statusx") UpdateStrip();
@@ -467,7 +526,8 @@ namespace FloatingDock
                 if (edge && !was) restHoverAt = DateTime.Now;
                 if (eyes != null) eyes.Tick((Left + WinW / 2 + pillShift.X) * k, (et + eh / 2) * k, c.x, c.y, cur?.Playing == true);
             }
-            else if (edge) edge = c.y >= 0 && c.y <= 52 * k && dx < pillW / 2 + 24;
+            else if (state == "status" && pulseEye != null && pulseEye.IsVisible && PresentationSource.FromVisual(pulseEye) != null) { var at = pulseEye.PointToScreen(new Point(26, 9)); pulseEye.Tick(at.X, at.Y, c.x, c.y, cur?.Playing == true); }
+            if (state != "line" && edge) edge = c.y >= 0 && c.y <= 52 * k && dx < pillW / 2 + 24;
         }
 
         // ---------------- Yatay konum: adayi tutup saga sola surukle ----------------
@@ -885,8 +945,8 @@ namespace FloatingDock
                 if (same)
                 {
                     // yalniz sayilar degisti: genisligi yumusakca uydur, icerigi yakip sondurme
-                    if (Math.Abs(w - pillW) < 1) return;
-                    pillW = w; Place(true);
+                    if (Math.Abs(w - pillW) < 1) { Light(s, w, h, r); return; }
+                    pillW = w; Place(true); Light(s, w, h, r); Moving();
                     pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, Theme.D(Theme.Normal)) { EasingFunction = Theme.EaseOut });
                     return;
                 }
@@ -932,6 +992,7 @@ namespace FloatingDock
             {
                 var (back, line, width, effect) = CapsuleStyle.Look(CapsuleStyle.Now, shade, s == "statusx");
                 if (s == "line" && eyes != null) { var fl = Eyes.Look(); back = fl.back; line = fl.line; width = fl.width; effect = fl.fx ?? shade; }
+                if (s != "line" && CapsuleStyle.Lit(CapsuleStyle.Now) && !Perf.Saver) { effect = shade; if (CapsuleStyle.Now == "glow") line = glowLine; else if (CapsuleStyle.Now == "orbit") line = OrbitLine; } // isik ayri katmanda
                 pillBack.Background = back; pillBack.BorderBrush = line; pillBack.BorderThickness = new Thickness(s == "line" && eyes == null ? Math.Min(width, 1) : width);
                 if (pillBack.Effect != effect) pillBack.Effect = effect;
             }
@@ -942,6 +1003,7 @@ namespace FloatingDock
                 pillBack.BorderBrush = Theme.OnDark(26); pillBack.BorderThickness = new Thickness(1);
                 if (pillBack.Effect != shade) pillBack.Effect = shade;
             }
+            Light(s, w, h, r);
             pill.IsHitTestVisible = w > 0;
 
             foreach (var kv in views) Fade(kv.Value, kv.Key == (s is "nyf" or "nyp" ? "ny" : s));
@@ -982,7 +1044,7 @@ namespace FloatingDock
             if (tickNo % Perf.IslandPerSecond == 0) CheckBattery();
             CheckEdge();
             TickExtras();
-            if ((Settings.Current.TopClock || CapsuleStyle.Now == "clock") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
+            if ((Settings.Current.TopClock || CapsuleStyle.Now is "clock" or "pulse") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
             ApplyState();
         }
 
@@ -1074,7 +1136,9 @@ namespace FloatingDock
             bool playing = cur?.Playing == true, w = playing && state == "status", q = playing && (state == "compact" || state == "expanded");
             if (wave != null && w != waveOn) { waveOn = w; AnimateWave(w); }
             if (q != eqOn) { eqOn = q; SetEqualizer(q); }
+            LightMove(playing && Settings.Current.TopSmart || state == "statusx");
         }
+        static readonly Brush OrbitLine = Frozen(Color.FromRgb(0x2B, 0x36, 0x54)); static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
         void AnimateWave(bool on)
         {

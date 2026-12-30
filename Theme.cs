@@ -199,13 +199,17 @@ namespace FloatingDock
 
         static Theme() => Init();
 
+        /// <summary>Palet ve vurgu varsayilandaysa dock temasina uyar; kullanici kendi secmisse ona dokunulmaz.</summary>
+        public static (string palette, string accent) Effective(Settings s) => s.Palette == "graphite" && (s.Accent is "auto" or "frost") && DockLook.Match(DockLook.Known(s.DockLook)) is { } m ? m : (s.Palette, s.Accent);
+
         /// <summary>Ayarlara ve Windows temasina gore paleti hesaplar.</summary>
         public static void Init()
         {
             var s = Settings.Current;
             Dark = s.Theme == "dark" || (s.Theme != "light" && SystemUsesDark());
             // secili palet: zemin, kart, murekkep, golge ve pastel kutular (acik kil ya da koyu kil)
-            var pal = Palette(s.Palette);
+            var (palKey, accKey) = Effective(s);
+            var pal = Palette(palKey);
             PastelsLight = pal.Pastels;
             InkBase = Dark ? pal.DarkInk : pal.Ink;
             Background = Dark ? pal.DarkBg : pal.Bg;
@@ -220,8 +224,8 @@ namespace FloatingDock
             Shadow = Dark ? Colors.Black : pal.Shadow;
 
             Color? win = s.Accent == "windows" ? WindowsAccent(Dark) : null;
-            Accent = win ?? AccentColor(s.Accent, s.Palette, Dark);
-            AccentOnDark = (s.Accent == "windows" ? WindowsAccent(true) : null) ?? AccentColor(s.Accent, s.Palette, true);
+            Accent = win ?? AccentColor(accKey, palKey, Dark);
+            AccentOnDark = (s.Accent == "windows" ? WindowsAccent(true) : null) ?? AccentColor(accKey, palKey, true);
             AccentHover = Mix(Accent, Dark ? Colors.White : Colors.Black, 0.18);
             AccentMuted = Color.FromArgb(Dark ? (byte)46 : (byte)40, Accent.R, Accent.G, Accent.B);
             OnAccent = Luminance(Accent) > 0.35 ? Color.FromRgb(0x0B, 0x16, 0x26) : Colors.White;
@@ -262,7 +266,7 @@ namespace FloatingDock
             catch { return null; }
         }
 
-        static double Luminance(Color c)
+        internal static double Luminance(Color c)
         {
             static double L(byte v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
             return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B);

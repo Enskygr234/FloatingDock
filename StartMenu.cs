@@ -953,6 +953,8 @@ namespace FloatingDock
             var st = FloatingDock.Settings.Current;
             var tint = TintColor(st.StartTint, Theme.Dark, Theme.Background, Theme.Accent);
             byte alpha = (byte)Math.Round(255 * Math.Clamp(st.StartOpacity, 30, 100) / 100.0);
+            // "Tema" tonu seciliyken Baslat da dock'un temasini giyer
+            Brush Back(byte a) { var plain = new SolidColorBrush(Color.FromArgb(a, tint.R, tint.G, tint.B)); return st.StartTint == "theme" ? DockLook.Panel(plain, a / 255.0) : plain; }
             bool full = st.StartWidth >= 100 && st.StartHeight >= 100;
             double W = rootGrid.ActualWidth > 0 ? rootGrid.ActualWidth : SystemParameters.PrimaryScreenWidth;
             double H = rootGrid.ActualHeight > 0 ? rootGrid.ActualHeight : SystemParameters.PrimaryScreenHeight;
@@ -960,7 +962,7 @@ namespace FloatingDock
             clockBox.Visibility = st.StartShowClock ? Visibility.Visible : Visibility.Collapsed;
             if (full)
             {
-                tintLayer.Background = new SolidColorBrush(Color.FromArgb(alpha, tint.R, tint.G, tint.B));
+                tintLayer.Background = Back(alpha);
                 panel.Background = null; panel.Effect = null; panel.CornerRadius = new CornerRadius(0); panel.ClipToBounds = false;
                 panel.Width = double.NaN; panel.Height = double.NaN; panel.Margin = new Thickness(0);
                 panel.HorizontalAlignment = HorizontalAlignment.Stretch; panel.VerticalAlignment = VerticalAlignment.Stretch;
@@ -971,7 +973,7 @@ namespace FloatingDock
             {
                 // panel modu: masaustu hafifce kararir, menu kendi kartinda
                 tintLayer.Background = new SolidColorBrush(Color.FromArgb(Theme.Dark ? (byte)70 : (byte)40, Theme.Shadow.R, Theme.Shadow.G, Theme.Shadow.B));
-                panel.Background = new SolidColorBrush(Color.FromArgb(Math.Max(alpha, (byte)200), tint.R, tint.G, tint.B));
+                panel.Background = Back(Math.Max(alpha, (byte)200));
                 panel.CornerRadius = new CornerRadius(Math.Clamp(st.StartRadius, 0, 48));
                 panel.Effect = Theme.ClayShadow(48, 16);
                 panel.Margin = new Thickness(24, 64, 24, 96);

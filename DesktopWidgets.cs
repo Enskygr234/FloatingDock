@@ -122,7 +122,7 @@ namespace FloatingDock
 
         Grid Card(UIElement content, Color fill, Action click, string name, double padding = 20)
         {
-            var g = Theme.Clay(content, Theme.Brush(fill), Theme.RadiusXl, new Thickness(padding), true, 30, 10);
+            var g = Theme.Clay(content, fill == Theme.PanelTint ? DockLook.Panel(Theme.Brush(fill)) : Theme.Brush(fill), Theme.RadiusXl, new Thickness(padding), true, 30, 10);
             g.Margin = new Thickness(0, 0, 0, 16);
             if (click != null)
             {

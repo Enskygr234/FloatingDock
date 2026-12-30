@@ -67,17 +67,28 @@ namespace FloatingDock
 
             const double R = Theme.RadiusPanel;
             card = new Grid { Margin = new Thickness(Theme.ShadowPad), RenderTransformOrigin = new Point(0.5, 1), RenderTransform = tg };
-            card.Children.Add(new Border { CornerRadius = new CornerRadius(R), Background = Theme.Brush(Theme.PanelTint), Effect = Theme.ClayShadow(36, 14) });
-            card.Children.Add(Theme.ClayLight(R));
+            card.Children.Add(backing = new Border { CornerRadius = new CornerRadius(R), Effect = Theme.ClayShadow(36, 14) });
+            card.Children.Add(rimHost);
             // icerik kartin yuvarlak koselerine kirpilir (kenara dayanan arka planlar tasmasin)
             var clip = new Grid();
             clip.Children.Add(new Border { Padding = new Thickness(Theme.Pad), Child = body });
             clip.SizeChanged += (s, e) => clip.Clip = new RectangleGeometry(new Rect(e.NewSize), R, R);
             card.Children.Add(clip);
+            card.Children.Add(trimHost); Dress();
             if (!double.IsNaN(Width)) Width += 2 * Theme.ShadowPad;
             TextElement.SetFontFamily(this, Theme.Ui);
             TextElement.SetFontWeight(this, Theme.Regular);
             Content = card;
+        }
+
+        Border backing; readonly Grid rimHost = new Grid { IsHitTestVisible = false }, trimHost = new Grid { IsHitTestVisible = false }; string dressed;
+        /// <summary>Panel dock'un temasini giyer: zemin, kenar ve koselerdeki susler. Tema degistiyse acilirken yenilenir.</summary>
+        void Dress()
+        {
+            var k = DockLook.Now; if (backing == null || k == dressed) return; dressed = k;
+            backing.Background = DockLook.Panel(Theme.Brush(Theme.PanelTint));
+            rimHost.Children.Clear(); rimHost.Children.Add(DockLook.Rim(k, Theme.Dark, Theme.RadiusPanel, () => Theme.ClayLight(Theme.RadiusPanel)));
+            trimHost.Children.Clear(); if (DockLook.Trim(k, Theme.Dark, 1.05) is { } t) trimHost.Children.Add(t);
         }
 
         /// <summary>Sade bolum basligi: cumle duzeninde, yari kalin, ikincil renk.</summary>
@@ -179,7 +190,7 @@ namespace FloatingDock
 
         void Open(Screen s, double anchorCenterPx, double edgePx, bool below)
         {
-            OnOpening();
+            Dress(); OnOpening();
             Screen = s;
             fromTop = below;
             double pad = Theme.ShadowPad;

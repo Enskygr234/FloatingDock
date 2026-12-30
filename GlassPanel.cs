@@ -22,18 +22,36 @@ namespace FloatingDock
     sealed class GlassPanel : Flyout
     {
         const double W = 324, R = 24;
-        static GlassPanel one;
+        static GlassPanel one; static string worn;
         public static bool Shown => one?.IsVisible == true;
 
         /// <summary>Acikken basarsan kapanir. from: kapsulun ekrandaki yeri (DIP, ust kenar ve boyut); panel oradan buyur.</summary>
         public static void Toggle(Screen s, double centerPx, MediaInfo media, Rect from)
         {
-            one ??= new GlassPanel();
-            if (one.IsOpen || one.JustClosed) { one.HideFlyout(); return; }
+            if (one != null && (one.IsOpen || one.JustClosed)) { one.HideFlyout(); return; }
+            var key = CapsuleStyle.Now + "|" + Settings.Current.TopColor; if (one != null && key != worn) { one.Close(); one = null; } // kapsulun stili degisti: yeniden giyin
+            if (one == null) { worn = key; one = Make(); }
             one.ShowTop(s, centerPx, media, from);
         }
 
-        readonly StackPanel body = new StackPanel(); readonly Border shadow; readonly RectangleGeometry shape = new RectangleGeometry(new Rect(0, 0, 0, 0), R, R); bool open;
+        /// <summary>Kapsul hangi stildeyse panel de onu giyer (sade kapsulde duz siyah).</summary>
+        public static GlassPanel Make()
+        {
+            var st = CapsuleStyle.Now; style = st;
+            if (st == "classic" && Settings.Current.TopColor == "dark") { Main = Brushes.White; Dim = G(0xBD); Paper = Colors.Black; Back = Brushes.Black; Line = G(0x26); }
+            else
+            {
+                var (back, line, _, _) = CapsuleStyle.Look(st, null, true); Back = back; Line = line; Main = CapsuleStyle.InkOf(st); Dim = CapsuleStyle.DimOf(st);
+                Paper = back is GradientBrush g ? g.GradientStops[0].Color : back is SolidColorBrush b ? b.Color : Colors.Black; Paper = Color.FromRgb(Paper.R, Paper.G, Paper.B);
+            }
+            var c = Main is SolidColorBrush m ? m.Color : Colors.White; SolidColorBrush A(byte a) { var x = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B)); x.Freeze(); return x; }
+            Off = A(28); OffHover = A(44); On = A(242); OnHover = A(255); Filled = A(76); var ink = new SolidColorBrush(Paper); ink.Freeze(); Ink = ink; Soft = Dim;
+            return new GlassPanel();
+        }
+        static string style = "classic"; static Color Paper = Colors.Black;
+        static Brush Main = Brushes.White, Dim = G(0xBD), Back = Brushes.Black, Line = G(0x26), Off, OffHover, On, OnHover, Ink, Soft, Filled;
+
+        readonly StackPanel body = new StackPanel(); readonly Border shadow; readonly Grid trim = new Grid { IsHitTestVisible = false }; readonly RectangleGeometry shape = new RectangleGeometry(new Rect(0, 0, 0, 0), R, R); bool open;
         readonly TextBlock clock = Txt("", 13.5, true), side = Txt("", 13, false, 0xA5), song = Txt("", 13, false, 0xA5), mPlay = Glyph("\uE768", 15);
         readonly Border songHit; readonly UniformGrid keys = new UniformGrid { Rows = 1, Height = 40, Margin = new Thickness(0, 0, 0, 7), Visibility = Visibility.Collapsed };
         readonly Tile wifi, bt, dnd, focus;
@@ -43,9 +61,8 @@ namespace FloatingDock
         Radio wifiRadio, btRadio; bool radios, busy;
 
         static SolidColorBrush G(byte v) { var b = new SolidColorBrush(Color.FromRgb(v, v, v)); b.Freeze(); return b; }
-        static readonly Brush Off = G(0x1C), OffHover = G(0x2A), On = G(0xF2), OnHover = G(0xFF), Ink = G(0x11), Soft = G(0xBD), Filled = G(0x4A);
-        static TextBlock Txt(string t, double size, bool bold, byte v = 255) => new TextBlock { Text = t, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Foreground = G(v), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-        static TextBlock Glyph(string g, double size) => new TextBlock { Text = g, FontFamily = Theme.Icons, FontSize = size, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        static TextBlock Txt(string t, double size, bool bold, byte v = 255) => new TextBlock { Text = t, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Foreground = v > 200 ? Main : Dim, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        static TextBlock Glyph(string g, double size) => new TextBlock { Text = g, FontFamily = Theme.Icons, FontSize = size, Foreground = Main, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
         /// <summary>Basinca hafif kuculen, klavyeyle de gezilen dugme.</summary>
         static ClickBorder Btn(UIElement child, Action click, string name, double r, Brush normal, Brush hover)
@@ -82,7 +99,7 @@ namespace FloatingDock
                 this.on = on; sub.Text = text; face.ToolTip = text == name ? null : name + ": " + text; Paint();
                 System.Windows.Automation.AutomationProperties.SetName(face, name + (on ? ", açık" : ", kapalı"));
             }
-            void Paint() { face.Background = on ? over ? OnHover : On : over ? OffHover : Off; icon.Foreground = sub.Foreground = on ? Ink : Soft; if (dots != null) dots.Foreground = on ? Filled : Soft; }
+            void Paint() { face.Background = on ? over ? OnHover : On : over ? OffHover : Off; icon.Foreground = sub.Foreground = on ? Ink : Soft; if (dots != null) dots.Foreground = on ? Ink : Soft; }
         }
 
         /// <summary>Kaydirici: tutup surukle, tekerlek ya da ok tuslari.</summary>
@@ -147,11 +164,11 @@ namespace FloatingDock
             body.Children.Add(power); body.Children.Add(foot);
 
             var card = new Grid { Margin = new Thickness(Theme.ShadowPad) };
-            shadow = new Border { CornerRadius = new CornerRadius(R), Background = Brushes.Black, Effect = Perf.Saver ? null : Theme.ClayShadow(26, 8) }; card.Children.Add(shadow);
-            var face = new Grid { Background = Brushes.Black, Clip = shape, Children = { new Border { Padding = new Thickness(14, 0, 14, 9), Child = body }, new Border { CornerRadius = new CornerRadius(R), BorderBrush = G(0x26), BorderThickness = new Thickness(1), IsHitTestVisible = false } } };
+            shadow = new Border { CornerRadius = new CornerRadius(R), Background = new SolidColorBrush(Paper), Effect = Perf.Saver ? null : Theme.ClayShadow(26, 8) }; card.Children.Add(shadow);
+            var face = new Grid { Background = Back, Clip = shape, Children = { new Border { Padding = new Thickness(14, 0, 14, 9), Child = body }, new Border { CornerRadius = new CornerRadius(R), BorderBrush = Line, BorderThickness = new Thickness(1), IsHitTestVisible = false } } };
             face.SizeChanged += (s, e) => { var to = new Rect(e.NewSize); if (!open || !Theme.Motion) { shape.BeginAnimation(RectangleGeometry.RectProperty, null); shape.Rect = to; } else shape.BeginAnimation(RectangleGeometry.RectProperty, new RectAnimation(to, Theme.D(Theme.Normal)) { EasingFunction = Theme.EaseOut }); };
-            card.Children.Add(face); System.Windows.Documents.TextElement.SetFontFamily(this, Theme.Ui); Content = card;
-            Hub.MediaChanged += m => Dispatcher.BeginInvoke(new Action(() => Media(m)));
+            card.Children.Add(face); if (DockLook.Trim(style, Theme.Luminance(Paper) < .3, 1.05) is { } tr) trim.Children.Add(tr); card.Children.Add(trim); System.Windows.Documents.TextElement.SetFontFamily(this, Theme.Ui); Content = card;
+            Action<MediaInfo> heard = m => Dispatcher.BeginInvoke(new Action(() => Media(m))); Hub.MediaChanged += heard; Closed += (s, e) => { poll.Stop(); Hub.MediaChanged -= heard; };
             poll.Tick += (s, e) => { Quick(); _ = Slow(); };
         }
 
@@ -171,7 +188,7 @@ namespace FloatingDock
                 BeginAnimation(OpacityProperty, null); Opacity = 1; var d = Theme.D(TimeSpan.FromMilliseconds(340)); var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
                 shape.BeginAnimation(RectangleGeometry.RectProperty, new RectAnimation(new Rect(fx, 0, fw, Math.Min(from.Height, full.Height)), full, d) { EasingFunction = ease });
                 foreach (var pr in new[] { RectangleGeometry.RadiusXProperty, RectangleGeometry.RadiusYProperty }) shape.BeginAnimation(pr, new DoubleAnimation(Math.Min(R, from.Height / 2), R, d) { EasingFunction = ease });
-                shadow.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Theme.D(TimeSpan.FromMilliseconds(140))) { BeginTime = TimeSpan.FromMilliseconds(260) }); Stagger(body.Children, 28, 40);
+                foreach (var late in new UIElement[] { shadow, trim }) { late.Opacity = 0; late.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Theme.D(TimeSpan.FromMilliseconds(140))) { BeginTime = TimeSpan.FromMilliseconds(260) }); } Stagger(body.Children, 28, 40);
             }
             poll.Start(); _ = Slow(true);
         }

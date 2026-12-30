@@ -529,7 +529,7 @@ namespace FloatingDock
                 sp.Children.Add(LookSample(k, dark, null));
                 var t = T(name, Theme.Body, Theme.TextPrimary, Theme.Bold); t.Margin = new Thickness(4, 7, 0, 0); sp.Children.Add(t);
                 var d = T(desc, Theme.Caption, Theme.TextTertiary); d.Margin = new Thickness(4, 0, 0, 0); sp.Children.Add(d);
-                var b = Flyout.Clickable(sp, () => { S.DockLook = k; Changed(); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                var b = Flyout.Clickable(sp, () => { var was = Theme.Effective(S); S.DockLook = k; Changed(was != Theme.Effective(S)); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
                 b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4);
                 System.Windows.Automation.AutomationProperties.SetName(b, "Dock teması: " + name + (on ? ", seçili" : ""));
                 wp.Children.Add(b);

@@ -54,6 +54,13 @@ foreach ($d in "gol-evi", "samanyolu", "sakura-dali") {
 # baslat ve dock'un simdiki hali
 foreach ($tm in "light", "dark") { Ayar @{ Theme = $tm; TopStyle = "classic"; DockLook = "plain"; Palette = "graphite" }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "dock-$tm"
   if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "baslat-$tm"; Tus 0x1B; Start-Sleep -Seconds 1 }; Sonuc "baslat $tm" (!$p.HasExited); Kapat }
+# temalar butun panellere isliyor mu
+foreach ($x in @("light", "sakura", "sakura"), @("dark", "night", "night"), @("light", "cloud", "gold"), @("dark", "ocean", "ocean"), @("dark", "sakura", "rainbow")) {
+  Ayar @{ Theme = $x[0]; DockLook = $x[1]; TopStyle = $x[2]; Palette = "graphite"; Accent = "auto" }; Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; $ad = "giyim-$($x[1])-$($x[0])"
+  Fare ($sc.Width / 2 + 243) ($sc.Height - 47); Start-Sleep -Milliseconds 500; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "$ad-wifi"; Tus 0x1B; Start-Sleep -Milliseconds 800
+  Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Fare 20 600; Start-Sleep -Milliseconds 500; Shot "$ad-denetim"; Tus 0x1B; Start-Sleep -Milliseconds 800
+  if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "$ad-baslat"; Tus 0x1B; Start-Sleep -Milliseconds 800 }
+  Sonuc "temali paneller $ad" (!$p.HasExited); Kapat }
 # hareketli duvar kagidi
 Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
 function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }

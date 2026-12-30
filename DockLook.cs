@@ -47,6 +47,15 @@ namespace FloatingDock
             _ => ((uint, uint, uint)?)null
         };
 
+        /// <summary>Temaya yakisan palet ve vurgu: kullanici ayri bir palet secmediyse arayuzun geri kalani da buna uyar.</summary>
+        public static (string palette, string accent)? Match(string k) => OwnThemes.Find(k) is { } own ? OwnThemes.Nearest(own) : k switch
+        {
+            "sakura" => ("blossom", "rose"), "cloud" => ("sky", "ice"), "candy" => ("lavender", "violet"), "berry" => ("blossom", "rose"), "meadow" => ("meadow", "green"),
+            "night" => ("lavender", "violet"), "ocean" => ("sky", "teal"), "autumn" => ("sand", "coral"), _ => ((string, string)?)null
+        };
+        /// <summary>Acilan panellerin, bilesenlerin zemini: dock'un temasi (opaklik ayari yalniz dock icindir).</summary>
+        public static Brush Panel(Brush plain, double opacity = 1) => Fill(Now, Theme.Dark, opacity, plain);
+
         /// <summary>Dolgu. Opaklik ayari burada uygulanir. Sade: temanin duz dolgusu (fallback).</summary>
         public static Brush Fill(string k, bool dark, double opacity, Brush fallback)
         {

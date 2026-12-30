@@ -234,7 +234,7 @@ namespace FloatingDock
             }
         }
         /// <summary>Stilin ana yazi rengi (seritteki dugmeler icin).</summary>
-        public static Brush InkOf(string st) => Tone(st).ink;
+        public static Brush InkOf(string st) => Tone(st).ink; public static Brush DimOf(string st) => Tone(st).dim;
 
         /// <summary>Kapsulun basindaki ve sonundaki susler.</summary>
         static FrameworkElement Ornament(string st, bool end)

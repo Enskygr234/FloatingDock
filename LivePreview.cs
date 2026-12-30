@@ -96,7 +96,7 @@ namespace FloatingDock
         public void Rebuild()
         {
             var s = Settings.Current;
-            var (dark, bg, card, ink, accent, onAccent, pastels) = Theme.PreviewColors(s.Theme, s.Palette, s.Accent);
+            var (dark, bg, card, ink, accent, onAccent, pastels) = Theme.PreviewColors(s.Theme, Theme.Effective(s).palette, Theme.Effective(s).accent);
             canvas.Children.Clear();
             startPanel = startShade = null; topEl = null;
 

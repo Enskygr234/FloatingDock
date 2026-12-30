@@ -1162,6 +1162,7 @@ namespace FloatingDock
         void BuildStart()
         {
             Group("Görünüm");
+            Row("Başlat nasıl açılsın", "Dock'tan: dock yukarı uzar. Tam ekran: eski Başlat. Aşağıdaki boyut, köşe, saat ve kenar şeridi ayarları tam ekran içindir", Seg(new[] { "Dock'tan", "Tam ekran" }, new[] { "dock", "full" }, S.StartStyle, v => S.StartStyle = v));
             Row("Başlat düğmesi logosu", "Başlat menüsündeki logo", Seg(new[] { "Winter", "Klasik" }, new[] { "winter", "classic" }, S.StartLogo, v => S.StartLogo = v, true));
             Slider("Genişlik", "%100 genişlik ve yükseklik: tam ekran; daha küçükse ayrı bir panel", 50, 100, S.StartWidth, x => "%" + Math.Round(x), x => S.StartWidth = (int)Math.Round(x));
             Slider("Yükseklik", null, 60, 100, S.StartHeight, x => "%" + Math.Round(x), x => S.StartHeight = (int)Math.Round(x));

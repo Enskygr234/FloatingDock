@@ -187,6 +187,10 @@ namespace FloatingDock
         // ---------- v1.3 ----------
         /// <summary>Dock'ta sistem tepsisi (arka plan uygulama ikonlari) dugmesi.</summary>
         public bool TrayButton { get; set; } = true;
+        /// <summary>v2.3 Baslat: "dock" (dock yukari uzar) | "full" (tam ekran ya da ayri panel).</summary>
+        public string StartStyle { get; set; } = "dock";
+        /// <summary>v2.3: dock bir kez sadelesti (not, odak, kilit denetim ekraninda; pano okun altinda). Sonra acilan dugmelere dokunulmaz.</summary>
+        public bool DockTidy { get; set; }
         /// <summary>Masaustunde hava / muzik / bugun kartlari (kil kabuk).</summary>
         public bool DesktopWidgets { get; set; } = true;
         /// <summary>Windows'un kendi bildirim balonlarini kapat: bildirimler yalniz adada gorunur.</summary>
@@ -310,6 +314,7 @@ namespace FloatingDock
                 s.DesignVersion = 2030;
                 s.Palette = "graphite"; s.Accent = "auto"; s.DockTiles = "none";
             }
+            if (!s.DockTidy) { s.DockTidy = true; s.DockNotes = s.DockFocus = s.DockClips = s.LockButton = false; }
             return s;
         }
 

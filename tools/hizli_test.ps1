@@ -53,7 +53,7 @@ foreach ($d in "gol-evi", "samanyolu", "sakura-dali") {
 }
 # baslat ve dock'un simdiki hali
 foreach ($tm in "light", "dark") { Ayar @{ Theme = $tm; TopStyle = "classic"; DockLook = "plain"; Palette = "graphite" }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "dock-$tm"
-  if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "baslat-$tm"; Tus 0x1B; Start-Sleep -Seconds 1 }; Sonuc "baslat $tm" (!$p.HasExited); Kapat }
+  if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "baslat-$tm"; Tus 0x1B; Start-Sleep -Seconds 1; Shot "baslat-$tm-kapandi" }; Sonuc "baslat $tm" (!$p.HasExited); Kapat }
 # temalar butun panellere isliyor mu
 foreach ($x in @("light", "sakura", "sakura"), @("dark", "night", "night"), @("light", "cloud", "gold"), @("dark", "ocean", "ocean"), @("dark", "sakura", "rainbow")) {
   Ayar @{ Theme = $x[0]; DockLook = $x[1]; TopStyle = $x[2]; Palette = "graphite"; Accent = "auto" }; Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; $ad = "giyim-$($x[1])-$($x[0])"
@@ -61,6 +61,15 @@ foreach ($x in @("light", "sakura", "sakura"), @("dark", "night", "night"), @("l
   Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Fare 20 600; Start-Sleep -Milliseconds 500; Shot "$ad-denetim"; Tus 0x1B; Start-Sleep -Milliseconds 800
   if (Bas "Başlat") { Start-Sleep -Seconds 3; Shot "$ad-baslat"; Tus 0x1B; Start-Sleep -Milliseconds 800 }
   Sonuc "temali paneller $ad" (!$p.HasExited); Kapat }
+# dock'tan uzayan Baslat: arama, tum uygulamalar, guc onayi, dock dugmeleri, uygulama acma; ayardan tam ekran
+Ayar @{ Theme = "dark"; DockLook = "plain"; TopStyle = "classic" }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12
+[void](Bas "Başlat"); foreach ($q in 1..3) { Shot "uzama-$q" }; Start-Sleep -Seconds 2; Harfler "NOTE"; Start-Sleep -Seconds 1; Shot "uzama-arama"; Sonuc "baslat arama" ([bool](Bul "Notepad") -and [bool](Bul '"note" i'))
+foreach ($q in 1..4) { Tus 8 }; Start-Sleep -Milliseconds 600; [void](Bas "Tüm uygulamalar"); Start-Sleep -Seconds 2; Shot "uzama-tumu"; Sonuc "baslat tum uygulamalar" ([bool](Bul "Sabitlenenlere dön")); [void](Bas "Sabitlenenlere dön"); Start-Sleep -Milliseconds 700
+[void](Bas "Bilgisayarı kapat"); Start-Sleep -Milliseconds 700; Shot "uzama-guc"; Sonuc "baslat guc onayi" ([bool](Bul "Bilgisayarı kapat, emin misin"))
+Fare ($sc.Width / 2 + 243) ($sc.Height - 47); Start-Sleep -Milliseconds 700; Shot "uzama-dockustu"; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "uzama-wifi"; Sonuc "acikken dock dugmesi calisiyor" ([bool](Bul "Wi-Fi ağları")); Tus 0x1B; Start-Sleep -Seconds 1
+[void](Bas "Başlat"); Start-Sleep -Seconds 2; Harfler "NOTEPAD"; Start-Sleep -Seconds 1; Tus 0x0D; Start-Sleep -Seconds 4; Shot "uzama-acildi"; Sonuc "aramadan uygulama acildi" ([bool](Get-Process notepad -ErrorAction SilentlyContinue)); Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+Sonuc "uzayan baslat ayakta" (!$p.HasExited); Kapat
+Ayar @{ StartStyle = "full" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; [void](Bas "Başlat"); Start-Sleep -Seconds 3; Shot "tamekran-baslat"; Sonuc "tam ekran baslat" (!$p.HasExited); Kapat; Ayar @{ StartStyle = "dock" }
 # hareketli duvar kagidi
 Add-Type 'using System; using System.Runtime.InteropServices; using System.Collections.Generic; public static class LW { public delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string n); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, E f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); public static int Say() { int k = 0; E f = (h, l) => { var s = new System.Text.StringBuilder(99); GetWindowText(h, s, 99); if (s.ToString() == "FloatingDock Hareketli" && IsWindowVisible(h)) k++; return true; }; EnumChildWindows(FindWindow("Progman", null), f, IntPtr.Zero); return k; } }'
 function Fark($a, $b) { $x = New-Object System.Drawing.Bitmap "$o\$a.png"; $y = New-Object System.Drawing.Bitmap "$o\$b.png"; $k = 0; for ($i = 10; $i -lt $sc.Width - 330; $i += 5) { for ($j = 90; $j -lt $sc.Height - 170; $j += 5) { if ($i -lt 90 -and $j -lt 520) { continue }; if ($x.GetPixel($i, $j).ToArgb() -ne $y.GetPixel($i, $j).ToArgb()) { $k++ } } }; $x.Dispose(); $y.Dispose(); $k }
@@ -100,7 +109,7 @@ foreach ($st in "classic", "pulse") {
 Ayar @{ TopStyle = "pulse"; PulseEyes = $true }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-pulsegoz" $ust; Sonuc "nabiz iki goz" (!$p.HasExited); Kapat; Ayar @{ PulseEyes = $false }
 # notlar
 Remove-Item "$dir\notlar.json" -ErrorAction SilentlyContinue
-Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose" }
+Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose"; DockNotes = $true; DockFocus = $true }
 $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
 if (Bas "Hızlı notlar") { Start-Sleep -Seconds 2; Harfler "OKUL"; Tus 0x0D; Harfler "ODEV"; Tus 0x0D; Start-Sleep -Seconds 1; Shot "not-yazildi"
   $n = @(Get-Content "$dir\notlar.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json); Sonuc "not eklendi" ($n.Count -eq 2 -and $n[0].Text -eq "odev") ($n.Text -join "|")

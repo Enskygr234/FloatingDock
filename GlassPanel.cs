@@ -45,7 +45,7 @@ namespace FloatingDock
                 Paper = back is GradientBrush g ? g.GradientStops[0].Color : back is SolidColorBrush b ? b.Color : Colors.Black; Paper = Color.FromRgb(Paper.R, Paper.G, Paper.B);
             }
             var c = Main is SolidColorBrush m ? m.Color : Colors.White; SolidColorBrush A(byte a) { var x = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B)); x.Freeze(); return x; }
-            Off = A(28); OffHover = A(44); On = A(242); OnHover = A(255); Filled = A(76); var ink = new SolidColorBrush(Paper); ink.Freeze(); Ink = ink; Soft = Dim;
+            Off = A(28); OffHover = A(44); On = A(242); OnHover = A(255); Filled = A(76); var ink = new SolidColorBrush(Paper); ink.Freeze(); Ink = ink; Soft = Theme.Luminance(Paper) > .3 ? A(205) : Dim;
             return new GlassPanel();
         }
         static string style = "classic"; static Color Paper = Colors.Black;

@@ -100,11 +100,15 @@ namespace FloatingDock
             var hint = Text("Tıkla: aç · Sağ tık: uygulamanın menüsü", Theme.Caption, Theme.TextTertiary);
             hint.Margin = new Thickness(2, 10, 0, 0);
             root.Children.Add(hint);
+            // pano gecmisi dock'ta dugme olarak durmuyorsa buradan acilir
+            var cl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 9, 10, 9), Children = { Icon("\uE77F", 15) } }; var ct = Text("Pano geçmişi", Theme.Body); ct.Margin = new Thickness(10, 0, 0, 0); cl.Children.Add(ct);
+            clips = Clickable(cl, () => { HideFlyout(); DockManager.AtCursor()?.BarOpen("clips", null); }, Theme.RadiusMd, Theme.SurfaceIdle); clips.Margin = new Thickness(0, 12, 0, 0); System.Windows.Automation.AutomationProperties.SetName(clips, "Pano geçmişi"); root.Children.Add(clips);
             SetBody(root);
             Tray.Changed += () => Dispatcher.BeginInvoke(new Action(() => { if (IsVisible) Render(); }));
         }
 
-        protected override void OnOpening() => Render();
+        readonly Border clips;
+        protected override void OnOpening() { clips.Visibility = Settings.Current.ClipHistory && !Settings.Current.DockClips ? Visibility.Visible : Visibility.Collapsed; Render(); }
 
         void Render()
         {

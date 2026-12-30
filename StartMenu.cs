@@ -332,7 +332,7 @@ namespace FloatingDock
                 Grid.SetColumn(pb, 2); g.Children.Add(pb);
                 liveRow.Children.Add(Wide(g, Color.FromRgb(0x33, 0x2F, 0x3A), "Şimdi çalıyor: " + m.Title, () => { HideFlyout(); Hub.OpenPlayer?.Invoke(); }));
             }
-            liveRow.Visibility = liveRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Relayout();
         }
 
         /// <summary>Iki kutu genisliginde kil kutu (canli icerik icin).</summary>
@@ -482,6 +482,7 @@ namespace FloatingDock
             // satir sayisini sabit tut (3 satir) ki arayuz zıplamasın
             while (pinGrid.Children.Count % pinGrid.Columns != 0) pinGrid.Children.Add(new Border { Height = 92 }); // son satiri tamamla
             Relayout(); // son dosyalar icin kalan yer degismis olabilir
+            Refreshed?.Invoke();
         }
 
         UIElement Tile(StartApp a)
@@ -506,14 +507,20 @@ namespace FloatingDock
             b.ToolTip = a.Name;
             System.Windows.Automation.AutomationProperties.SetName(b, a.Name);
             b.ContextMenu = ItemMenu(a);
-            // surukle-birak ile siralama
+            Draggable(b, a, this);
+            return b;
+        }
+
+        /// <summary>Surukle-birak ile siralama.</summary>
+        internal void Draggable(Border b, StartApp a, Window on)
+        {
             Point down = default; bool pressed = false;
-            b.PreviewMouseLeftButtonDown += (s, e) => { down = e.GetPosition(this); pressed = true; };
+            b.PreviewMouseLeftButtonDown += (s, e) => { down = e.GetPosition(on); pressed = true; };
             b.PreviewMouseLeftButtonUp += (s, e) => pressed = false;
             b.PreviewMouseMove += (s, e) =>
             {
                 if (!pressed || e.LeftButton != MouseButtonState.Pressed) return;
-                var v = e.GetPosition(this) - down;
+                var v = e.GetPosition(on) - down;
                 if (Math.Abs(v.X) < 8 && Math.Abs(v.Y) < 8) return;
                 pressed = false;
                 b.Opacity = 0.45;
@@ -532,10 +539,9 @@ namespace FloatingDock
                 BuildPins();
                 e.Handled = true;
             };
-            return b;
         }
 
-        ContextMenu ItemMenu(StartApp a)
+        internal ContextMenu ItemMenu(StartApp a)
         {
             if (a.Kind != "Uygulama") return null;
             var m = new ContextMenu();
@@ -575,7 +581,7 @@ namespace FloatingDock
                 }
                 if (cat.Items.Count > 0) cat.Items.Add(new Separator());
                 var make = new MenuItem { Header = "Yeni kategori… (Kişiselleştirme Merkezi)" };
-                make.Click += (s2, e2) => { HideFlyout(); PersonalizationCenter.Open("baslat"); };
+                make.Click += (s2, e2) => { HideFlyout(); Leaving?.Invoke(); PersonalizationCenter.Open("baslat"); };
                 cat.Items.Add(make);
             };
             m.Items.Add(new Separator());
@@ -585,7 +591,7 @@ namespace FloatingDock
             return m;
         }
 
-        static UIElement AppImage(StartApp a, double size) => AppImage(a, size, null);
+        internal static UIElement AppImage(StartApp a, double size) => AppImage(a, size, null);
 
         /// <summary>Kabuk ikonu (onbellekte yoksa arka planda yuklenir); loaded: ikon gelince (renk icin).</summary>
         static UIElement AppImage(StartApp a, double size, Action<ImageSource> loaded)
@@ -655,7 +661,7 @@ namespace FloatingDock
             foreach (var f in items) recentGrid.Children.Add(FileCard(f));
         }
 
-        static List<FileInfo> RecentFiles(int max)
+        internal static List<FileInfo> RecentFiles(int max)
         {
             var items = new List<FileInfo>();
             try
@@ -701,7 +707,7 @@ namespace FloatingDock
             return dir;
         }
 
-        static string Ago(DateTime t)
+        internal static string Ago(DateTime t)
         {
             var d = DateTime.Now - t;
             if (d.TotalMinutes < 1) return "Az önce";
@@ -763,7 +769,7 @@ namespace FloatingDock
             allView.ScrollToTop();
         }
 
-        Border Row(StartApp a, bool showKind)
+        internal Border Row(StartApp a, bool showKind)
         {
             var g = new Grid { Margin = new Thickness(10, 6, 12, 6) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -784,7 +790,7 @@ namespace FloatingDock
 
         // ---------------- v1.6: Winter Baslat ----------------
         /// <summary>Uygulamayi ac ve "son kullanilanlar"a yaz.</summary>
-        void Launch(StartApp a)
+        internal void Launch(StartApp a)
         {
             if (a.Kind == "Uygulama" && !string.IsNullOrEmpty(a.Id))
             {
@@ -880,10 +886,7 @@ namespace FloatingDock
             ("signout", "\uF3B1", "Oturumu kapat"), ("restart", "\uE777", "Yeniden başlat"), ("shutdown", "\uE7E8", "Bilgisayarı kapat"),
         };
 
-        void DoPower(string key)
-        {
-            var st = FloatingDock.Settings.Current;
-            Action a = key switch
+        static Action PowerAction(string key) => key switch
             {
                 "lock" => () => LockWorkStation(),
                 "sleep" => () => SetSuspendState(false, false, false),
@@ -892,6 +895,10 @@ namespace FloatingDock
                 "restart" => () => Shell("shutdown.exe", "/r /t 0"),
                 _ => () => Shell("shutdown.exe", "/s /t 0"),
             };
+
+        void DoPower(string key)
+        {
+            var st = FloatingDock.Settings.Current; var a = PowerAction(key);
             var name = PowerItems.First(p => p.key == key).name;
             if (st.PowerConfirm && (key == "restart" || key == "shutdown" || key == "signout")) Confirm(name + "?", "Açık uygulamalardaki kaydedilmemiş işler kaybolabilir.", name, () => Run(a));
             else Run(a);
@@ -1001,8 +1008,12 @@ namespace FloatingDock
             double w = middle.ActualWidth, h = middle.ActualHeight;
             if (w <= 0 || h <= 0) return;
             int cols = (int)Math.Clamp(Math.Floor(w / Cell), 3, 6);
-            double live = liveRow.Visibility == Visibility.Visible && liveRow.Children.Count > 0 ? TileSize + 30 : 0;
+            double live = liveRow.Children.Count > 0 ? TileSize + 30 : 0;
             double areas = areaRow.Visibility == Visibility.Visible ? 48 : 0;
+            // alcak ekran: canli kutular sabitlenenlere yer birakmiyorsa gizlenir (muzik ve hava dock'ta, kapsulde de var)
+            int want = pins == null || pins.Count == 0 ? 1 : Math.Clamp((int)Math.Ceiling(pins.Count / (double)cols), 1, 2);
+            if (live > 0 && h - live - areas < want * (TileSize + 66)) live = 0;
+            liveRow.Visibility = live > 0 ? Visibility.Visible : Visibility.Collapsed;
             int rows = (int)Math.Clamp(Math.Floor((h - live - areas) / (TileSize + 56)), 1, 3);
             // son dosyalar: gercekten dolu satirlardan sonra yer kaliyorsa
             int used = pins == null || pins.Count == 0 ? rows : Math.Min(rows, (int)Math.Ceiling(pins.Count / (double)cols));
@@ -1067,6 +1078,26 @@ namespace FloatingDock
             sectionTitle.Text = "Sonuçlar";
             allBtn.Visibility = Visibility.Hidden;
 
+            results.Children.Clear();
+            shown.Clear();
+            void Section(string title, IEnumerable<StartApp> items)
+            {
+                var list = items.ToList();
+                if (list.Count == 0) return;
+                var h = Text(title, Theme.Caption, Theme.TextTertiary, FontWeights.SemiBold);
+                h.Margin = new Thickness(12, shown.Count == 0 ? 0 : 12, 0, 4);
+                results.Children.Add(h);
+                foreach (var a in list) { var r = Row(a, true); results.Children.Add(r); shown.Add((a, r)); }
+            }
+            foreach (var (title, items) in Query(q)) Section(title, items);
+            sel = 0;
+            Highlight();
+            Swap(resultsView);
+        }
+
+        /// <summary>Arama sonuclari, bolum bolum (dock'tan uzayan Baslat da bunu kullanir).</summary>
+        internal List<(string title, List<StartApp> items)> Query(string q)
+        {
             var tr = new System.Globalization.CultureInfo("tr-TR");
             int Score(string name)
             {
@@ -1084,27 +1115,30 @@ namespace FloatingDock
             var web = new StartApp { Name = $"\"{q}\" için web'de ara", Id = "", Kind = "Varsayılan tarayıcıda açılır", Run = () => Shell("https://www.google.com/search?q=" + Uri.EscapeDataString(q)) };
             var files = new StartApp { Name = $"\"{q}\" için dosyalarda ara", Id = "", Kind = "Dosya Gezgini araması", Run = () => Shell("explorer.exe", "\"search-ms:query=" + q.Replace("\"", "") + "&crumb=location:" + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\"") };
 
-            results.Children.Clear();
-            shown.Clear();
-            void Section(string title, IEnumerable<StartApp> items)
-            {
-                var list = items.ToList();
-                if (list.Count == 0) return;
-                var h = Text(title, Theme.Caption, Theme.TextTertiary, FontWeights.SemiBold);
-                h.Margin = new Thickness(12, shown.Count == 0 ? 0 : 12, 0, 4);
-                results.Children.Add(h);
-                foreach (var a in list) { var r = Row(a, true); results.Children.Add(r); shown.Add((a, r)); }
-            }
-            Section("Uygulamalar", found);
-            Section("Ayarlar", sets);
             var other = new List<StartApp>();
             if (FloatingDock.Settings.Current.SearchFiles) other.Add(files);
             if (FloatingDock.Settings.Current.SearchWeb) other.Add(web);
-            Section("Diğer", other);
-            sel = 0;
-            Highlight();
-            Swap(resultsView);
+            return new List<(string, List<StartApp>)> { ("Uygulamalar", found), ("Ayarlar", sets), ("Diğer", other) }.Where(x => x.Item2.Count > 0).ToList();
         }
+
+        // ---------------- dock'tan uzayan Baslat (DockStart) icin ----------------
+        /// <summary>Uygulama listesi ya da sabitlenenler degisti.</summary>
+        internal event Action Refreshed;
+        /// <summary>Bir sey aciliyor: acik olan Baslat kapansin.</summary>
+        internal event Action Leaving;
+        internal string UserLabel => userName;
+        internal int AppCount => apps.Count;
+        internal IReadOnlyList<StartApp> AllApps => apps;
+        internal List<StartApp> Pinned() => (pins ?? new List<string>()).Select(id => apps.FirstOrDefault(x => x.Id == id)).Where(a => a != null).ToList();
+        /// <summary>Acilirken: sabitlenenler baska yerden degismis, yeni uygulama kurulmus olabilir.</summary>
+        internal void Sync()
+        {
+            var fp = LoadPins(); if (fp.Count > 0 && pins != null && !fp.SequenceEqual(pins)) pins = fp;
+            if (apps.Count > 0) _ = RefreshAppsAsync();
+        }
+        internal void Go(string target) => Run(() => Shell(target));
+        internal IEnumerable<(string key, string glyph, string name)> Powers() => PowerItems.Where(p => FloatingDock.Settings.Current.PowerButtons.Contains(p.key));
+        internal void PowerNow(string key) => Run(PowerAction(key));
 
         void Highlight()
         {
@@ -1171,7 +1205,7 @@ namespace FloatingDock
 
         void Run(Action a)
         {
-            HideFlyout();
+            HideFlyout(); Leaving?.Invoke();
             try { a(); } catch (Exception ex) { Program.Log(ex); }
         }
 

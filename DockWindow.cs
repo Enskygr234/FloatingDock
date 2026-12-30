@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -172,7 +172,7 @@ namespace FloatingDock
                 line?.Close();
                 widgets?.Close();
                 if (!main) return;
-                phoneFly.Close(); clipFly.Close(); notesFly.Close(); control.Close(); calendar.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
+                phoneFly.Close(); clipFly.Close(); notesFly.Close(); control.Close(); calendar.Close(); grow.Close(); start.Close(); settingsFly.Close(); trayFly.Close(); weatherFly.Close(); playerFly.Close(); winKey?.Stop(); RestoreTaskbar();
             };
             if (main)
             {
@@ -251,7 +251,7 @@ namespace FloatingDock
             };
             row.MouseLeave += (s, e) => { ResetMagnify(); preview.HoverOther(); };
             row.MouseEnter += (s, e) => Drift(8);
-            row.Children.Add(MakeItem(WinterLogo.Create(Math.Round(TileSize * 0.46), Theme.Fg()), "Başlat", () => Toggle(start, null), 0));
+            row.Children.Add(MakeItem(WinterLogo.Create(Math.Round(TileSize * 0.46), Theme.Fg()), "Başlat", () => Toggle(StartFly, null), 0));
             row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
@@ -270,6 +270,7 @@ namespace FloatingDock
             pillBack.Children.Add(DockLook.Rim(DockLook.Now, Theme.Dark, PillRadius, () => Theme.Rim(PillRadius)));
             pillBack.Children.Add(drift = new Canvas { ClipToBounds = true, Margin = new Thickness(PillRadius / 2, 1, PillRadius / 2, 1) });
             if (DockLook.Trim(DockLook.Now, Theme.Dark) is { } trim) pillBack.Children.Add(trim);
+            if (bareNow) pillBack.Opacity = 0;
             pill.Children.Add(pillBack);
             pill.Children.Add(row);
             return new Grid { Background = Brushes.Transparent, Children = { pill }, ContextMenu = BuildMenu() };
@@ -476,6 +477,11 @@ namespace FloatingDock
         static readonly ControlCenter control = new ControlCenter();
         static readonly CalendarFlyout calendar = new CalendarFlyout();
         static readonly StartMenu start = new StartMenu();
+        static readonly DockStart grow = new DockStart(start);
+        static Flyout StartFly => Settings.Current.StartStyle == "full" ? start : grow;
+        bool bareNow;
+        /// <summary>Baslat dock'tan uzarken zemini o cizer: dock'un kendi zemini gizlenir ki tek parca gorunsun.</summary>
+        void Bare(bool on) { bareNow = on; if (pillBack != null) pillBack.Opacity = on ? 0 : 1; }
         static readonly SettingsFlyout settingsFly = new SettingsFlyout();
         static readonly TrayFlyout trayFly = new TrayFlyout();
         static readonly WeatherFlyout weatherFly = new WeatherFlyout();
@@ -487,7 +493,7 @@ namespace FloatingDock
         static DockWindow activeDock;
         static WinKeyHook winKey;
         /// <summary>Bu dock'un ekraninda acik bir panel ya da bu dock'un menusu var mi?</summary>
-        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
+        bool AnyFlyoutOpen => itemMenuOpen || new Flyout[] { control, calendar, start, grow, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }.Any(f => f.IsOpen && (f.Screen == null || Screens.Same(f.Screen, screen)));
         bool itemMenuOpen;
 
         public void Toggle(Flyout f, FrameworkElement anchor)
@@ -495,11 +501,16 @@ namespace FloatingDock
             preview.HidePreview();
             // ayni panel baska ekranda aciksa kapatma, bu ekrana tasi
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, grow, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             if (dockHidden) SlideTo(false);
             // Baslat menusu ekranin ortasinda, digerleri kendi dugmesinin ustunde acilir
             if (f is StartMenu) { f.ShowFull(screen); return; }
+            if (f is DockStart g)
+            {
+                double pw = (ActualWidth - 2 * PadSide) * scale;
+                g.Grow(screen, new Rect(screen.CenterX - pw / 2, ShownTopPx() + PadTop * scale, pw, (ActualHeight - PadTop - PadBottom) * scale), PillRadius, this, Bare); return;
+            }
             if (f is RunFlyout && Settings.Current.RunPosition != "dock")
             {
                 bool mid = Settings.Current.RunPosition == "center";
@@ -515,14 +526,14 @@ namespace FloatingDock
         {
             Flyout f = what switch
             {
-                "start" => start, "weather" => weatherFly, "tray" => trayFly, "qs" => control,
+                "start" => StartFly, "weather" => weatherFly, "tray" => trayFly, "qs" => control,
                 "calendar" => calendar, "player" => playerFly, "phone" => phoneFly, "clips" => clipFly, "notes" => notesFly, "run" => runFly, "settings" => settingsFly, _ => null
             };
             if (f == null) return;
-            if (f is StartMenu || !below) { Toggle(f, anchor); return; }
+            if (f is StartMenu or DockStart || !below) { Toggle(f, anchor); return; }
             preview.HidePreview();
             if ((f.IsOpen || f.JustClosed) && (f.Screen == null || Screens.Same(f.Screen, screen))) { f.HideFlyout(); return; }
-            foreach (var other in new Flyout[] { control, calendar, start, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
+            foreach (var other in new Flyout[] { control, calendar, start, grow, settingsFly, trayFly, weatherFly, playerFly, phoneFly, clipFly, notesFly, runFly }) if (other != f) other.HideFlyout();
             activeDock = this;
             double x = anchor == null || PresentationSource.FromVisual(anchor) == null ? screen.CenterX : anchor.PointToScreen(new Point(anchor.ActualWidth / 2, 0)).X;
             f.ShowBelow(screen, x, screen.Bounds.top + 46 * scale);
@@ -555,7 +566,7 @@ namespace FloatingDock
         {
             bool win = WinKeyHook.Enabled && Store.HidesTaskbar, run = Settings.Current.RunBox;
             if (!win && !run) { winKey?.Stop(); return; }
-            winKey ??= new WinKeyHook(() => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().Toggle(start, null))), () => Dispatcher.BeginInvoke(new Action(() => OpenRun(false))));
+            winKey ??= new WinKeyHook(() => Dispatcher.BeginInvoke(new Action(() => DockManager.AtCursor().Toggle(StartFly, null))), () => Dispatcher.BeginInvoke(new Action(() => OpenRun(false))));
             winKey.Win = win; winKey.Run = run;
             winKey.Start();
         }
@@ -572,7 +583,7 @@ namespace FloatingDock
         {
             var m = new ContextMenu();
             void Add(string text, Action a) { var i = new MenuItem { Header = text }; i.Click += (s, e) => a(); m.Items.Add(i); }
-            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); WindowsStart.OpenNative(); });
+            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
             Add("Windows Başlat ayarları…", () => WindowsStart.OpenSettings());
             Add("Winter Başlat menüsünü özelleştir…", () => PersonalizationCenter.Open("baslat"));
             return m;
@@ -604,7 +615,7 @@ namespace FloatingDock
             Add("Görev Yöneticisi", () => Launch("taskmgr.exe"));
             Add("Dosya Gezgini", () => Launch("explorer.exe"));
             Add("Kişiselleştirme ayarları", () => Launch("ms-settings:personalization"));
-            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); WindowsStart.OpenNative(); });
+            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
             m.Items.Add(new Separator());
             var auto = new MenuItem { Header = "Windows açılışında başlat", IsCheckable = true, IsChecked = AutoStart.IsEnabled };
             auto.Click += (s, e) => { AutoStart.Set(auto.IsChecked); auto.IsChecked = AutoStart.IsEnabled; };

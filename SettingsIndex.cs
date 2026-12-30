@@ -137,6 +137,7 @@ namespace FloatingDock
             ("performans", "Başlat'ta arka plan bulanıklığı", ""),
             ("performans", "Masaüstü kartları", "Hava, müzik ve bugün"),
             ("baslat", "Görünüm", ""),
+            ("baslat", "Başlat nasıl açılsın", "Dock'tan: dock yukarı uzar. Tam ekran: eski Başlat. Aşağıdaki boyut, köşe, saat ve kenar şeridi ayarları tam ekran içindir"),
             ("baslat", "Başlat düğmesi logosu", "Başlat menüsündeki logo"),
             ("baslat", "Genişlik", "%100 genişlik ve yükseklik: tam ekran; daha küçükse ayrı bir panel"),
             ("baslat", "Yükseklik", ""),

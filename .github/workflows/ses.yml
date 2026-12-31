@@ -32,8 +32,9 @@ jobs:
           function Bas($ad) { foreach ($k in [Windows.Automation.AutomationElement]::RootElement.FindAll("Children", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id))) { foreach ($e in $k.FindAll("Descendants", [Windows.Automation.Condition]::TrueCondition)) { if ($e.Current.Name -like "$ad*") { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); return "bastim $ad" } } }; "YOK $ad" }
           Bas "Ekran kaydı"; Start-Sleep 14; Bas "Kaydı durdur"; Start-Sleep 5
           Copy-Item (Join-Path ([Environment]::GetFolderPath("MyVideos")) "Ekran kayıtları\*.mp4") o\ ; Copy-Item "$dir\error.log" o\ -ErrorAction SilentlyContinue; Get-ChildItem o
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ses
-          path: o
+      - name: Olc
+        shell: pwsh
+        run: |
+          choco install ffmpeg -y --no-progress | Select-Object -Last 2
+          Get-Content o\error.log -ErrorAction SilentlyContinue | Select-Object -First 12
+          foreach ($f in Get-ChildItem o\*.mp4) { ffprobe -v error -show_entries stream=codec_name,nb_frames,duration -of csv=p=0 $f.FullName; ffmpeg -hide_banner -nostats -i $f.FullName -af "silencedetect=n=-40dB:d=0.3,volumedetect" -f null - 2>&1 | ForEach-Object { "$_" } | Select-String "silence_|volume:" | ForEach-Object { "OLCUM $_" } }

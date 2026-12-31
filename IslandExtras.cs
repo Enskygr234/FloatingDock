@@ -78,7 +78,7 @@ namespace FloatingDock
         }
 
         // ================= ekran kaydi =================
-        Ellipse recDot; TextBlock recTime; FrameworkElement recStop;
+        Ellipse recDot; TextBlock recTime; ClickBorder recStop;
         FrameworkElement BuildRec()
         {
             var g = new Grid { Width = 148, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };

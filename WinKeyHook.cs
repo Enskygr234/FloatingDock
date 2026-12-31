@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace FloatingDock
@@ -46,18 +47,36 @@ namespace FloatingDock
             proc = Callback;
         }
 
+        /// <summary>
+        /// Kendi is parcaciginda dinler: arayuz takilirsa (yogun bilgisayar, video duvar kagidi) Windows gec cevap veren kancayi
+        /// atlar, sonra sessizce kaldirir ve Windows'un kendi Baslat'i acilirdi. Yine de kaldirildiysa diye arada bir yeniden takilir.
+        /// </summary>
         public void Start()
         {
-            if (hook != IntPtr.Zero) return;
+            if (loop != null) return;
+            var ready = new System.Threading.ManualResetEventSlim();
+            var t = new System.Threading.Thread(() =>
+            {
+                loop = Dispatcher.CurrentDispatcher; Hang();
+                var again = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(5) }; again.Tick += (s, e) => { if (!winDown && !rDown) Hang(); }; again.Start();
+                ready.Set(); Dispatcher.Run(); again.Stop();
+                if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook); hook = IntPtr.Zero;
+            }) { IsBackground = true, Name = "windows tusu", Priority = System.Threading.ThreadPriority.Highest };
+            t.SetApartmentState(System.Threading.ApartmentState.STA); t.Start(); ready.Wait(3000);
+        }
+
+        volatile Dispatcher loop;
+        void Hang()
+        {
             using var m = Process.GetCurrentProcess().MainModule;
-            hook = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(m.ModuleName), 0);
+            var h = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(m.ModuleName), 0); if (h == IntPtr.Zero) return;
+            if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook); hook = h;
         }
 
         public void Stop()
         {
-            if (hook != IntPtr.Zero) UnhookWindowsHookEx(hook);
-            hook = IntPtr.Zero;
-            winDown = rDown = false;
+            var d = loop; loop = null; if (d == null) return;
+            d.BeginInvokeShutdown(DispatcherPriority.Send); winDown = rDown = false;
         }
 
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);

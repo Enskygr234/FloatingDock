@@ -91,6 +91,13 @@ foreach ($q in 1..6) { $p = Start-Process $exe -ArgumentList "--demo" -PassThru;
 Set-Content "$o\bozuk.mp4" "bu video degil"; Ayar @{ LiveVideo = "$o\bozuk.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "video-bozuk"; Sonuc "bozuk video cokertmiyor" (!$p.HasExited); Kapat
 Ayar @{ LiveVideo = "C:\yok\yok.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis video cokertmiyor" (!$p.HasExited -and [LW]::Say() -eq 0); Kapat; Ayar @{ LiveWall = ""; LiveVideo = ""; DesktopWidgets = $true }
 foreach ($x in @("bilesen", 0), @("duvar", 0)) { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $x[0], "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "ayar-$($x[0])"; if ($x[0] -eq "bilesen") { Sonuc "saat ayari secildi" (Bas "Masaüstü saati: Büyük"); Start-Sleep -Seconds 1; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "saat ayari kaydi" ($j.DeskClock -eq "buyuk") }; Kapat }; Ayar @{ DeskClock = "" }
+# Windows tusu: arayuz takilirken bile bizim Baslat acilmali, Windows'unki acilmamali
+Add-Type 'using System; using System.Text; using System.Runtime.InteropServices; public static class OnP { [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n); public static uint Pid() { uint p; GetWindowThreadProcessId(GetForegroundWindow(), out p); return p; } }'
+foreach ($tk in "0", "1") {
+  $env:FD_TIKA = $tk; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds $(if ($tk -eq "1") { 30 } else { 11 }); $iyi = 0; $kotu = 0
+  foreach ($q in 1..6) { Tus 0x5B; Start-Sleep -Seconds $(if ($tk -eq "1") { 7 } else { 3 }); $ad = (Get-Process -Id ([OnP]::Pid()) -ErrorAction SilentlyContinue).ProcessName; if ($ad -eq "FloatingDock") { $iyi++ } elseif ($ad -match "StartMenu|SearchHost|ShellExperience") { $kotu++ }; if ($q -eq 1) { Shot "wintus-$tk" }; Tus 0x1B; Start-Sleep -Seconds $(if ($tk -eq "1") { 6 } else { 1 }) }
+  Sonuc "windows tusu takilma=$tk" ($iyi -ge 5 -and $kotu -eq 0) "bizim $iyi, windows $kotu"; Kapat }
+$env:FD_TIKA = ""
 # tam ekran Baslat dock'un temasini giyer ("Winter" tonu secili kalsa da)
 foreach ($x in @("candy", "dark"), @("berry", "light"), @("plain", "dark")) {
   Ayar @{ StartStyle = "full"; StartTint = "winter"; DockLook = $x[0]; Theme = $x[1] }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; [void](Bas "Başlat"); Start-Sleep -Seconds 3; Shot "tambaslat-$($x[0])"

@@ -209,6 +209,7 @@ namespace FloatingDock
                 ct.Tick += (s, e) => { ct.Stop(); if (crash == "cok") Environment.FailFast("deneme"); throw new InvalidOperationException("deneme hatasi"); };
                 ct.Start();
             }
+            if (Environment.GetEnvironmentVariable("FD_TIKA") == "1") { var tk = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; tk.Tick += (s, e) => System.Threading.Thread.Sleep(1300); tk.Start(); } // CI: arayuz surekli takilsin
             Guard.Launch();
             if (!Demo) AutoStart.Repair();
             dock.Loaded += (s, e) => SecurityLock.Resume();

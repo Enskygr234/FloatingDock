@@ -23,6 +23,9 @@ namespace FloatingDock
             { ("", "Yok"), ("dag", "Manzaranın içinde"), ("buyuk", "Büyük"), ("yigin", "Üst üste"), ("elyazi", "El yazısı"), ("yazi", "Yazıyla"), ("duvar", "Duvar saati") };
         public static readonly (string key, string name)[] Places =
             { ("ust", "Üstte"), ("orta", "Ortada"), ("solust", "Sol üst"), ("sagust", "Sağ üst"), ("solalt", "Sol alt"), ("sagalt", "Sağ alt") };
+        /// <summary>Rakamlarin dokusu. "cam": arkadaki resim icinden bulanik gorunur, kenari isik alir.</summary>
+        public static readonly (string key, string name)[] Inks =
+            { ("beyaz", "Beyaz"), ("cam", "Cam"), ("cizgi", "Çizgi"), ("altin", "Altın"), ("vurgu", "Vurgu"), ("koyu", "Koyu") };
         /// <summary>Duvar kagidi: yatay orta, rakamlarin tabani (resme oranla).</summary>
         static readonly (string id, double x, double y)[] Depth =
             { ("dag-evi", .475, .555), ("gol-evi", .36, .54), ("samanyolu", .36, .635), ("bulut-denizi", .60, .437), ("pembe-bulutlar", .42, .462), ("sakura-dali", .47, .545) };
@@ -41,7 +44,7 @@ namespace FloatingDock
             catch (Exception ex) { Program.Log(ex); }
         }
 
-        readonly DockWindow dock; IntPtr hwnd; string drawn; Point at; bool exact; DateTime lookAt; string wall = "";
+        readonly DockWindow dock; IntPtr hwnd; string drawn; Point at; DateTime lookAt; string wall = "", file = "";
         readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
 
         DesktopClock(DockWindow dock)
@@ -70,45 +73,58 @@ namespace FloatingDock
             var s = Settings.Current; var n = DateTime.Now; string st = Now; if (st.Length == 0) return; var scr = dock.Screen;
             if ((n - lookAt).TotalSeconds > 5)
             {
-                lookAt = n; wall = "";
-                if (st == "dag" && s.LiveWall != "video")
-                {
-                    var m = Wallpapers.Monitors().FirstOrDefault(x => x.Rect.left == scr.Bounds.left && x.Rect.top == scr.Bounds.top);
-                    var p = System.IO.Path.GetFileName(m == null ? "" : Wallpapers.WindowsWallpaper(m.Id) ?? "");
-                    if (Wallpapers.Position() == 4) wall = Depth.FirstOrDefault(d => p.StartsWith(d.id, StringComparison.OrdinalIgnoreCase)).id ?? "";
-                }
+                lookAt = n; wall = file = "";
+                var m = Wallpapers.Monitors().FirstOrDefault(x => x.Rect.left == scr.Bounds.left && x.Rect.top == scr.Bounds.top);
+                var p = m == null ? "" : Wallpapers.WindowsWallpaper(m.Id) ?? "";
+                if (s.LiveWall != "video" && Wallpapers.Position() == 4 && System.IO.File.Exists(p)) { file = p; p = System.IO.Path.GetFileName(p); wall = Depth.FirstOrDefault(d => p.StartsWith(d.id, StringComparison.OrdinalIgnoreCase)).id ?? ""; }
             }
-            var key = string.Join("|", st, n.ToString("HH:mm d", Tr), s.DeskClockSize, s.DeskClockPlace, s.DeskClockInk, wall, scr.Bounds.left, scr.Bounds.top, scr.Bounds.right, scr.Bounds.bottom, scr.Scale, Theme.Accent);
+            var key = string.Join("|", st, n.ToString("HH:mm d", Tr), s.DeskClockSize, s.DeskClockPlace, s.DeskClockInk, s.DeskClockBox, wall, file, scr.Bounds.left, scr.Bounds.top, scr.Bounds.right, scr.Bounds.bottom, scr.Scale, Theme.Accent);
             if (key == drawn) return; drawn = key;
-            double W = scr.Width / scr.Scale, H = scr.Height / scr.Scale; exact = st == "dag";
-            if (exact) Content = Scenery(n, W, H);
+            double W = scr.Width / scr.Scale, H = scr.Height / scr.Scale; var blur = s.DeskClockInk == "cam" || s.DeskClockBox ? Frost(file) : null;
+            // resim ekrani doldurur, tasan kisim ortadan kirpilir: ekrandaki bir dikdortgenin resimdeki yeri
+            Rect Part(Rect r, double iw, double ih) { double q = Math.Max(W / iw, H / ih), ox = (W - iw * q) / 2, oy = (H - ih * q) / 2; return new Rect((r.X - ox) / (iw * q), (r.Y - oy) / (ih * q), r.Width / (iw * q), r.Height / (ih * q)); }
+            Brush Behind(Rect r) => blur == null ? null : new ImageBrush(blur) { ViewboxUnits = BrushMappingMode.RelativeToBoundingBox, Viewbox = Part(r, blur.PixelWidth, blur.PixelHeight), ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, r.Width, r.Height), Stretch = Stretch.Fill };
+            Canvas face; Rect box;
+            if (st == "dag")
+            {
+                var d = Depth.FirstOrDefault(x => x.id == wall); bool has = d.id != null; double q = Math.Max(W / 1920, H / 1080), ox = (W - 1920 * q) / 2, oy = (H - 1080 * q) / 2, cx = has ? ox + d.x * 1920 * q : W / 2, by = has ? oy + d.y * 1080 * q : H * .42;
+                var g = Line(n.ToString("HH:mm", Tr), Heavy, 1080 * q * .345 * Math.Clamp(s.DeskClockSize, 50, 130) / 100.0, 0); var b = g.Bounds; const double pad = 24;
+                box = new Rect(Math.Round(cx - b.Width / 2 - pad), Math.Round(by - b.Height - pad), Math.Ceiling(b.Width + 2 * pad), Math.Ceiling(b.Height + 2 * pad));
+                face = Paint(new[] { (Move(g, pad - b.X, pad - b.Y), 1.0, false) }, box.Size, s.DeskClockInk, Behind(box), null, false);
+                if (has && Mask(d.id) is { } mask) face.OpacityMask = new ImageBrush(mask) { ViewboxUnits = BrushMappingMode.RelativeToBoundingBox, Viewbox = Part(box, 1920, 1080), Stretch = Stretch.Fill };
+            }
             else
             {
-                var f = Face(st, n, InkBrush(s.DeskClockInk), true); double k = Math.Clamp(s.DeskClockSize, 50, 180) / 100.0 * Math.Clamp(H / 1000, .6, 1.8);
-                Content = new Grid { Margin = new Thickness(24), LayoutTransform = new ScaleTransform(k, k), Children = { f } }; Width = Height = double.NaN; SizeToContent = SizeToContent.WidthAndHeight;
+                double k = Math.Clamp(s.DeskClockSize, 50, 180) / 100.0 * Math.Clamp(H / 1000, .6, 1.8); var size = Measure(st, n, k); var o = Spot(s.DeskClockPlace, W, H, size); box = new Rect(Math.Round(o.X), Math.Round(o.Y), Math.Ceiling(size.Width), Math.Ceiling(size.Height));
+                face = Face(st, n, s.DeskClockInk, k, Behind(box), s.DeskClockBox, true);
             }
+            at = box.TopLeft; Content = face; Width = box.Width; Height = box.Height;
             if (hwnd != IntPtr.Zero) Put();
         }
 
-        /// <summary>Saati manzaranin icine cizer: pencere yalniz saatin kapladigi serit kadardir.</summary>
-        UIElement Scenery(DateTime n, double W, double H)
+        static Point Spot(string p, double W, double H, Size z)
         {
-            var d = Depth.FirstOrDefault(x => x.id == wall); bool has = d.id != null; double iw = 1920, ih = 1080, k = Math.Max(W / iw, H / ih); // resim ekrani doldurur, tasan kisim ortadan kirpilir
-            double ox = (W - iw * k) / 2, oy = (H - ih * k) / 2, cx = has ? ox + d.x * iw * k : W / 2, by = has ? oy + d.y * ih * k : H * .42;
-            var g = Digits(n.ToString("HH:mm", Tr), ih * k * .345 * Math.Clamp(Settings.Current.DeskClockSize, 50, 130) / 100.0); var b = g.Bounds;
-            double pad = 20, left = Math.Round(cx - b.Width / 2 - pad), top = Math.Round(by - b.Height - pad), w = Math.Ceiling(b.Width + 2 * pad), h = Math.Ceiling(b.Height + 2 * pad); at = new Point(left, top);
-            var path = new Path { Data = g, Fill = InkBrush(Settings.Current.DeskClockInk), Opacity = .94, RenderTransform = new TranslateTransform(pad - b.X, pad - b.Y) };
-            var host = new Canvas { Width = w, Height = h, Children = { path } };
-            if (has && Mask(d.id) is { } mask)
-                host.OpacityMask = new ImageBrush(mask) { ViewboxUnits = BrushMappingMode.RelativeToBoundingBox, Viewbox = new Rect((left - ox) / (iw * k), (top - oy) / (ih * k), w / (iw * k), h / (ih * k)), Stretch = Stretch.Fill };
-            SizeToContent = SizeToContent.Manual; Width = w; Height = h; return host;
+            double x = p is "solust" or "solalt" ? 10 : p is "sagust" or "sagalt" ? W - z.Width - 10 : (W - z.Width) / 2;
+            return new Point(x, p is "solalt" or "sagalt" ? H - z.Height - 84 : p == "orta" ? (H - z.Height) / 2 - 20 : 40);
         }
 
-        static readonly Typeface Heavy = new Typeface(new FontFamily("Segoe UI Black, Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
-        static Geometry Digits(string t, double size)
+        static string frostOf; static BitmapSource frost;
+        /// <summary>Duvar kagidinin bulanik kucuk kopyasi: cam rakamlarin icinden bu gorunur.</summary>
+        static BitmapSource Frost(string path)
         {
-            var g = new FormattedText(t, Tr, FlowDirection.LeftToRight, Heavy, size, Brushes.White, 1).BuildGeometry(new Point()); g.Freeze(); return g;
+            if (string.IsNullOrEmpty(path)) return null; if (path == frostOf) return frost;
+            frostOf = path; frost = null;
+            try
+            {
+                var im = Wallpapers.LoadImage(path, 640); double w = 640, h = Math.Round(640.0 * im.PixelHeight / im.PixelWidth);
+                var v = new Image { Source = im, Width = w, Height = h, Stretch = Stretch.Fill, Effect = new BlurEffect { Radius = 14, KernelType = KernelType.Gaussian } };
+                // kenarlar bulaniklasirken seffaflasmasin: ayni resim altta durur
+                var g = new Grid { Width = w, Height = h, Children = { new Image { Source = im, Stretch = Stretch.Fill }, v } }; g.Measure(new Size(w, h)); g.Arrange(new Rect(0, 0, w, h)); g.UpdateLayout();
+                var t = new RenderTargetBitmap((int)w, (int)h, 96, 96, PixelFormats.Pbgra32); t.Render(g); t.Freeze(); return frost = t;
+            }
+            catch (Exception ex) { Program.Log(ex); return null; }
         }
+
         static readonly System.Collections.Generic.Dictionary<string, BitmapSource> masks = new System.Collections.Generic.Dictionary<string, BitmapSource>();
         static BitmapSource Mask(string id)
         {
@@ -123,49 +139,79 @@ namespace FloatingDock
 
         void Put()
         {
-            var scr = dock.Screen; string p = Settings.Current.DeskClockPlace;
-            Screens.Place(this, scr, sc =>
-            {
-                var b = scr.Bounds; if (exact) return (b.left + at.X * sc, b.top + at.Y * sc);
-                double w = ActualWidth * sc, h = ActualHeight * sc, side = 26 * sc, top = 54 * sc, bottom = 96 * sc;
-                double x = p is "solust" or "solalt" ? b.left + side : p is "sagust" or "sagalt" ? b.right - w - side : (b.left + b.right - w) / 2;
-                double y = p is "solalt" or "sagalt" ? b.bottom - h - bottom : p == "orta" ? (b.top + b.bottom - h) / 2 - 20 * sc : b.top + top; return (x, y);
-            });
+            var scr = dock.Screen; Screens.Place(this, scr, sc => (scr.Bounds.left + at.X * sc, scr.Bounds.top + at.Y * sc));
             SetWindowPos(hwnd, (IntPtr)1, 0, 0, 0, 0, 0x1 | 0x2 | 0x10);
         }
 
         // ---------------- yuzler ----------------
-        public static Brush InkBrush(string k) => k switch { "koyu" => new SolidColorBrush(Color.FromRgb(0x1B, 0x20, 0x2B)), "vurgu" => Theme.Brush(Theme.Accent), _ => Brushes.White };
-        static readonly FontFamily Big = new FontFamily("Segoe UI Variable Display, Segoe UI"), Hand = new FontFamily("Segoe Script, Ink Free, Segoe Print, Segoe UI"), Serif = new FontFamily("Georgia, Times New Roman");
-        static TextBlock T(string t, double size, FontWeight w, Brush ink, FontFamily f = null, double op = 1) => new TextBlock { Text = t, FontSize = size, FontWeight = w, Foreground = ink, FontFamily = f ?? Big, Opacity = op, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-
-        /// <summary>Tek saat yuzu. Ayar sayfasindaki ornekler de bunu kullanir.</summary>
-        public static FrameworkElement Face(string style, DateTime n, Brush ink, bool shadow)
+        static Typeface F(string f, FontWeight w) => new Typeface(new FontFamily(f), FontStyles.Normal, w, FontStretches.Normal);
+        static readonly Typeface Heavy = F("Segoe UI Black, Segoe UI", FontWeights.Black), Semi = F("Segoe UI Variable Display, Segoe UI", FontWeights.SemiBold), Hand = F("Segoe Script, Ink Free, Segoe Print, Segoe UI", FontWeights.Normal), Serif = F("Georgia, Times New Roman", FontWeights.Normal);
+        static Geometry Line(string t, Typeface f, double size, double y)
         {
-            string date = n.ToString("d MMMM dddd", Tr); FrameworkElement r;
-            if (style == "duvar") return Wall(n);
-            var sp = new StackPanel(); r = sp;
+            var x = new FormattedText(t, Tr, FlowDirection.LeftToRight, f, size, Brushes.White, 1); var g = x.BuildGeometry(new Point(-x.WidthIncludingTrailingWhitespace / 2, y - x.Baseline)); g.Freeze(); return g;
+        }
+        static Geometry Move(Geometry g, double x, double y, double k = 1) { var c = g.Clone(); c.Transform = new MatrixTransform(k, 0, 0, k, x, y); c.Freeze(); return c; }
+
+        /// <summary>Satirlar: sekil, opaklik, kucuk yazi mi (kucuk yazi her dokuda duz kalir ki okunsun).</summary>
+        static (Geometry g, double op, bool small)[] Lines(string style, DateTime n)
+        {
+            string t = n.ToString("HH:mm", Tr), date = n.ToString("d MMMM dddd", Tr);
             switch (style)
             {
-                case "yigin":
-                    {
-                        var a = T(n.ToString("HH"), 190, FontWeights.Black, ink); var b = T(n.ToString("mm"), 190, FontWeights.Black, ink, null, .55);
-                        foreach (var t in new[] { a, b }) { t.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; t.LineHeight = 156; t.FontFamily = new FontFamily("Segoe UI Black, Segoe UI"); }
-                        sp.Children.Add(a); sp.Children.Add(b); var d = T(date, 22, FontWeights.SemiBold, ink); d.Margin = new Thickness(0, 14, 0, 0); sp.Children.Add(d); break;
-                    }
-                case "elyazi":
-                    { var a = T(n.ToString("HH:mm"), 118, FontWeights.Normal, ink, Hand); var d = T(date, 28, FontWeights.Normal, ink, Hand); d.Margin = new Thickness(0, -8, 0, 0); sp.Children.Add(a); sp.Children.Add(d); break; }
+                case "yigin": return new[] { (Line(n.ToString("HH"), Heavy, 190, 0), 1.0, false), (Line(n.ToString("mm"), Heavy, 190, 152), .62, false), (Line(date, Semi, 23, 196), .95, true) };
+                case "elyazi": return new[] { (Line(t, Hand, 122, 0), 1.0, false), (Line(date, Hand, 27, 64), .95, true) };
                 case "yazi":
                     {
-                        var (a, b) = Words(n.Hour, n.Minute); sp.Children.Add(T("Saat", 26, FontWeights.Normal, ink, Serif, .85)); sp.Children.Add(T(a, 68, FontWeights.Normal, ink, Serif)); if (b.Length > 0) sp.Children.Add(T(b, 68, FontWeights.Normal, ink, Serif));
-                        var d = T(date, 20, FontWeights.Normal, ink, Serif, .85); d.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(d); break;
+                        var (a, b) = Words(n.Hour, n.Minute); double y = 74; var l = new System.Collections.Generic.List<(Geometry, double, bool)> { (Line("Saat", Serif, 27, 0), .9, true), (Line(a, Serif, 74, y), 1.0, false) };
+                        if (b.Length > 0) l.Add((Line(b, Serif, 74, y += 80), 1.0, false)); l.Add((Line(date, Serif, 22, y + 50), .9, true)); return l.ToArray();
                     }
-                default:
-                    { var a = T(n.ToString("HH:mm"), 150, FontWeights.SemiBold, ink); a.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; a.LineHeight = 150; sp.Children.Add(a); sp.Children.Add(T(date, 25, FontWeights.SemiBold, ink)); break; }
+                default: return new[] { (Line(t, Semi, 156, 0), 1.0, false), (Line(date, Semi, 26, 46), .95, true) };
             }
-            if (shadow) r.Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 2, Opacity = ink is SolidColorBrush { Color: var c } && Theme.Luminance(c) < .2 ? 0 : .38, Direction = 270 };
-            return r;
         }
+        const double Pad = 30;
+        static Rect Bounds((Geometry g, double op, bool small)[] l) { var r = Rect.Empty; foreach (var x in l) r.Union(x.g.Bounds); r.Inflate(Pad, Pad); return r; }
+        static Size Measure(string st, DateTime n, double k) { if (st == "duvar") return new Size(340 * k, 340 * k); var b = Bounds(Lines(st, n)); return new Size(b.Width * k, b.Height * k); }
+
+        /// <summary>Tek saat yuzu. Ayar sayfasindaki ornekler de bunu kullanir.</summary>
+        public static Canvas Face(string style, DateTime n, string ink, double k = 1, Brush behind = null, bool box = false, bool shadow = false)
+        {
+            if (style == "dag") style = "buyuk"; var z = Measure(style, n, k);
+            if (style == "duvar") { var w = Wall(n); w.RenderTransform = new MatrixTransform(k, 0, 0, k, 20 * k, 20 * k); return new Canvas { Width = z.Width, Height = z.Height, Children = { w } }; }
+            var l = Lines(style, n); var b = Bounds(l);
+            return Paint(l.Select(x => (Move(x.g, -b.X * k, -b.Y * k, k), x.op, x.small)).ToArray(), z, ink, behind, box ? new RectangleGeometry(new Rect(3, 3, Math.Max(1, z.Width - 6), Math.Max(1, z.Height - 6)), 26 * k, 26 * k) : null, shadow);
+        }
+
+        static LinearGradientBrush Grad(double angle, params (uint argb, double at)[] c)
+        {
+            var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = angle == 90 ? new Point(0, 1) : new Point(1, 1) }; foreach (var (v, o) in c) g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v), o)); g.Freeze(); return g;
+        }
+
+        static Canvas Paint((Geometry g, double op, bool small)[] l, Size z, string ink, Brush behind, Geometry box, bool shadow)
+        {
+            var cv = new Canvas { Width = z.Width, Height = z.Height }; bool dark = ink == "koyu";
+            void Add(Geometry g, Brush fill, double op = 1, Brush stroke = null, double sw = 0, Effect fx = null, Geometry clip = null) => cv.Children.Add(new Path { Data = g, Fill = fill, Opacity = op, Stroke = stroke, StrokeThickness = sw, StrokeLineJoin = PenLineJoin.Round, Effect = fx, Clip = clip });
+            // cam: bulanik arka plan + yukaridan isik + kenarda ince parlama; kenar cizgisi seklin disina tasmaz
+            void Glass(Geometry g, double light, double edge)
+            {
+                if (behind != null) Add(g, behind);
+                Add(g, Grad(90, ((uint)(light * 255) << 24 | 0xFFFFFF, 0), ((uint)(light * .38 * 255) << 24 | 0xFFFFFF, .6), ((uint)(light * .62 * 255) << 24 | 0xFFFFFF, 1)));
+                Add(g, null, 1, Grad(45, (0xF5FFFFFF, 0), (0x48FFFFFF, .45), (0x30FFFFFF, .6), (0xC8FFFFFF, 1)), edge * 2, null, g);
+            }
+            if (box != null) { Add(box, new SolidColorBrush(Color.FromArgb(70, 0, 0, 0)), 1, null, 0, new BlurEffect { Radius = 16 }); Glass(box, .26, 1.1); }
+            var all = new GeometryGroup { FillRule = FillRule.Nonzero }; foreach (var x in l) if (ink != "cizgi" || x.small) all.Children.Add(x.g); all.Freeze();
+            if (shadow && !dark && all.Children.Count > 0) Add(all, Brushes.Black, box != null ? .22 : ink == "cam" ? .42 : .34, null, 0, new BlurEffect { Radius = 18 });
+            double thick = Math.Clamp(z.Height / 110, 1.4, 3.2);
+            foreach (var (g, op, small) in l)
+            {
+                if (small) { Add(g, dark ? InkBrush("koyu") : ink == "vurgu" ? InkBrush(ink) : Brushes.White, op); continue; }
+                if (ink == "cam") Glass(g, .62, thick * .7);
+                else if (ink == "cizgi") Add(g, null, op, Brushes.White, thick);
+                else if (ink == "altin") { Add(g, Grad(90, (0xFFFFF3C9, 0), (0xFFE9BE5B, .42), (0xFFB9812B, .56), (0xFFF6D98A, .8), (0xFFC08A33, 1)), op); Add(g, null, op, Grad(45, (0xE0FFFBE8, 0), (0x20FFFFFF, .5), (0xA0FFF1C4, 1)), thick * .9, null, g); }
+                else Add(g, InkBrush(ink), op);
+            }
+            return cv;
+        }
+        static Brush InkBrush(string k) => k switch { "koyu" => new SolidColorBrush(Color.FromRgb(0x1B, 0x20, 0x2B)), "vurgu" => Theme.Brush(Theme.Accent), _ => Brushes.White };
 
         static readonly string[] Past = { "on ikiyi", "biri", "ikiyi", "üçü", "dördü", "beşi", "altıyı", "yediyi", "sekizi", "dokuzu", "onu", "on biri" }, To = { "on ikiye", "bire", "ikiye", "üçe", "dörde", "beşe", "altıya", "yediye", "sekize", "dokuza", "ona", "on bire" },
             Plain = { "on iki", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir" }, Tens = { "", "on", "yirmi" };
@@ -178,7 +224,7 @@ namespace FloatingDock
         }
 
         /// <summary>Ahsap cerceveli eski duvar saati.</summary>
-        static FrameworkElement Wall(DateTime n)
+        static Canvas Wall(DateTime n)
         {
             const double S = 300, C = S / 2; SolidColorBrush B(uint c) => new SolidColorBrush(Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c));
             var cv = new Canvas { Width = S, Height = S };
@@ -190,7 +236,7 @@ namespace FloatingDock
             var rom = new[] { "XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI" };
             for (int i = 0; i < 12; i++)
             {
-                var t = T(rom[i], 23, FontWeights.Bold, B(0x2E2016), Serif); t.Width = 60; t.Height = 30; double a = i * Math.PI / 6; Canvas.SetLeft(t, C + 86 * Math.Sin(a) - 30); Canvas.SetTop(t, C - 86 * Math.Cos(a) - 15); cv.Children.Add(t);
+                var t = new TextBlock { Text = rom[i], FontSize = 23, FontWeight = FontWeights.Bold, Foreground = B(0x2E2016), FontFamily = new FontFamily("Georgia, Times New Roman"), TextAlignment = TextAlignment.Center }; t.Width = 60; t.Height = 30; double a = i * Math.PI / 6; Canvas.SetLeft(t, C + 86 * Math.Sin(a) - 30); Canvas.SetTop(t, C - 86 * Math.Cos(a) - 15); cv.Children.Add(t);
             }
             void Handle(string d, double turn) => cv.Children.Add(new Path { Data = Geometry.Parse(d), Fill = B(0x1E1510), RenderTransform = new TransformGroup { Children = { new RotateTransform(turn), new TranslateTransform(C, C) } } });
             Handle("M-3.500,14 L-4.500,-38 C-13,-46 -8,-58 0,-70 C8,-58 13,-46 4.500,-38 L3.500,14 Z", (n.Hour % 12 + n.Minute / 60.0) * 30);

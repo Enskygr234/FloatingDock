@@ -149,8 +149,10 @@ namespace FloatingDock
         public string DeskClock { get; set; } = "";
         public int DeskClockSize { get; set; } = 100;
         public string DeskClockPlace { get; set; } = "ust";
-        /// <summary>beyaz | vurgu | koyu</summary>
+        /// <summary>beyaz | cam | cizgi | altin | vurgu | koyu</summary>
         public string DeskClockInk { get; set; } = "beyaz";
+        /// <summary>Saatin arkasinda buzlu cam kutu.</summary>
+        public bool DeskClockBox { get; set; }
         public int LiveAmount { get; set; } = 100;
         public bool LiveBattery { get; set; } = true;
         public bool DockFocus { get; set; } = true;

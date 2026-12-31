@@ -1875,7 +1875,7 @@ namespace FloatingDock
             {
                 var k = key; bool on = DesktopClock.Now == k; var g = new Grid { Width = 150, Height = 88, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, 150, 88), 11, 11) };
                 g.Children.Add(new Image { Source = Wallpapers.Thumbnail(back), Stretch = Stretch.UniformToFill });
-                if (k.Length > 0) { g.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(60, 0, 0, 0)) }); g.Children.Add(new Viewbox { Margin = new Thickness(14, 9, 14, 9), Child = DesktopClock.Face(k, n, Brushes.White, false) }); }
+                if (k.Length > 0) { g.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(60, 0, 0, 0)) }); g.Children.Add(new Viewbox { Margin = new Thickness(14, 9, 14, 9), Child = DesktopClock.Face(k, n, S.DeskClockInk == "koyu" ? "beyaz" : S.DeskClockInk) }); }
                 var card = new StackPanel { Margin = new Thickness(7) }; card.Children.Add(g); var nm = T(name, Theme.Body, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular); nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
                 var b = Flyout.Clickable(card, () => { S.DeskClock = k; Changed(false, true); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
                 b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4); System.Windows.Automation.AutomationProperties.SetName(b, "Masaüstü saati: " + name + (on ? ", seçili" : "")); wp.Children.Add(b);
@@ -1887,7 +1887,9 @@ namespace FloatingDock
             }
             else Row("Yeri", null, Seg(DesktopClock.Places.Select(p => p.name).ToArray(), DesktopClock.Places.Select(p => p.key).ToArray(), S.DeskClockPlace, v => S.DeskClockPlace = v));
             Slider("Boyu", null, 50, DesktopClock.Now == "dag" ? 130 : 180, S.DeskClockSize, x => "%" + Math.Round(x), x => S.DeskClockSize = (int)Math.Round(x));
-            if (DesktopClock.Now != "duvar") Row("Rengi", "Açık renk duvar kâğıdında Koyu daha iyi okunur", Seg(new[] { "Beyaz", "Vurgu", "Koyu" }, new[] { "beyaz", "vurgu", "koyu" }, S.DeskClockInk, v => S.DeskClockInk = v));
+            if (DesktopClock.Now == "duvar") return;
+            Row("Dokusu", "Cam: arkadaki resim rakamların içinden bulanık görünür. Açık renk duvar kâğıdında Koyu daha iyi okunur", Seg(DesktopClock.Inks.Select(p => p.name).ToArray(), DesktopClock.Inks.Select(p => p.key).ToArray(), S.DeskClockInk, v => S.DeskClockInk = v));
+            if (DesktopClock.Now != "dag") Row("Arkasına cam kutu", "Saat buzlu bir camın üstünde durur", Tog("Arkasına cam kutu", S.DeskClockBox, v => S.DeskClockBox = v));
         }
 
         // ================= 7. Masaustu bilesenleri =================

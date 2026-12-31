@@ -88,7 +88,7 @@ namespace FloatingDock
         }
 
         // ---------------- cizen is parcacigi ----------------
-        sealed class Pane { public HwndSource Src; public MediaElement Video; public bool? Plays; public LiveScene Scene; public string Sig; public IntPtr Host, Carrier; }
+        sealed class Pane { public HwndSource Src; public MediaElement Video; public bool? Plays; public double Seen = -1; public int Stuck, Tries; public LiveScene Scene; public string Sig; public IntPtr Host, Carrier; }
         static readonly Dictionary<string, Pane> panes = new Dictionary<string, Pane>(); static DateTime retryAt; static bool told;
 
         static void Apply(List<Want> wants)
@@ -107,6 +107,7 @@ namespace FloatingDock
                 }
                 p.Scene.Run(!w.Paused && p.Video == null, w.Ms);
                 if (p.Video != null && p.Plays != !w.Paused) { p.Plays = !w.Paused; if (w.Paused) p.Video.Pause(); else p.Video.Play(); }
+                if (p.Video != null && !w.Paused) Nudge(p, w.Video);
                 State = w.Paused ? "durdu" : "calisiyor";
             }
         }
@@ -158,6 +159,16 @@ namespace FloatingDock
                 return new Pane { Src = src, Scene = scene, Video = video, Sig = w.Sig, Host = host, Carrier = carrier };
             }
             catch (Exception ex) { Program.Log(ex); src.Dispose(); if (carrier != IntPtr.Zero) DestroyWindow(carrier); return null; }
+        }
+
+        /// <summary>Windows bazen videoyu hic baslatmiyor, hata da vermiyor. Yeri ~6 sn degismeyen video bastan acilir (en cok 5 kez).</summary>
+        static void Nudge(Pane p, string path)
+        {
+            if (BadVideo == path) return; double at = p.Video.Position.TotalMilliseconds;
+            if (at != p.Seen) { p.Seen = at; p.Stuck = 0; if (at > 3000) p.Tries = 0; return; }
+            if (++p.Stuck < 4 || p.Tries >= 5) return;
+            p.Stuck = 0; p.Seen = -1; p.Tries++; Program.Log(new Exception("Video duvar kagidi takildi, yeniden aciliyor (" + p.Tries + "), yer " + (int)at + " ms, acildi: " + p.Video.HasVideo));
+            p.Video.Close(); p.Video.Source = null; p.Video.Source = new Uri(path); p.Video.Play();
         }
 
         /// <summary>Kullanicinin videosu: sessiz, sona gelince basa doner. Acilamazsa altindaki resim gorunur.</summary>

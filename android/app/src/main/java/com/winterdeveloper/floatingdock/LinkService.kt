@@ -123,7 +123,7 @@ class LinkService : Service() {
         val msg = when {
             me == null -> L.t("Telefon Wi-Fi'a bağlı değil.", "The phone is not on Wi-Fi.")
             pcs.isNotEmpty() && pcs.none { LinkCore.sameNet(it, me) } -> L.t("Telefon $me, bilgisayar ${pcs.first()}: farklı ağlarda görünüyorlar. Misafir Wi-Fi'ı kullanma, ikisi de aynı modemde olsun.", "Phone $me, PC ${pcs.first()}: they look like different networks. Avoid guest Wi-Fi; use the same router.")
-            else -> L.t("Bilgisayara ulaşılamadı. FloatingDock açık mı?", "Couldn't reach the PC. Is FloatingDock running?")
+            else -> L.t("Bilgisayara ulaşılamadı. Winterdeck açık mı?", "Couldn't reach the PC. Is Winterdeck running?")
         }
         Link.ui { Link.lastError.value = msg }
     }
@@ -178,7 +178,7 @@ class LinkService : Service() {
     private fun foreground(text: String) {
         val open = PendingIntent.getActivity(this, 0, Intent(this, LinkActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CH_LINK).setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("FloatingDock").setContentText(text).setContentIntent(open).setOngoing(true).build()
+            .setContentTitle("Winterdeck").setContentText(text).setContentIntent(open).setOngoing(true).build()
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(ID_FG, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             else startForeground(ID_FG, n)

@@ -92,7 +92,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Group(L.t("Kurulum", "Setup"))
                 Card {
                     if (!isHome) Action(L.t("Ana ekran uygulaması yap", "Set as home app"),
-                        L.t("Ana ekran tuşu FloatingDock'u açsın", "The home button opens FloatingDock")) {
+                        L.t("Ana ekran tuşu Winterdeck'i açsın", "The home button opens Winterdeck")) {
                         Apps.open(ctx, Intent(Settings.ACTION_HOME_SETTINGS))
                     }
                     if (!notifOk) Action(L.t("Bildirim erişimi ver", "Allow notification access"),
@@ -155,7 +155,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Group(L.t("Hakkında", "About"))
             Card {
                 val ver = try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { "" }
-                Row2("FloatingDock " + ver, L.t("Masaüstündeki FloatingDock'un telefon sürümü · Winterdeveloper", "The phone version of FloatingDock for Windows · Winterdeveloper")) { }
+                Row2("Winterdeck " + ver, L.t("Masaüstündeki Winterdeck'in telefon sürümü · Winterdeveloper", "The phone version of Winterdeck for Windows · Winterdeveloper")) { }
                 Action(L.t("GitHub sayfası", "GitHub page"), null) {
                     Apps.open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Enskygr234/FloatingDock")))
                 }

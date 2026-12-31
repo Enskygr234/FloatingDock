@@ -16,7 +16,7 @@ namespace FloatingDock
         readonly Toggle autoStart = new Toggle("Windows açılışında başlat"), winKey = new Toggle("Windows tuşu");
         readonly Toggle nsMostUsed = new Toggle("En çok kullanılan uygulamalar"), nsRecent = new Toggle("Son açılan dosyalar"),
                         nsTips = new Toggle("İpuçları ve uygulama önerileri"), nsAccount = new Toggle("Hesap bildirimleri");
-        readonly TextBlock restartNote =Text("Bu değişiklik için FloatingDock yeniden başlatılıyor…", Theme.Caption, Theme.TextTertiary);
+        readonly TextBlock restartNote =Text("Bu değişiklik için Winterdeck yeniden başlatılıyor…", Theme.Caption, Theme.TextTertiary);
 
         public SettingsFlyout() : base("FloatingDockSettings")
         {
@@ -121,7 +121,7 @@ namespace FloatingDock
             root.Children.Add(Row("Windows açılışında başlat", null, autoStart));
             winKey.Changed += v => SetWinKey?.Invoke(v);
             root.Children.Add(Row("Windows tuşu bu Başlat menüsünü açsın", null, winKey));
-            if (Store.Packaged) root.Children.Add(Row("Görev çubuğunun yerine geç", "Windows görev çubuğu gizlenir, FloatingDock kapanınca geri gelir", Restarting(new Toggle("Görev çubuğunun yerine geç") { IsOn = s.StoreHideTaskbar }, v => s.StoreHideTaskbar = v)));
+            if (Store.Packaged) root.Children.Add(Row("Görev çubuğunun yerine geç", "Windows görev çubuğu gizlenir, Winterdeck kapanınca geri gelir", Restarting(new Toggle("Görev çubuğunun yerine geç") { IsOn = s.StoreHideTaskbar }, v => s.StoreHideTaskbar = v)));
 
             restartNote.Visibility = Visibility.Collapsed;
             restartNote.Margin = new Thickness(2, 10, 0, 0);

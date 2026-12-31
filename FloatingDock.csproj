@@ -8,8 +8,9 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>FloatingDock</AssemblyName>
-    <Version>2.2.0</Version>
-    <Product>FloatingDock</Product>
+    <Version>2.2.1</Version>
+    <Product>Winterdeck</Product>
+    <AssemblyTitle>Winterdeck</AssemblyTitle>
     <Authors>Winterdeveloper</Authors>
     <Description>Windows 11 icin havada duran cam gorev cubugu</Description>
     <RootNamespace>FloatingDock</RootNamespace>

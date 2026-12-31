@@ -148,7 +148,7 @@ fun LinkScreen() {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp).fillMaxWidth().glass(p, RoundedCornerShape(20.dp), p.ink(0.1f)).padding(16.dp)) {
         Txt(L.t("Mesajların bilgisayara gitmiyor", "Your messages aren't reaching the PC"), 16, p.text, FontWeight.SemiBold, maxLines = 2)
         Spacer(Modifier.height(4.dp))
-        Txt(L.t("Bildirim erişimi kapalı. İzni aç, listeden FloatingDock'u seç.", "Notification access is off. Turn it on and pick FloatingDock."), 13, p.text2, maxLines = 3)
+        Txt(L.t("Bildirim erişimi kapalı. İzni aç, listeden Winterdeck'i seç.", "Notification access is off. Turn it on and pick Winterdeck."), 13, p.text2, maxLines = 3)
         Spacer(Modifier.height(10.dp))
         Btn(L.t("İzni aç", "Turn on"), true, Modifier.fillMaxWidth()) { Apps.open(ctx, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -225,7 +225,7 @@ fun LinkScreen() {
         }, 16, p.text, FontWeight.SemiBold, Modifier.fillMaxWidth().wrapContentWidth(), maxLines = 2)
         Spacer(Modifier.height(16.dp))
         if (!on) LCard { Column(Modifier.padding(16.dp)) {
-            Txt(error ?: L.t("FloatingDock bilgisayarda açık mı? İkisi de aynı ağda olmalı.", "Is FloatingDock running on the PC? Use the same network."), 14, p.text2, maxLines = 6)
+            Txt(error ?: L.t("Winterdeck bilgisayarda açık mı? İkisi de aynı ağda olmalı.", "Is Winterdeck running on the PC? Use the same network."), 14, p.text2, maxLines = 6)
             Link.localIp(ctx)?.let { Spacer(Modifier.height(4.dp)); Txt(L.t("Bu telefonun IP'si: ", "This phone's IP: ") + it, 13, p.text3) }
         } }
         transfer?.let { (name, incoming, pr) -> LCard { Column(Modifier.padding(16.dp)) {
@@ -366,7 +366,7 @@ fun LinkScreen() {
     var asked by remember { mutableStateOf(false) }
     val note = when {
         state != "on" -> L.t("Bilgisayara bağlanınca burası dokunmatik fareye dönüşür.", "Once connected, this becomes a touchpad.")
-        "input" !in features -> L.t("Fare ve klavye için bilgisayarda FloatingDock 2.2 gerekiyor.", "Mouse and keyboard need FloatingDock 2.2 on the PC.")
+        "input" !in features -> L.t("Fare ve klavye için bilgisayarda Winterdeck 2.2 gerekiyor.", "Mouse and keyboard need Winterdeck 2.2 on the PC.")
         pc?.input != true -> L.t("Telefonun fare ve klavye olabilmesi için bilgisayarda bir kez izin vermen lazım.", "Allow this once on your PC to use the phone as a mouse and keyboard.")
         else -> null
     }
@@ -556,7 +556,7 @@ private fun openFile(a: Activity, uri: String) = try {
         key(st, md, Prefs.lastStyle, Prefs.lastEyes) {
             androidx.compose.ui.viewinterop.AndroidView({ android.widget.FrameLayout(it).apply { addView(PcWidget.views(it).apply(it, this)) } }, Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(24.dp)))
         }
-        Btn(L.t("Ana ekrana ekle", "Add to home screen"), true, Modifier.fillMaxWidth().padding(top = 8.dp)) { if (!PcWidget.pin(ctx)) toast(ctx, L.t("Ana ekranda boş yere basılı tut, Widget'lardan FloatingDock'u seç", "Long-press your home screen and pick FloatingDock under Widgets")) }
+        Btn(L.t("Ana ekrana ekle", "Add to home screen"), true, Modifier.fillMaxWidth().padding(top = 8.dp)) { if (!PcWidget.pin(ctx)) toast(ctx, L.t("Ana ekranda boş yere basılı tut, Widget'lardan Winterdeck'i seç", "Long-press your home screen and pick Winterdeck under Widgets")) }
         LGroup(L.t("Bağlantı", "Connection"))
         LCard {
             LToggle(L.t("Bildirimleri bilgisayara gönder", "Send notifications to the PC"), if (NotifListener.hasAccess(ctx)) L.t("Bilgisayarın üst kapsülünde görünür", "They show in the top capsule on your PC") else L.t("Önce bildirim erişimi ver", "Allow notification access first"), notifs) {

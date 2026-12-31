@@ -63,7 +63,7 @@ namespace FloatingDock
             if (Store.Packaged) return; // Store gunceller
             int i = Array.IndexOf(args, "--updated");
             string from = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-            if (from != null) After(TimeSpan.FromSeconds(4), () => Hub.Toast("FloatingDock " + Short(Current) + " kuruldu", "Yenilikleri görmek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE73E"));
+            if (from != null) After(TimeSpan.FromSeconds(4), () => Hub.Toast("Winterdeck " + Short(Current) + " kuruldu", "Yenilikleri görmek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE73E"));
             if (Array.IndexOf(args, "--update-failed") >= 0) After(TimeSpan.FromSeconds(4), () => Hub.Toast("Güncelleme geri alındı", "Yeni sürüm açılmadı, eskisiyle devam ediyorsun", () => PersonalizationCenter.Open("guncelle"), "\uE7A7"));
             Task.Run(() => CleanUp(from));
             if (Program.Demo && test == null) return;
@@ -120,7 +120,7 @@ namespace FloatingDock
                 if (newer && quiet && Settings.Current.UpdateTold != v + "|" + h)
                 {
                     Settings.Current.UpdateTold = v + "|" + h; Settings.Current.SaveQuiet();
-                    Hub.Toast("FloatingDock " + Latest + " çıktı", "Güncellemek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE896");
+                    Hub.Toast("Winterdeck " + Latest + " çıktı", "Güncellemek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE896");
                 }
             }
             catch (Exception ex)

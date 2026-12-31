@@ -20,7 +20,7 @@ android {
         // deneme APK'si ayri uygulama olarak, kurulu surumun yanina kurulur (imza cakismasi olmaz)
         val deneme = System.getenv("FD_DENEME") == "1"
         if (deneme) { applicationIdSuffix = ".deneme"; versionNameSuffix = "-deneme" }
-        manifestPlaceholders["appLabel"] = if (deneme) "FloatingDock Deneme" else "FloatingDock"
+        manifestPlaceholders["appLabel"] = if (deneme) "Winterdeck Deneme" else "Winterdeck"
     }
 
     // Imza anahtari repoda DEGIL: GitHub Secrets'tan gelir (FD_KEYSTORE_B64, FD_KEYSTORE_PASSWORD).

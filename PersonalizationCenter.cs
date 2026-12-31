@@ -30,7 +30,7 @@ namespace FloatingDock
             ("renk", "", "Renk ve Temalar", "Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları"),
             ("performans", "\uEC4A", "Performans", "Akıcı, dengeli ya da tasarruf"),
             ("animasyon", "", "Animasyonlar", "Hareketler, hız ve açılış efektleri"),
-            ("telefon", "", "Telefon", "FloatingDock telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
+            ("telefon", "", "Telefon", "Winterdeck telefon uygulaması: bildirim, dosya, pano, uzaktan kumanda"),
             ("alan", "\uE821", "Çalışma Alanları", "Tek tıkla birlikte açılan uygulamalar ve duvar kâğıdı"),
             ("oyun", "\uE7FC", "Oyun Modu", "Tam ekran oyunda rahatsız etme, köşede sıcaklık"),
             ("kilit", "\uE72E", "Güvenlik Kilidi", "PIN ile kilitle, dokunulunca alarm çalsın"),
@@ -117,7 +117,7 @@ namespace FloatingDock
             var bt = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var big = Flyout.Text("Winter Kişiselleştirme Merkezi", 15, Theme.TextPrimary, Theme.Heavy);
             bt.Children.Add(big);
-            bt.Children.Add(Flyout.Text("FloatingDock ayarları", Theme.Caption, Theme.TextTertiary, Theme.Bold));
+            bt.Children.Add(Flyout.Text("Winterdeck ayarları", Theme.Caption, Theme.TextTertiary, Theme.Bold));
             brand.Children.Add(bt);
             title.Children.Add(brand);
             var winBtns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
@@ -371,7 +371,7 @@ namespace FloatingDock
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var ic = Flyout.Icon("", 16); ic.Foreground = Theme.Brush(Theme.Accent);
             g.Children.Add(ic);
-            var t = Flyout.Text("Tema, logo ve dock boyutu gibi değişiklikler bütün arayüzü yeniden çizer. Kaydedildi; uygulamak için FloatingDock yeniden başlar.", Theme.Body, Theme.TextSecondary);
+            var t = Flyout.Text("Tema, logo ve dock boyutu gibi değişiklikler bütün arayüzü yeniden çizer. Kaydedildi; uygulamak için Winterdeck yeniden başlar.", Theme.Body, Theme.TextSecondary);
             t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(12, 0, 12, 0);
             Grid.SetColumn(t, 1); g.Children.Add(t);
             var go = Flyout.PrimaryButton("Şimdi uygula", () => { saveTimer.Stop(); S.Save(); Settings.Restart(); });
@@ -488,7 +488,7 @@ namespace FloatingDock
             Row("Şarkının rengi", "Müzik bölümü çalan şarkının kapağından renk alır", Tog("Şarkının rengi", S.DockMediaColor, v => S.DockMediaColor = v));
             Row("Wi-Fi ve ses", "Hızlı ayarları açar", Tog("Wi-Fi ve ses", S.DockStatus, v => S.DockStatus = v));
             Row("Saat ve tarih", "Takvimi ve bildirimleri açar", Tog("Saat ve tarih", S.DockClock, v => S.DockClock = v));
-            Group("Pano geçmişi", "Son kopyaladıkların yalnız bellekte durur, FloatingDock kapanınca silinir. Parola yöneticilerinin gizli işaretlediği kopyalar alınmaz");
+            Group("Pano geçmişi", "Son kopyaladıkların yalnız bellekte durur, Winterdeck kapanınca silinir. Parola yöneticilerinin gizli işaretlediği kopyalar alınmaz");
             Row("Pano geçmişi", "Son 30 yazı ve 6 resim", Tog("Pano geçmişi", S.ClipHistory, v => { S.ClipHistory = v; if (!v) FloatingDock.ClipHistory.Wipe(); }));
             Row("Dock'ta pano düğmesi", null, Tog("Dock'ta pano düğmesi", S.DockClips, v => S.DockClips = v));
             Group("Davranış");
@@ -930,7 +930,7 @@ namespace FloatingDock
         {
             if (Store.Packaged)
             {
-                Row("FloatingDock " + Updater.Short(Updater.Current), "Microsoft Store'dan kurulu. Yeni sürümleri Store kendisi kurar",
+                Row("Winterdeck " + Updater.Short(Updater.Current), "Microsoft Store'dan kurulu. Yeni sürümleri Store kendisi kurar",
                     Flyout.SecondaryButton("Store'da güncellemelere bak", () => WindowsStart.OpenSettings("ms-windows-store://downloadsandupdates")));
                 return;
             }
@@ -950,11 +950,11 @@ namespace FloatingDock
                 {
                     Updater.Stage.Checking => "Bakılıyor…",
                     Updater.Stage.UpToDate => "En yeni sürümü kullanıyorsun",
-                    Updater.Stage.Available => "FloatingDock " + Updater.Latest + " hazır",
-                    Updater.Stage.Downloading => "FloatingDock " + Updater.Latest + " indiriliyor",
+                    Updater.Stage.Available => "Winterdeck " + Updater.Latest + " hazır",
+                    Updater.Stage.Downloading => "Winterdeck " + Updater.Latest + " indiriliyor",
                     Updater.Stage.Installing => "Kuruluyor, dock birazdan yeniden açılacak…",
                     Updater.Stage.Error => "Olmadı",
-                    _ => "FloatingDock " + Updater.Short(Updater.Current)
+                    _ => "Winterdeck " + Updater.Short(Updater.Current)
                 };
                 string desc = st == Updater.Stage.Error ? Updater.Error : "Sendeki sürüm: " + Updater.Short(Updater.Current) + (Updater.CheckedAt > DateTime.MinValue ? "  ·  Son bakılan: " + Updater.CheckedAt.ToString("HH:mm") : "");
                 if (st == Updater.Stage.Downloading)
@@ -1007,7 +1007,7 @@ namespace FloatingDock
             Note("Akıcı: dock ve kapsül daha çabuk tepki verir, değerler saniyede bir yenilenir. Güçlü bilgisayarlar için.");
             Note("Dengeli: çoğu bilgisayar için en uygunu.");
             Note("Tasarruf: gölgeler ve sürekli dönen animasyonlar kapanır, değerler 5 saniyede bir yenilenir. Zayıf bilgisayar ve dizüstü pili için.");
-            Group("FloatingDock şu an ne kadar kullanıyor");
+            Group("Winterdeck şu an ne kadar kullanıyor");
             var use = T("Ölçülüyor…", Theme.Title, Theme.TextPrimary, Theme.Bold); use.Margin = new Thickness(6, 2, 0, 4); pane.Children.Add(use);
             Note("Bu pencere açıkken önizleme yüzünden biraz yüksek görünür.");
             Perf.Self();
@@ -1575,7 +1575,7 @@ namespace FloatingDock
         void BuildAnimations()
         {
             bool sys = SystemParameters.ClientAreaAnimation;
-            if (!sys) Note("Windows'ta “Animasyon efektleri” kapalı: FloatingDock da hareketleri atlar. Açmak için Windows ayarları → Erişilebilirlik → Görsel efektler.");
+            if (!sys) Note("Windows'ta “Animasyon efektleri” kapalı: Winterdeck de hareketleri atlar. Açmak için Windows ayarları → Erişilebilirlik → Görsel efektler.");
             Row("Animasyonlar", "Paneller, Başlat, dock ve ada hareketleri", Tog("Animasyonlar", S.Animations, v => S.Animations = v));
             Slider("Hız", "Sola: daha hızlı · sağa: daha yavaş ve yumuşak", 0.5, 1.6, S.AnimSpeed, x => x < 0.8 ? "Hızlı" : x > 1.25 ? "Yavaş" : "Normal", x => S.AnimSpeed = Math.Round(x, 2));
             Row("Başlat açılışı", null, Seg(new[] { "Yakınlaş", "Kaydır", "Belir", "Yok" }, new[] { "zoom", "slide", "fade", "none" }, S.StartAnimation, v => { S.StartAnimation = v; Dispatcher.BeginInvoke(new Action(preview.Play), DispatcherPriority.Loaded); }));
@@ -1588,7 +1588,7 @@ namespace FloatingDock
         // ================= 6. Telefon =================
         void BuildPhone()
         {
-            Group("FloatingDock telefon uygulaması", "Android telefonla ev ağı üzerinden: bildirimler, dosya ve pano, müzik ve ses kumandası, pil");
+            Group("Winterdeck telefon uygulaması", "Android telefonla ev ağı üzerinden: bildirimler, dosya ve pano, müzik ve ses kumandası, pil");
             if (PhoneSync.Paired && !PhoneSync.Pending)
             {
                 Row(PhoneSync.PhoneName.Length > 0 ? PhoneSync.PhoneName : "Eşleşmiş telefon", PhoneSync.Connected ? "Bağlı" + (PhoneSync.Battery >= 0 ? " · Pil %" + PhoneSync.Battery : "") : "Şu an bağlı değil",
@@ -1603,7 +1603,7 @@ namespace FloatingDock
                 sp.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 sp.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 if (qr != null) sp.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(12), Padding = new Thickness(8), Child = new Image { Source = qr, Width = 170, Height = 170 } });
-                var how = T("1. Telefona FloatingDock uygulamasını kur.\n2. Telefonda Bilgisayar uygulamasını aç, “QR kodu okut”a dokun.\n3. Bu kodu okut.\n\nİkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Body, Theme.TextSecondary);
+                var how = T("1. Telefona Winterdeck uygulamasını kur.\n2. Telefonda Bilgisayar uygulamasını aç, “QR kodu okut”a dokun.\n3. Bu kodu okut.\n\nİkisi de aynı modeme bağlı olmalı, bilgisayar kablolu olabilir.", Theme.Body, Theme.TextSecondary);
                 how.TextWrapping = TextWrapping.Wrap; how.Margin = new Thickness(16, 0, 0, 0); how.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(how, 1); sp.Children.Add(how);
                 Block(null, null, sp);
@@ -1643,7 +1643,7 @@ namespace FloatingDock
             Row("Konum", "Kartlar ekranın hangi tarafında dursun", Seg(new[] { "Sağda", "Solda" }, new[] { "right", "left" }, S.WidgetSide, v => S.WidgetSide = v));
             Group("Hava durumu konumu");
             var w = Settings.Current;
-            Note(string.IsNullOrWhiteSpace(w.WeatherCity) && !w.WeatherAuto ? "Hava durumu kapalı: kartın görünmesi için FloatingDock ayarlarından şehir gir ya da konumunu kullan."
+            Note(string.IsNullOrWhiteSpace(w.WeatherCity) && !w.WeatherAuto ? "Hava durumu kapalı: kartın görünmesi için Winterdeck ayarlarından şehir gir ya da konumunu kullan."
                 : "Konum: " + (string.IsNullOrEmpty(w.WeatherPlace) ? w.WeatherCity : w.WeatherPlace));
             pane.Children.Add(Buttons(Flyout.SecondaryButton("Şehri değiştir…", () => DockManager.Main?.BarOpen("settings", null))));
         }
@@ -1653,7 +1653,7 @@ namespace FloatingDock
         {
             var sp = new StackPanel { Width = 420 };
             sp.Children.Add(T("Windows görünümüne dönülsün mü?", 20, Theme.TextPrimary, Theme.Heavy));
-            var d = T("• Duvar kâğıdı Winter'dan önceki hâline döner\n• Windows tuşu Windows'un kendi Başlat menüsünü açar\n• Dock kapanır, Windows görev çubuğu geri gelir\n• Açılışta otomatik başlatma kapanır\n\nAyarların silinmez: FloatingDock'u yeniden açınca Winter görünümü seni bekler.",
+            var d = T("• Duvar kâğıdı Winter'dan önceki hâline döner\n• Windows tuşu Windows'un kendi Başlat menüsünü açar\n• Dock kapanır, Windows görev çubuğu geri gelir\n• Açılışta otomatik başlatma kapanır\n\nAyarların silinmez: Winterdeck'i yeniden açınca Winter görünümü seni bekler.",
                 Theme.Body, Theme.TextSecondary);
             d.TextWrapping = TextWrapping.Wrap; d.TextTrimming = TextTrimming.None; d.Margin = new Thickness(0, 10, 0, 18);
             sp.Children.Add(d);

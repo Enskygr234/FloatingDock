@@ -540,8 +540,8 @@ namespace FloatingDock
             var upd = new MenuItem { Visibility = Visibility.Collapsed };
             upd.Click += (s, e) => PersonalizationCenter.Open("guncelle");
             m.Items.Add(upd);
-            m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = "FloatingDock " + Updater.Latest + " sürümüne güncelle…"; };
-            Add("FloatingDock ayarları…", () => Toggle(settingsFly, null));
+            m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = "Winterdeck " + Updater.Latest + " sürümüne güncelle…"; };
+            Add("Winterdeck ayarları…", () => Toggle(settingsFly, null));
             Add("Winter Kişiselleştirme Merkezi…", () => PersonalizationCenter.Open("dock"));
             Add("Güvenlik kilidi", SecurityLock.LockOrSetup);
             Add("Telefon…", () => Toggle(phoneFly, null));
@@ -1320,7 +1320,7 @@ namespace FloatingDock
                 Marshal.ReleaseComObject(f);
             }
             catch { }
-            return img;
+            return ShellIcons.Unplate(path, img) ?? img;
         }
 
         static BitmapSource FromHBitmap(IntPtr hbm)

@@ -1,6 +1,6 @@
 # Mağaza yazıları (Türkçe sayfa)
 
-**Ürün adı:** FloatingDock
+**Ürün adı:** Winterdeck
 **Kategori:** Yardımcı programlar ve araçlar
 **Fiyat:** Ücretsiz
 **Gizlilik adresi:** https://enskygr234.github.io/floatingdock-gizlilik.html (sayfa yayına alınınca)
@@ -11,7 +11,7 @@
 Ekranının altında duran şık bir dock, üstünde canlı bir bilgi kapsülü ve ikisinin arasında gezen küçük bir surat.
 
 ## Açıklama
-FloatingDock, masaüstüne altta havada duran bir dock ve üstte küçük bir bilgi kapsülü ekler. İlk açılışta sana sorar: istersen Windows görev çubuğunun yerine geçer, istersen onun üstünde durur. Kapattığında her şey eski hâline döner.
+Winterdeck, masaüstüne altta havada duran bir dock ve üstte küçük bir bilgi kapsülü ekler. İlk açılışta sana sorar: istersen Windows görev çubuğunun yerine geçer, istersen onun üstünde durur. Kapattığında her şey eski hâline döner.
 
 DOCK
 • Sabitlediğin ve açık olan uygulamalar tek yerde, küçük önizlemelerle
@@ -40,7 +40,8 @@ GÜVENLİK KİLİDİ
 Ayarlar, duvar kâğıtları ve renkler tek pencerede, canlı önizlemeyle. Arayüz Türkçedir.
 
 ## Bu sürümde yenilikler
-İlk Microsoft Store sürümü.
+FloatingDock artık Winterdeck! Adımız değişti, her şey aynı: ayarların ve telefon bağlantın olduğu gibi kalır.
+Windows 10'da Ayarlar, Hesap Makinesi gibi uygulamaların küçük görünen simgeleri düzeldi.
 
 ## Özellikler (tek tek girilir)
 - Havada duran dock ve Başlat menüsü

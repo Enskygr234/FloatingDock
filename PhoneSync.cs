@@ -578,7 +578,7 @@ namespace FloatingDock
             {
                 // telefon "caliyorum" demedi: uygulama eski ya da bildirim izni yok
                 Ringing = false; ringAnswered = true; Fire();
-                Hub.Toast("Telefon çalmadı", "Telefondaki FloatingDock uygulamasını güncelle.", null, "\uE783");
+                Hub.Toast("Telefon çalmadı", "Telefondaki Winterdeck uygulamasını güncelle.", null, "\uE783");
             }
             if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
             if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });

@@ -23,8 +23,7 @@ jobs:
         run: |
           mkdir o | Out-Null; $exe = (Resolve-Path publish\FloatingDock.exe).Path; $dir = "$env:LOCALAPPDATA\FloatingDock"
           Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | Out-String
-          Start-Process $exe -ArgumentList "--demo"; Start-Sleep 14; Get-Process FloatingDock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
-          $j = Get-Content "$dir\settings.json" -Raw | ConvertFrom-Json; $j | Add-Member -Force DockRecord $true; $j | Add-Member -Force RecSound $true; $j | ConvertTo-Json -Depth 8 | Set-Content "$dir\settings.json" -Encoding utf8
+          New-Item -ItemType Directory -Force $dir | Out-Null; '{ "DesignVersion": 2030, "DockTidy": true, "DockRecord": true, "RecSound": true, "TopStyle": "classic" }' | Set-Content "$dir\settings.json" -Encoding utf8
           # 660 Hz: 2 sn ses, 2 sn sessiz
           $n = 44100 * 4; $b = New-Object byte[] (44 + $n * 2); $w = New-Object IO.BinaryWriter (New-Object IO.MemoryStream (,$b)); $w.Write([Text.Encoding]::ASCII.GetBytes("RIFF")); $w.Write([int](36 + $n * 2)); $w.Write([Text.Encoding]::ASCII.GetBytes("WAVEfmt ")); $w.Write([int]16); $w.Write([int16]1); $w.Write([int16]1); $w.Write([int]44100); $w.Write([int]88200); $w.Write([int16]2); $w.Write([int16]16); $w.Write([Text.Encoding]::ASCII.GetBytes("data")); $w.Write([int]($n * 2))
           for ($i = 0; $i -lt 88200; $i++) { $w.Write([int16](12000 * [Math]::Sin($i * 2 * [Math]::PI * 660 / 44100))) }; $w.Flush(); [IO.File]::WriteAllBytes("$pwd\t.wav", $b)

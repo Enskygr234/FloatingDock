@@ -30,6 +30,8 @@ namespace FloatingDock
     static class Recorder
     {
         public static bool On { get; private set; }
+        /// <summary>Durduruldu, dosya kapaniyor.</summary>
+        public static bool Saving => On && job?.Stopped == true;
         /// <summary>3-2-1 sayiyor.</summary>
         public static bool Waiting { get; private set; }
         public static bool Busy => On || Waiting || work != null && !work.IsCompleted;
@@ -59,7 +61,7 @@ namespace FloatingDock
         {
             var j = job = new Job(mon, Path.Combine(Folder, "Ekran kaydı " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4"));
             On = true; Changed?.Invoke(); HotKey(true);
-            guard = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) }; guard.Tick += (s, e) => { if (Free() is long f && f < 300L << 20) { Hub.Capsule("Disk doldu, kayıt durdu", "\uE783", 5); Stop(); } }; guard.Start();
+            guard = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) }; guard.Tick += (s, e) => { if (!Saving && Free() is long f && f < 300L << 20) { Hub.Capsule("Disk doldu, kayıt durdu", "\uE783", 5); Stop(); } }; guard.Start();
             work = Task.Run(async () =>
             {
                 Exception err = null; try { await j.Run(); } catch (Exception ex) { err = ex; Program.Log(ex); }
@@ -67,12 +69,19 @@ namespace FloatingDock
             });
         }
 
-        public static void Stop() { if (!On) return; job?.Stop(); }
+        public static void Stop() { if (!On) return; job?.Stop(); Ui?.BeginInvoke(new Action(() => Changed?.Invoke())); }
 
         static void Ended(Job j, Exception err)
         {
             guard?.Stop(); HotKey(false); On = false; job = null; Changed?.Invoke();
             long len = 0; try { len = new FileInfo(j.File).Length; } catch { }
+            if (j.Stuck)
+            {
+                // ekran karti kodlayicisi yanit vermedi: bir daha onu kullanma
+                bool first = !Settings.Current.RecSafe; Settings.Current.RecSafe = true; Settings.Current.SaveQuiet(); try { File.Delete(j.File); } catch { }
+                if (first && j.Early) { Hub.Capsule("Kayıt yeniden başlıyor", "\uE714", 3); GetCursorPos(out var c); Begin(MonitorFromPoint(c, 2)); return; }
+                Hub.Toast("Kayıt kaydedilemedi", first ? "Ekran kartı takıldı. Güvenli yola geçtim, tekrar dene" : "Video kodlayıcı takıldı", null, "\uE783"); return;
+            }
             if (err != null || len < 2000)
             {
                 try { File.Delete(j.File); } catch { }
@@ -96,7 +105,7 @@ namespace FloatingDock
                     keys = new HwndSource(new HwndSourceParameters("FloatingDockRec") { ParentWindow = (IntPtr)(-3), WindowStyle = 0, Width = 0, Height = 0 });
                     keys.AddHook((IntPtr h, int m, IntPtr w, IntPtr l, ref bool handled) => { if (m == 0x0312) { Stop(); handled = true; } return IntPtr.Zero; });
                 }
-                if (on) RegisterHotKey(keys.Handle, 1, 0x4003, 0x52); else UnregisterHotKey(keys.Handle, 1);
+                if (on) { if (!RegisterHotKey(keys.Handle, 1, 0x4003, 0x52)) Program.Log(new Exception("Ctrl+Alt+R baska programda")); } else UnregisterHotKey(keys.Handle, 1);
             }
             catch (Exception ex) { Program.Log(ex); }
         }
@@ -137,14 +146,32 @@ namespace FloatingDock
             public readonly Stopwatch Clock = new Stopwatch(); public TimeSpan Length;
             readonly BlockingCollection<(MediaStreamSourceSampleRequest r, MediaStreamSourceSampleRequestDeferral d)> vq = new(), aq = new();
             public Job(IntPtr mon, string file) { this.mon = mon; File = file; }
+            public bool Stopped => stop.IsCancellationRequested;
+            /// <summary>Kodlayici takildi; Early: daha kullanici durdurmadan, basta anlasildi.</summary>
+            public bool Stuck, Early; long asked;
             public void Stop() { if (stop.IsCancellationRequested) return; Length = Clock.Elapsed; stop.Cancel(); }
+
+            /// <summary>Kodlayici kare istemeyi birakirsa ya da durdurunca dosyayi kapatmazsa sonsuza kadar bekleme.</summary>
+            async Task<bool> Watch(Task all)
+            {
+                var since = Stopwatch.StartNew(); bool was = false;
+                while (!all.IsCompleted)
+                {
+                    await Task.WhenAny(all, Task.Delay(500)); if (all.IsCompleted) break;
+                    if (Stopped && !was) { was = true; since.Restart(); }
+                    if (Stopped && since.Elapsed.TotalSeconds > 12) { Early = false; return false; }
+                    double quiet = (Stopwatch.GetTimestamp() - Interlocked.Read(ref asked)) / (double)Stopwatch.Frequency;
+                    if (!Stopped && quiet > 6 && since.Elapsed.TotalSeconds > 6) { Early = Clock.Elapsed.TotalSeconds < 15; return false; }
+                }
+                return true;
+            }
 
             public async Task Run()
             {
                 var mi = new MONITORINFO { size = Marshal.SizeOf<MONITORINFO>() }; GetMonitorInfo(mon, ref mi);
                 int w = (mi.all.right - mi.all.left) & ~1, h = (mi.all.bottom - mi.all.top) & ~1;
                 var way = Environment.GetEnvironmentVariable("FD_REC") ?? ""; // CI: "gdi" eski yol, "ton" yapay ses
-                IGrab grab = null; try { if (!way.Contains("gdi")) grab = new CardGrab(mon, w, h); } catch (Exception ex) { Program.Log(new Exception("Ekran yakalama acilamadi, eski yola gecildi", ex)); }
+                IGrab grab = null; bool safe = Settings.Current.RecSafe; try { if (!way.Contains("gdi") && !safe) grab = new CardGrab(mon, w, h); } catch (Exception ex) { Program.Log(new Exception("Ekran yakalama acilamadi, eski yola gecildi", ex)); }
                 grab ??= new GdiGrab(mi.all.left, mi.all.top, w, h);
                 var ears = new List<Ear>();
                 try
@@ -156,7 +183,7 @@ namespace FloatingDock
                     var vd = new VideoStreamDescriptor(vp); var mss = ears.Count > 0 ? new MediaStreamSource(vd, new AudioStreamDescriptor(AudioEncodingProperties.CreatePcm(Rate, 2, 16))) : new MediaStreamSource(vd);
                     mss.BufferTime = TimeSpan.Zero;
                     mss.Starting += (s, e) => { e.Request.SetActualStartPosition(TimeSpan.Zero); };
-                    mss.SampleRequested += (s, e) => { var q = e.Request.StreamDescriptor is VideoStreamDescriptor ? vq : aq; try { q.Add((e.Request, e.Request.GetDeferral())); } catch (InvalidOperationException) { } };
+                    mss.SampleRequested += (s, e) => { bool vid = e.Request.StreamDescriptor is VideoStreamDescriptor; if (vid) Interlocked.Exchange(ref asked, Stopwatch.GetTimestamp()); var q = vid ? vq : aq; try { q.Add((e.Request, e.Request.GetDeferral())); } catch (InvalidOperationException) { } };
                     mss.Closed += (s, e) => { Stop(); vq.CompleteAdding(); aq.CompleteAdding(); };
 
                     double k = Math.Min(1, 1440.0 / Math.Min(w, h)); int ow = (int)(w * k) & ~1, oh = (int)(h * k) & ~1;
@@ -166,17 +193,19 @@ namespace FloatingDock
                     prof.Audio = ears.Count > 0 ? AudioEncodingProperties.CreateAac(Rate, 2, 160000) : null;
 
                     using var fs = new FileStream(File, FileMode.Create, FileAccess.ReadWrite, FileShare.Read); using var ras = fs.AsRandomAccessStream();
-                    var tc = new MediaTranscoder { HardwareAccelerationEnabled = true, AlwaysReencode = true };
+                    var tc = new MediaTranscoder { HardwareAccelerationEnabled = !safe, AlwaysReencode = true };
                     var pr = await tc.PrepareMediaStreamSourceTranscodeAsync(mss, ras, prof);
                     if (!pr.CanTranscode) { tc.HardwareAccelerationEnabled = false; pr = await tc.PrepareMediaStreamSourceTranscodeAsync(mss, ras, prof); }
                     if (!pr.CanTranscode) throw new InvalidOperationException("Kodlayici: " + pr.FailureReason);
+                    grabStuck = way.Contains("takil") && !safe;
                     var tv = new Thread(() => Safe(() => Pictures(grab))) { IsBackground = true, Name = "kayit goruntu", Priority = ThreadPriority.AboveNormal }; tv.Start();
                     var ta = new Thread(() => Safe(() => Sounds(ears))) { IsBackground = true, Name = "kayit ses", Priority = ThreadPriority.AboveNormal }; ta.Start();
-                    Clock.Start();
-                    try { await pr.TranscodeAsync(); }
-                    finally { Stop(); vq.CompleteAdding(); aq.CompleteAdding(); tv.Join(2000); ta.Join(2000); }
+                    Interlocked.Exchange(ref asked, Stopwatch.GetTimestamp()); Clock.Start();
+                    var op = pr.TranscodeAsync(); var all = op.AsTask();
+                    try { if (await Watch(all)) await all; else { Stuck = true; Program.Log(new Exception("Ekran kaydi: kodlayici takildi, durdurulmustu=" + Stopped + ", sure " + Clock.Elapsed.TotalSeconds.ToString("0.0"))); Stop(); op.Cancel(); _ = all.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted); } }
+                    finally { Stop(); vq.CompleteAdding(); aq.CompleteAdding(); tv.Join(Stuck ? 200 : 2000); ta.Join(Stuck ? 200 : 2000); }
                 }
-                finally { foreach (var e in ears) e.Dispose(); grab.Dispose(); }
+                finally { var close = Task.Run(() => { foreach (var e in ears) e.Dispose(); grab.Dispose(); }); if (!Stuck) await close; else _ = close.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted); }
             }
 
             static void Safe(Action a) { try { a(); } catch (Exception ex) { Program.Log(ex); } }
@@ -185,8 +214,10 @@ namespace FloatingDock
             /// <summary>Verilen ana kadar bekler; kayit durduysa false.</summary>
             bool Until(double sec) { while (!stop.IsCancellationRequested) { double ms = (sec - Clock.Elapsed.TotalSeconds) * 1000; if (ms <= 0) return true; stop.Token.WaitHandle.WaitOne(Math.Max(1, (int)Math.Min(ms, 200))); } return false; }
 
+            bool grabStuck; // CI: kodlayici takilmis gibi
             void Pictures(IGrab grab)
             {
+                if (grabStuck) { foreach (var x in vq.GetConsumingEnumerable()) { } return; }
                 long n = 0;
                 foreach (var (r, d) in vq.GetConsumingEnumerable())
                 {

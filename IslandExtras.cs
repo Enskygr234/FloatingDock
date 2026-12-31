@@ -78,21 +78,22 @@ namespace FloatingDock
         }
 
         // ================= ekran kaydi =================
-        Ellipse recDot; TextBlock recTime;
+        Ellipse recDot; TextBlock recTime; FrameworkElement recStop;
         FrameworkElement BuildRec()
         {
             var g = new Grid { Width = 148, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
             var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             recDot = new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; sp.Children.Add(recDot);
             recTime = Text(14, Brushes.White); recTime.FontWeight = Theme.Bold; System.Windows.Documents.Typography.SetNumeralAlignment(recTime, FontNumeralAlignment.Tabular); sp.Children.Add(recTime); g.Children.Add(sp);
-            var stop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Kaydı durdur (Ctrl + Alt + R)", Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
-            stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonUp += (s, e) => { e.Handled = true; Recorder.Stop(); };
+            var stop = recStop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Kaydı durdur (Ctrl + Alt + R)", Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
+            stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonDown += (s, e) => { e.Handled = true; Recorder.Stop(); };
             System.Windows.Automation.AutomationProperties.SetName(stop, "Kaydı durdur"); g.Children.Add(stop);
             return g;
         }
         void UpdateRec()
         {
-            var t = Recorder.Elapsed; recTime.Text = Recorder.Time(t); recDot.Opacity = !Theme.Motion || (int)t.TotalSeconds % 2 == 0 ? 1 : .35;
+            if (Recorder.Saving) { recTime.Text = "Kaydediliyor"; recDot.Opacity = .35; recStop.Visibility = Visibility.Collapsed; return; }
+            recStop.Visibility = Visibility.Visible; var t = Recorder.Elapsed; recTime.Text = Recorder.Time(t); recDot.Opacity = !Theme.Motion || (int)t.TotalSeconds % 2 == 0 ? 1 : .35;
         }
 
         // ================= kapsule dosya birak: telefona =================

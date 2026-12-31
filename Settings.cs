@@ -57,6 +57,8 @@ namespace FloatingDock
         public bool RecMic { get; set; }
         public bool RecCount { get; set; } = true;
         public bool DockRecord { get; set; }
+        /// <summary>Ekran karti kodlayicisi bu bilgisayarda takildi: kayit yazilimla, eski yakalamayla yapilir.</summary>
+        public bool RecSafe { get; set; }
         public bool PrivacyDot { get; set; } = true;
         public bool NewYearCountdown { get; set; } = true;
         /// <summary>Windows isi bolgesi CPU isisi degildir (cogu bilgisayarda sabit, uydurma bir deger): istenmedikce gosterme.</summary>

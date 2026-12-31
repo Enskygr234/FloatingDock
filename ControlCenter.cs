@@ -74,7 +74,7 @@ namespace FloatingDock
             });
             soundTile = new QuickTile(soundTileIcon, soundTileSub, "Sessize al", () => { Audio.Muted = !Audio.Muted; SyncAudio(); });
             var night = new QuickTile(Icon(GNight, 16), TileLabel("Gece ışığı"), "Gece ışığı ayarları", () => { Launch("ms-settings:nightlight"); HideFlyout(); });
-            var appSet = new QuickTile(Icon(GApps, 16), TileLabel("Ayarlar"), "FloatingDock ayarları", () => { HideFlyout(); OpenSettings?.Invoke(); });
+            var appSet = new QuickTile(Icon(GApps, 16), TileLabel("Ayarlar"), "Winterdeck ayarları", () => { HideFlyout(); OpenSettings?.Invoke(); });
             var snip = new QuickTile(Icon("\uE8C6", 16), TileLabel("Ekran alıntısı"), "Ekran alıntısı (Win+Shift+S)", () => { HideFlyout(); Later(() => Launch("ms-screenclip:")); });
             var cast = new QuickTile(Icon("\uEC15", 16), TileLabel("Yansıt"), "Kablosuz ekrana yansıt (Win+K)", () => { HideFlyout(); Later(() => Keys(0x5B, 0x4B)); });
             var access = new QuickTile(Icon("\uE776", 16), TileLabel("Erişilebilirlik"), "Erişilebilirlik ayarları", () => { Launch("ms-settings:easeofaccess"); HideFlyout(); });

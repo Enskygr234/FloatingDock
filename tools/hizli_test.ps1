@@ -91,6 +91,11 @@ foreach ($q in 1..6) { $p = Start-Process $exe -ArgumentList "--demo" -PassThru;
 Set-Content "$o\bozuk.mp4" "bu video degil"; Ayar @{ LiveVideo = "$o\bozuk.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "video-bozuk"; Sonuc "bozuk video cokertmiyor" (!$p.HasExited); Kapat
 Ayar @{ LiveVideo = "C:\yok\yok.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis video cokertmiyor" (!$p.HasExited -and [LW]::Say() -eq 0); Kapat; Ayar @{ LiveWall = ""; LiveVideo = ""; DesktopWidgets = $true }
 foreach ($x in @("bilesen", 0), @("duvar", 0)) { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $x[0], "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "ayar-$($x[0])"; if ($x[0] -eq "bilesen") { Sonuc "saat ayari secildi" (Bas "Masaüstü saati: Büyük"); Start-Sleep -Seconds 1; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "saat ayari kaydi" ($j.DeskClock -eq "buyuk") }; Kapat }; Ayar @{ DeskClock = "" }
+# tam ekran Baslat dock'un temasini giyer ("Winter" tonu secili kalsa da)
+foreach ($x in @("candy", "dark"), @("berry", "light"), @("plain", "dark")) {
+  Ayar @{ StartStyle = "full"; StartTint = "winter"; DockLook = $x[0]; Theme = $x[1] }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; [void](Bas "Başlat"); Start-Sleep -Seconds 3; Shot "tambaslat-$($x[0])"
+  $m = New-Object System.Drawing.Bitmap "$o\tambaslat-$($x[0]).png"; $c = $m.GetPixel($sc.Width - 30, 300); $m.Dispose(); $lac = ($c.B -gt $c.R + 25) -and ($c.R -lt 40); Sonuc "tam ekran baslat temasi $($x[0])" ($lac -eq ($x[0] -eq "plain")) "$($c.R),$($c.G),$($c.B)"; Kapat }
+Ayar @{ StartStyle = "dock"; StartTint = "theme"; DockLook = "plain"; Theme = "dark" }
 # ekran kaydi: iki yol + yapay ses
 $vid = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Ekran kayıtları"
 foreach ($x in @("ton", $false), @("gdi", $true)) {

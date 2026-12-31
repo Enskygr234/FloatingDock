@@ -49,7 +49,7 @@ namespace FloatingDock
 
         DesktopClock(DockWindow dock)
         {
-            this.dock = dock; Title = "FloatingDock Saat"; Glass.SetupClay(this); Topmost = false; ShowActivated = false; IsHitTestVisible = false; Focusable = false;
+            this.dock = dock; Title = "Winterdeck Saat"; Glass.SetupClay(this); Topmost = false; ShowActivated = false; IsHitTestVisible = false; Focusable = false;
             SourceInitialized += (s, e) =>
             {
                 hwnd = new WindowInteropHelper(this).Handle; Glass.NoActivate(hwnd);

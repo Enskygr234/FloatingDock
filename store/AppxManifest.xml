@@ -6,7 +6,7 @@
          IgnorableNamespaces="uap desktop rescap">
   <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>FloatingDock</DisplayName>
+    <DisplayName>Winterdeck</DisplayName>
     <PublisherDisplayName>@PUBLISHERDISPLAY@</PublisherDisplayName>
     <Logo>varliklar\StoreLogo.png</Logo>
   </Properties>
@@ -18,13 +18,13 @@
   </Resources>
   <Applications>
     <Application Id="App" Executable="FloatingDock.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="FloatingDock" Description="Ekranın altında duran dock, üstünde bilgi kapsülü" BackgroundColor="transparent"
+      <uap:VisualElements DisplayName="Winterdeck" Description="Ekranın altında duran dock, üstünde bilgi kapsülü" BackgroundColor="transparent"
                           Square150x150Logo="varliklar\Square150x150Logo.png" Square44x44Logo="varliklar\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="varliklar\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
         <desktop:Extension Category="windows.startupTask" Executable="FloatingDock.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="FloatingDockStartup" Enabled="false" DisplayName="FloatingDock" />
+          <desktop:StartupTask TaskId="FloatingDockStartup" Enabled="false" DisplayName="Winterdeck" />
         </desktop:Extension>
       </Extensions>
     </Application>

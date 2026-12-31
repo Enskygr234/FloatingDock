@@ -278,6 +278,7 @@ namespace FloatingDock
         void BuildStart(Settings s, bool dark, Color bg, Color card, Color ink, Color accent, Color onAccent, Color[] pastels, ImageSource wallImg)
         {
             var tint = StartMenu.TintColor(s.StartTint, dark, bg, accent);
+            Brush Dress(Color c) => DockLook.Fill(DockLook.Known(s.DockLook), dark, c.A / 255.0, B(c));
             byte alpha = (byte)Math.Round(255 * Math.Clamp(s.StartOpacity, 30, 100) / 100.0);
             bool full = s.StartWidth >= 100 && s.StartHeight >= 100;
             Color ink2 = A(ink, (byte)(dark ? 205 : 210)), ink3 = A(ink, (byte)(dark ? 165 : 182));
@@ -286,7 +287,7 @@ namespace FloatingDock
             var shade = new Grid();
             if (s.StartBlur && wallImg != null)
                 shade.Children.Add(new Image { Source = wallImg, Stretch = Stretch.UniformToFill, Effect = new BlurEffect { Radius = 26 }, Margin = new Thickness(-30) });
-            shade.Children.Add(new Border { Background = full ? B(A(tint, alpha)) : B(Color.FromArgb(dark ? (byte)70 : (byte)40, 0, 0, 0)) });
+            shade.Children.Add(new Border { Background = full ? Dress(A(tint, alpha)) : B(Color.FromArgb(dark ? (byte)70 : (byte)40, 0, 0, 0)) });
             canvas.Children.Add(shade);
             startShade = shade;
 
@@ -295,7 +296,7 @@ namespace FloatingDock
             var panel = new Border
             {
                 Width = pw, Height = ph,
-                Background = full ? null : B(A(tint, Math.Max(alpha, (byte)200))),
+                Background = full ? null : Dress(A(tint, Math.Max(alpha, (byte)200))),
                 CornerRadius = new CornerRadius(full ? 0 : Math.Clamp(s.StartRadius, 0, 48)),
                 Effect = full ? null : Shadow(dark, 40, 12),
                 HorizontalAlignment = full ? HorizontalAlignment.Stretch : s.StartPosition == "left" ? HorizontalAlignment.Left : HorizontalAlignment.Center,

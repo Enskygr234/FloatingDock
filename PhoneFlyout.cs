@@ -89,7 +89,7 @@ namespace FloatingDock
 
             if (on && PhoneSync.NoteHealth is ("izin" or "kapali"))
             {
-                var w = Wrap(Text(PhoneSync.NoteHealth == "izin" ? "Mesajların buraya gelmiyor: telefonda bildirim erişimi kapalı. Telefonda FloatingDock'u aç, “İzni aç”a dokun." : "Telefonda “Bildirimleri bilgisayara gönder” kapalı, mesajlar buraya gelmez.", Theme.Caption, Theme.TextPrimary));
+                var w = Wrap(Text(PhoneSync.NoteHealth == "izin" ? "Mesajların buraya gelmiyor: telefonda bildirim erişimi kapalı. Telefonda Winterdeck'i aç, “İzni aç”a dokun." : "Telefonda “Bildirimleri bilgisayara gönder” kapalı, mesajlar buraya gelmez.", Theme.Caption, Theme.TextPrimary));
                 w.Margin = new Thickness(2, 10, 2, 0); root.Children.Add(w);
             }
             if (!on)

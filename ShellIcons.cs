@@ -46,7 +46,23 @@ namespace FloatingDock
             }
         }
 
-        static ImageSource Load(string path, int size)
+        /// <summary>Magaza uygulamasinda logo koca bir karenin ortasinda kaldiysa (Windows 10) buyuk halini alip kareyi daraltir; gerekmiyorsa null.</summary>
+        public static ImageSource Unplate(string path, ImageSource img)
+        {
+            if (!Packaged.Is(path) || img is not BitmapSource b) return null;
+            try
+            {
+                byte[] Bits(BitmapSource s) { var a = new byte[s.PixelWidth * s.PixelHeight * 4]; new FormatConvertedBitmap(s, PixelFormats.Pbgra32, null, 0).CopyPixels(a, s.PixelWidth * 4, 0); return a; }
+                var p = Bits(b); if (!IconPlate.Find(p, b.PixelWidth, b.PixelHeight, out int x, out int y, out int side)) return null;
+                if (LoadRaw(path, 256) is BitmapSource big && big.PixelWidth > b.PixelWidth) { var q = Bits(big); if (IconPlate.Find(q, big.PixelWidth, big.PixelHeight, out int x2, out int y2, out int s2)) { b = big; p = q; x = x2; y = y2; side = s2; } }
+                var r = BitmapSource.Create(side, side, 96, 96, PixelFormats.Pbgra32, null, IconPlate.Cut(p, b.PixelWidth, x, y, side), side * 4); r.Freeze(); return r;
+            }
+            catch (Exception ex) { Program.Log(ex); return null; }
+        }
+
+        static ImageSource Load(string path, int size) { var i = LoadRaw(path, size); return Unplate(path, i) ?? i; }
+
+        static ImageSource LoadRaw(string path, int size)
         {
             try
             {

@@ -44,7 +44,7 @@ namespace FloatingDock
         public static void ShowPhoneNote(NotificationInfo n) => PhoneNote?.Invoke(n);
         /// <summary>Kisa bilgi (gecmise yazilmaz): "Telefondan kopyalandi" gibi.</summary>
         public static event Action<NotificationInfo> ToastShown;
-        public static void Toast(string title, string body, Action click = null, string glyph = "\uE8EA") => ToastShown?.Invoke(new NotificationInfo { AppName = "FloatingDock", Title = title, Body = body ?? "", Glyph = glyph, OnClick = click });
+        public static void Toast(string title, string body, Action click = null, string glyph = "\uE8EA") => ToastShown?.Invoke(new NotificationInfo { AppName = "Winterdeck", Title = title, Body = body ?? "", Glyph = glyph, OnClick = click });
 
         /// <summary>Kapsulde tek satirlik kisa bilgi: (yazi, simge, saniye).</summary>
         public static event Action<string, string, double> CapsuleShown;

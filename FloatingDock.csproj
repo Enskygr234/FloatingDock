@@ -10,7 +10,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>FloatingDock</AssemblyName>
     <Version>2.3.0</Version>
-    <Product>FloatingDock</Product>
+    <Product>Winterdeck</Product>
+    <AssemblyTitle>Winterdeck</AssemblyTitle>
     <Authors>Winterdeveloper</Authors>
     <Description>Windows 11 icin havada duran cam gorev cubugu</Description>
     <RootNamespace>FloatingDock</RootNamespace>

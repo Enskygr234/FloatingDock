@@ -230,7 +230,7 @@ namespace FloatingDock
                     this.j = j;
                     if (mic is bool m)
                     {
-                        var en = (IMMDeviceEnumerator)new MMDeviceEnumerator(); Check(en.GetDefaultAudioEndpoint(m ? 1 : 0, 0, out var dev));
+                        var en = (IMMDeviceEnumerator)new Audio.MMDeviceEnumerator(); Check(en.GetDefaultAudioEndpoint(m ? 1 : 0, 0, out var dev));
                         var iid = typeof(IAudioClient).GUID; Check(dev.Activate(ref iid, 23, IntPtr.Zero, out var o)); ac = (IAudioClient)o;
                         var f = new WAVEFORMATEX { tag = 1, ch = 2, rate = Rate, bytes = Rate * 4, align = 4, bits = 16 };
                         // Windows bizim bicime cevirsin; hoparlorde "duyulani" dinle
@@ -309,7 +309,7 @@ namespace FloatingDock
                     {
                         // Windows 11: sari cerceve cizilmesin (eski surumde bu arayuz yok)
                         var sp = WinRT.MarshalInspectable<object>.FromManaged(ses); g = Border3;
-                        if (Marshal.QueryInterface(sp, in g, out var b3) >= 0) { ((delegate* unmanaged[Stdcall]<IntPtr, byte, int>)V(b3)[7])(b3, 0); Marshal.Release(b3); }
+                        if (Marshal.QueryInterface(sp, in g, out var b3) >= 0) { int hb = ((delegate* unmanaged[Stdcall]<IntPtr, byte, int>)V(b3)[7])(b3, 0); Marshal.Release(b3); if (hb < 0) Program.Log(new Exception("Sari cerceve kapatilamadi 0x" + hb.ToString("X8"))); }
                         Marshal.Release(sp);
                     }
                     catch (Exception ex) { Program.Log(ex); }
@@ -420,7 +420,6 @@ namespace FloatingDock
         }
 
         // ================= ses arayuzleri =================
-        [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
         [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IMMDeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int flow, int mask, out IntPtr devices); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device); }
         [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

@@ -70,7 +70,7 @@ namespace FloatingDock
             var was = app.ShutdownMode; app.ShutdownMode = ShutdownMode.OnExplicitShutdown; // soru penceresi kapaninca uygulama kapanmasin
             var w = new Window
             {
-                Title = "FloatingDock", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize,
+                Title = "Winterdeck", WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ResizeMode = ResizeMode.NoResize,
                 SizeToContent = SizeToContent.WidthAndHeight, WindowStartupLocation = WindowStartupLocation.CenterScreen, FontFamily = Theme.Ui, UseLayoutRounding = true
             };
             bool hide = false;

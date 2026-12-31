@@ -129,7 +129,7 @@ namespace FloatingDock
                 carrier = CreateWindowEx(0x08080080, "Static", "", 0x46000000, at.x, at.y, cx, cy, prog, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero); if (carrier == IntPtr.Zero) return null;
                 SetLayeredWindowAttributes(carrier, 0, 255, 2); parent = carrier; at = new Native.POINT();
             }
-            var src = new HwndSource(new HwndSourceParameters("FloatingDock Hareketli")
+            var src = new HwndSource(new HwndSourceParameters("Winterdeck Hareketli")
             {
                 ParentWindow = parent, WindowStyle = 0x44000000 /* CHILD | CLIPSIBLINGS */, ExtendedWindowStyle = 0x08000000 | 0x80, PositionX = at.x, PositionY = at.y, Width = cx, Height = cy, UsesPerPixelOpacity = false
             });

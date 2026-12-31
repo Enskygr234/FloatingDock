@@ -54,7 +54,7 @@ class LinkActivity : ComponentActivity() {
     /** Baglanti disaridan geldi (kamera uygulamasi, bir site ya da mesaj): kullanici onaylamadan eslesme degismesin. */
     private fun askPair(uri: String) {
         val p = LinkCore.parsePair(uri)
-        if (p == null) { toast(this, L.t("Bu bir FloatingDock eşleşme kodu değil", "Not a FloatingDock pairing code")); return }
+        if (p == null) { toast(this, L.t("Bu bir Winterdeck eşleşme kodu değil", "Not a Winterdeck pairing code")); return }
         val old = if (Link.paired(this)) Link.savedName(this) else null
         android.app.AlertDialog.Builder(this)
             .setTitle(L.t("${p.name} ile eşleşilsin mi?", "Pair with ${p.name}?"))
@@ -79,7 +79,7 @@ fun toast(a: android.content.Context, s: String) = Toast.makeText(a, s, Toast.LE
 
 fun pairWith(a: Activity, uri: String) {
     if (Link.pair(a, uri)) toast(a, L.t("Eşleşti: ", "Paired: ") + Link.pcName.value)
-    else toast(a, L.t("Bu bir FloatingDock eşleşme kodu değil", "Not a FloatingDock pairing code"))
+    else toast(a, L.t("Bu bir Winterdeck eşleşme kodu değil", "Not a Winterdeck pairing code"))
 }
 
 /** Panodaki yaziyi bilgisayara bir kez gonderir (yalniz on planda calisir). */

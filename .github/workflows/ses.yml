@@ -1,0 +1,40 @@
+name: Ses deneme
+# Ekran kaydinin bilgisayar sesini aldigini sanal ses kartiyla dener. Depoya yazamaz; yalniz ci-yeni'deki exe'yi calistirir.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["surum-2.3"]
+    paths: [".github/workflows/ses.yml", "Recorder.cs", "Audio.cs"]
+permissions:
+  contents: read
+jobs:
+  ses:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - uses: LABSN/sound-ci-helpers@v1
+      - shell: pwsh
+        run: |
+          mkdir o | Out-Null; $exe = (Resolve-Path publish\FloatingDock.exe).Path; $dir = "$env:LOCALAPPDATA\FloatingDock"
+          Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | Out-String
+          Start-Process $exe -ArgumentList "--demo"; Start-Sleep 14; Get-Process FloatingDock -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+          $j = Get-Content "$dir\settings.json" -Raw | ConvertFrom-Json; $j | Add-Member -Force DockRecord $true; $j | Add-Member -Force RecSound $true; $j | ConvertTo-Json -Depth 8 | Set-Content "$dir\settings.json" -Encoding utf8
+          # 660 Hz: 2 sn ses, 2 sn sessiz
+          $n = 44100 * 4; $b = New-Object byte[] (44 + $n * 2); $w = New-Object IO.BinaryWriter (New-Object IO.MemoryStream (,$b)); $w.Write([Text.Encoding]::ASCII.GetBytes("RIFF")); $w.Write([int](36 + $n * 2)); $w.Write([Text.Encoding]::ASCII.GetBytes("WAVEfmt ")); $w.Write([int]16); $w.Write([int16]1); $w.Write([int16]1); $w.Write([int]44100); $w.Write([int]88200); $w.Write([int16]2); $w.Write([int16]16); $w.Write([Text.Encoding]::ASCII.GetBytes("data")); $w.Write([int]($n * 2))
+          for ($i = 0; $i -lt 88200; $i++) { $w.Write([int16](12000 * [Math]::Sin($i * 2 * [Math]::PI * 660 / 44100))) }; $w.Flush(); [IO.File]::WriteAllBytes("$pwd\t.wav", $b)
+          $s = New-Object Media.SoundPlayer "$pwd\t.wav"; $s.Load(); $s.PlayLooping()
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep 12
+          function Bas($ad) { foreach ($k in [Windows.Automation.AutomationElement]::RootElement.FindAll("Children", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty), $p.Id))) { foreach ($e in $k.FindAll("Descendants", [Windows.Automation.Condition]::TrueCondition)) { if ($e.Current.Name -like "$ad*") { $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); return "bastim $ad" } } }; "YOK $ad" }
+          Bas "Ekran kaydı"; Start-Sleep 14; Bas "Kaydı durdur"; Start-Sleep 5
+          Copy-Item (Join-Path ([Environment]::GetFolderPath("MyVideos")) "Ekran kayıtları\*.mp4") o\ ; Copy-Item "$dir\error.log" o\ -ErrorAction SilentlyContinue; Get-ChildItem o
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ses
+          path: o

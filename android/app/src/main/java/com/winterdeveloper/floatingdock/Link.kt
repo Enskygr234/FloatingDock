@@ -317,7 +317,7 @@ object Link {
         ui {
             try {
                 val cm = c.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText("FloatingDock", text))
+                cm.setPrimaryClip(ClipData.newPlainText("Winterdeck", text))
             } catch (_: Exception) { }
         }
     }

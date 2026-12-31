@@ -438,7 +438,7 @@ namespace FloatingDock
                     PhoneRemote.BatteryNote(Battery, m["bat"]?.GetValue<int>() ?? -1, m["chg"]?.GetValue<bool>() ?? false);
                     Battery = m["bat"]?.GetValue<int>() ?? -1; Charging = m["chg"]?.GetValue<bool>() ?? false;
                     NoteHealth = S("nl");
-                    if (NoteHealth == "izin" && !healthTold) { healthTold = true; Hub.Toast("Telefon mesajları gelmiyor", "Telefonda FloatingDock'u aç, \"İzni aç\"a dokun", null, "\uE8BD"); }
+                    if (NoteHealth == "izin" && !healthTold) { healthTold = true; Hub.Toast("Telefon mesajları gelmiyor", "Telefonda Winterdeck'i aç, \"İzni aç\"a dokun", null, "\uE8BD"); }
                     Network = S("net"); Signal = m["sig"]?.GetValue<int>() ?? -1;
                     Fire(); break;
                 case "notif":
@@ -583,7 +583,7 @@ namespace FloatingDock
             {
                 // telefon "caliyorum" demedi: uygulama eski ya da bildirim izni yok
                 Ringing = false; ringAnswered = true; Fire();
-                Hub.Toast("Telefon çalmadı", "Telefondaki FloatingDock uygulamasını güncelle.", null, "\uE783");
+                Hub.Toast("Telefon çalmadı", "Telefondaki Winterdeck uygulamasını güncelle.", null, "\uE783");
             }
             if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
             if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });

@@ -128,6 +128,7 @@ namespace FloatingDock
         void SyncWidgets()
         {
             if (!main || !IsLoaded) return;
+            DesktopClock.Sync(this);
             if (Settings.Current.DesktopWidgets && widgets == null) { widgets = new DesktopWidgets(this); widgets.Show(); }
             else if (!Settings.Current.DesktopWidgets && widgets != null) { widgets.Close(); widgets = null; }
         }
@@ -194,7 +195,7 @@ namespace FloatingDock
                 // yeni bildirim / rozet ya da sarki degisti: ikonlari yenile
                 Badges.Changed += () => Dispatcher.BeginInvoke(new Action(() => { foreach (var d in DockManager.All) d.Invalidate(); }));
             }
-            settingsHandler = () => { var vs = VisualSig(); if (vs != visualSig) { visualSig = vs; RebuildUi(); } if (!Settings.Current.AutoHide && dockHidden) SlideTo(false); SyncWidgets(); };
+            settingsHandler = () => { var vs = VisualSig(); if (vs != visualSig) { visualSig = vs; RebuildUi(); } if (!Settings.Current.AutoHide && dockHidden) SlideTo(false); ShowSong(); SyncWidgets(); };
             Settings.Current.Changed += settingsHandler;
             historyHandler = () => Dispatcher.BeginInvoke(new Action(ShowUnread));
             Hub.HistoryChanged += historyHandler;
@@ -267,6 +268,7 @@ namespace FloatingDock
             pillBack = new Grid { IsHitTestVisible = false };
             if (Perf.Saver) pillBack.Children.Add(new Border { CornerRadius = radius, Background = DockLook.Fill() });
             else pillBack.Children.Add(new ShadowPill(PillRadius, DockLook.Fill(), () => Theme.ClayShadow(26, 9, Theme.Dark ? 0.42 : 0.2)));
+            pillBack.Children.Add(songHost = new Grid()); songShown = null; ShowSong(false);
             pillBack.Children.Add(DockLook.Rim(DockLook.Now, Theme.Dark, PillRadius, () => Theme.Rim(PillRadius)));
             pillBack.Children.Add(drift = new Canvas { ClipToBounds = true, Margin = new Thickness(PillRadius / 2, 1, PillRadius / 2, 1) });
             if (DockLook.Trim(DockLook.Now, Theme.Dark) is { } trim) pillBack.Children.Add(trim);
@@ -344,8 +346,35 @@ namespace FloatingDock
             if (Theme.Motion) mediaTint.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Theme.D(Theme.Slow)));
         }
 
+        Grid songHost; string songShown; byte[] songArt; Color songColor;
+        /// <summary>Muzige uyan dock: calan sarkinin kapak rengi butun kapsule yumusakca yayilir; muzik durunca tema geri gelir.</summary>
+        void ShowSong(bool soft = true)
+        {
+            if (songHost == null) return;
+            var m = Hub.CurrentMedia; (uint, uint, uint)? t = null;
+            if (Settings.Current.DockSong && m is { Playing: true } && m.Art != null)
+            {
+                if (m.Art != songArt) { songArt = m.Art; songColor = IslandWindow.Decode(m.Art, 24) is { } img ? Theme.DominantOf(img) ?? Colors.Gray : Colors.Gray; }
+                t = DockLook.SongTones(songColor, Theme.Dark);
+            }
+            DockLook.Song = t; var key = t?.ToString() ?? ""; if (key == songShown) return; songShown = key;
+            Brush f = DockLook.SongFill(Settings.Current.DockOpacity / 100.0); double from = 0;
+            var olds = songHost.Children.OfType<Border>().ToList(); bool move = soft && Theme.Motion;
+            if (f != null)
+            {
+                var b = new Border { CornerRadius = new CornerRadius(PillRadius), Background = f }; songHost.Children.Add(b);
+                if (move) b.BeginAnimation(OpacityProperty, new DoubleAnimation(from, 1, TimeSpan.FromMilliseconds(900)));
+            }
+            foreach (var o in olds)
+            {
+                if (!move) { songHost.Children.Remove(o); continue; }
+                var a = new DoubleAnimation(f != null ? 1 : 0, TimeSpan.FromMilliseconds(900)); a.Completed += (s, e) => songHost.Children.Remove(o); o.BeginAnimation(OpacityProperty, a);
+            }
+        }
+
         void ShowMedia()
         {
+            ShowSong();
             if (mediaPart == null) return;
             var m = Hub.CurrentMedia;
             var vis = m != null && !string.IsNullOrEmpty(m.Title) ? Visibility.Visible : Visibility.Collapsed;

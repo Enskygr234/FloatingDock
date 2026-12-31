@@ -82,7 +82,7 @@ namespace FloatingDock
         /// <summary>Dock'un temasini giy.</summary>
         void Wear()
         {
-            var k = DockLook.Now; if (k == worn) return; worn = k;
+            var k = DockLook.Now; if (DockLook.Outfit == worn) return; worn = DockLook.Outfit;
             shadow.Background = face.Background = DockLook.Panel(Theme.Brush(Theme.PanelTint));
             rim.Children.Clear(); rim.Children.Add(DockLook.Rim(k, Theme.Dark, R, () => Theme.Rim(R)));
             trim.Children.Clear(); if (DockLook.Trim(k, Theme.Dark, 1.05) is { } t) trim.Children.Add(t);

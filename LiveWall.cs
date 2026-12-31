@@ -29,9 +29,12 @@ namespace FloatingDock
             ("Karlı Dağ Evi", "dag-evi", "kar"), ("Sakura Dalı", "sakura-dali", "sakura"), ("Samanyolu", "samanyolu", "yildiz"), ("Bulut Denizi", "bulut-denizi", "bulut"),
             ("Derin Mavi", "derin-mavi", "baloncuk"), ("Yağmurlu Cam", "yagmurlu-cam", "yagmur"), ("Ateş Böcekleri", "gol-evi", "ates"), ("Pembe Bulutlar", "pembe-bulutlar", "bulut"),
         };
-        public static string Now => Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
+        public static string Now => Settings.Current.LiveWall == "video" ? (File.Exists(Settings.Current.LiveVideo ?? "") ? "video" : "") : Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
+        public const string VideoFilter = "Videolar|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Tüm dosyalar|*.*";
+        /// <summary>Acilamayan video (bicimi desteklenmiyor): ayar sayfasi soyler.</summary>
+        public static volatile string BadVideo = "";
 
-        sealed class Want { public string Id, File, Effect; public Native.RECT Rect; public int Pos, Amount, Ms; public bool Paused; public string Sig => Id + "|" + File + "|" + Effect + "|" + Amount + "|" + Pos + "|" + Rect.left + "," + Rect.top + "," + Rect.right + "," + Rect.bottom; }
+        sealed class Want { public string Id, File, Effect, Video = ""; public Native.RECT Rect; public int Pos, Amount, Ms; public bool Paused; public string Sig => Id + "|" + File + "|" + Effect + "|" + Video + "|" + Amount + "|" + Pos + "|" + Rect.left + "," + Rect.top + "," + Rect.right + "," + Rect.bottom; }
         static DispatcherTimer watch; static Dispatcher live; static List<Wallpapers.Monitor> mons; static DateTime monsAt; static Dictionary<string, string> files = new Dictionary<string, string>(); static int pos = 4;
         /// <summary>Son durum (ayar sayfasi ve test icin): "", "calisiyor", "durdu", "olmadi".</summary>
         public static volatile string State = "";
@@ -62,7 +65,7 @@ namespace FloatingDock
                 var screens = Screens.All();
                 var l = mons.Select(m => new Want
                 {
-                    Id = m.Id ?? "", File = files[m.Id ?? ""], Effect = fx, Rect = m.Rect, Pos = pos, Amount = Math.Clamp(s.LiveAmount, 40, 160), Ms = Perf.Fluid ? 16 : 33,
+                    Id = m.Id ?? "", File = files[m.Id ?? ""], Effect = fx, Video = fx == "video" ? s.LiveVideo : "", Rect = m.Rect, Pos = pos, Amount = Math.Clamp(s.LiveAmount, 40, 160), Ms = Perf.Fluid ? 16 : 33,
                     Paused = rest || screens.Any(c => c.Bounds.left == m.Rect.left && c.Bounds.top == m.Rect.top && DockWindow.AnyMaximized(c))
                 }).ToList();
                 if (live == null)
@@ -85,7 +88,7 @@ namespace FloatingDock
         }
 
         // ---------------- cizen is parcacigi ----------------
-        sealed class Pane { public HwndSource Src; public LiveScene Scene; public string Sig; public IntPtr Host, Carrier; }
+        sealed class Pane { public HwndSource Src; public MediaElement Video; public bool? Plays; public LiveScene Scene; public string Sig; public IntPtr Host, Carrier; }
         static readonly Dictionary<string, Pane> panes = new Dictionary<string, Pane>(); static DateTime retryAt; static bool told;
 
         static void Apply(List<Want> wants)
@@ -102,7 +105,9 @@ namespace FloatingDock
                     if (p == null) { retryAt = DateTime.Now.AddSeconds(20); State = "olmadi"; if (!told) { told = true; Program.Log(new Exception("Hareketli duvar kagidi: masaustu penceresi bulunamadi")); } continue; }
                     panes[w.Id] = p;
                 }
-                p.Scene.Run(!w.Paused, w.Ms); State = w.Paused ? "durdu" : "calisiyor";
+                p.Scene.Run(!w.Paused && p.Video == null, w.Ms);
+                if (p.Video != null && p.Plays != !w.Paused) { p.Plays = !w.Paused; if (w.Paused) p.Video.Pause(); else p.Video.Play(); }
+                State = w.Paused ? "durdu" : "calisiyor";
             }
         }
 
@@ -141,7 +146,8 @@ namespace FloatingDock
                     }
                     catch (Exception ex) { Program.Log(ex); }
                 }
-                var scene = new LiveScene(w.Effect, w.Amount); g.Children.Add(scene);
+                var scene = new LiveScene(w.Effect, w.Amount); g.Children.Add(scene); MediaElement video = null;
+                if (w.Video.Length > 0) g.Children.Add(video = Film(w.Video));
                 src.RootVisual = g;
                 SetWindowPos(src.Handle, IntPtr.Zero, at.x, at.y, cx, cy, 0x10 | 0x40);
                 if (raised)
@@ -149,15 +155,25 @@ namespace FloatingDock
                     SetWindowPos(carrier, icons, 0, 0, 0, 0, 0x13 | 0x40); // simgelerin hemen arkasi, gorunur
                     var ww = FindWindowEx(prog, IntPtr.Zero, "WorkerW", null); if (ww != IntPtr.Zero) SetWindowPos(ww, (IntPtr)1, 0, 0, 0, 0, 0x13);
                 }
-                return new Pane { Src = src, Scene = scene, Sig = w.Sig, Host = host, Carrier = carrier };
+                return new Pane { Src = src, Scene = scene, Video = video, Sig = w.Sig, Host = host, Carrier = carrier };
             }
             catch (Exception ex) { Program.Log(ex); src.Dispose(); if (carrier != IntPtr.Zero) DestroyWindow(carrier); return null; }
+        }
+
+        /// <summary>Kullanicinin videosu: sessiz, sona gelince basa doner. Acilamazsa altindaki resim gorunur.</summary>
+        static MediaElement Film(string path)
+        {
+            var v = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual, IsMuted = true, Volume = 0, Stretch = Stretch.UniformToFill, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Source = new Uri(path) };
+            v.MediaOpened += (s, e) => BadVideo = "";
+            v.MediaEnded += (s, e) => { v.Position = TimeSpan.FromMilliseconds(1); v.Play(); };
+            v.MediaFailed += (s, e) => { BadVideo = path; v.Visibility = Visibility.Collapsed; Program.Log(new Exception("Video duvar kagidi acilamadi: " + e.ErrorException?.Message)); };
+            return v;
         }
 
         static void Close(string id)
         {
             if (!panes.Remove(id, out var p)) return;
-            p.Scene.Run(false, 0);
+            p.Scene.Run(false, 0); try { p.Video?.Close(); } catch (Exception ex) { Program.Log(ex); }
             try { p.Src.Dispose(); } catch (Exception ex) { Program.Log(ex); }
             if (p.Carrier != IntPtr.Zero) DestroyWindow(p.Carrier);
             RedrawWindow(p.Host, IntPtr.Zero, IntPtr.Zero, 0x1 | 0x4 | 0x80); // alttaki gercek duvar kagidi yeniden cizilsin

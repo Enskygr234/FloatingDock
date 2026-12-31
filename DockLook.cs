@@ -53,8 +53,23 @@ namespace FloatingDock
             "sakura" => ("blossom", "rose"), "cloud" => ("sky", "ice"), "candy" => ("lavender", "violet"), "berry" => ("blossom", "rose"), "meadow" => ("meadow", "green"),
             "night" => ("lavender", "violet"), "ocean" => ("sky", "teal"), "autumn" => ("sand", "coral"), _ => ((string, string)?)null
         };
+        /// <summary>Calan sarkinin tonlari (ayar aciksa ve kapak renkliyse); yoksa null.</summary>
+        public static (uint top, uint bottom, uint line)? Song;
+        /// <summary>Panellerin "ne giydim" anahtari: tema + sarkinin rengi.</summary>
+        public static string Outfit => Now + "|" + Song?.top;
+        /// <summary>Kapak renginden okunakli tonlar: ton ayni, koyuluk temaninkiyle ayni kalir ki yazi hep okunsun. Gri kapakta null.</summary>
+        public static (uint top, uint bottom, uint line)? SongTones(Color c, bool dark)
+        {
+            double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0, mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b)), d = mx - mn; if (d < .12) return null;
+            double h = 60 * (mx == r ? (g - b) / d : mx == g ? (b - r) / d + 2 : (r - g) / d + 4), s = Math.Clamp(d / Math.Max(.01, mx), .45, .9);
+            return dark ? (OwnThemes.Hsl(h, s * .72, .25), OwnThemes.Hsl(h + 24, s * .78, .15), OwnThemes.Hsl(h, .9, .76)) : (OwnThemes.Hsl(h, s, .93), OwnThemes.Hsl(h + 24, s, .84), OwnThemes.Hsl(h, s * .8, .68));
+        }
+        public static Brush SongFill(double opacity)
+        {
+            if (Song is not { } t) return null; byte a = (byte)(255 * Math.Clamp(opacity, .4, 1)); var g = new LinearGradientBrush(C(t.top, a), C(t.bottom, a), 90); g.Freeze(); return g;
+        }
         /// <summary>Acilan panellerin, bilesenlerin zemini: dock'un temasi (opaklik ayari yalniz dock icindir).</summary>
-        public static Brush Panel(Brush plain, double opacity = 1) => Fill(Now, Theme.Dark, opacity, plain);
+        public static Brush Panel(Brush plain, double opacity = 1) => SongFill(opacity) ?? Fill(Now, Theme.Dark, opacity, plain);
 
         /// <summary>Dolgu. Opaklik ayari burada uygulanir. Sade: temanin duz dolgusu (fallback).</summary>
         public static Brush Fill(string k, bool dark, double opacity, Brush fallback)

@@ -35,6 +35,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="wallpapers\petal.png" LogicalName="wallpapers/petal.png" />
+    <EmbeddedResource Include="wallpapers\on-*.png" LogicalName="wallpapers/%(Filename)%(Extension)" />
     <EmbeddedResource Include="wallpapers\*.jpg" LogicalName="wallpapers/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

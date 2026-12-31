@@ -85,7 +85,7 @@ namespace FloatingDock
         /// <summary>Panel dock'un temasini giyer: zemin, kenar ve koselerdeki susler. Tema degistiyse acilirken yenilenir.</summary>
         void Dress()
         {
-            var k = DockLook.Now; if (backing == null || k == dressed) return; dressed = k;
+            var k = DockLook.Now; if (backing == null || DockLook.Outfit == dressed) return; dressed = DockLook.Outfit;
             backing.Background = DockLook.Panel(Theme.Brush(Theme.PanelTint));
             rimHost.Children.Clear(); rimHost.Children.Add(DockLook.Rim(k, Theme.Dark, Theme.RadiusPanel, () => Theme.ClayLight(Theme.RadiusPanel)));
             trimHost.Children.Clear(); if (DockLook.Trim(k, Theme.Dark, 1.05) is { } t) trimHost.Children.Add(t);

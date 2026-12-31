@@ -141,6 +141,16 @@ namespace FloatingDock
         /// <summary>v2.3: kullanicinin yaptigi temalar (OwnThemes); hareketli duvar kagidi: hareket, yogunluk (%), pilde dursun.</summary>
         public List<OwnTheme> OwnThemes { get; set; } = new List<OwnTheme>();
         public string LiveWall { get; set; } = "";
+        /// <summary>v2.3: LiveWall "video" iken donen dosya.</summary>
+        public string LiveVideo { get; set; } = "";
+        /// <summary>v2.3: dock ve paneller calan sarkinin kapagindan renk alir.</summary>
+        public bool DockSong { get; set; }
+        /// <summary>v2.3 masaustu saati: "" | dag | buyuk | yigin | elyazi | yazi | duvar.</summary>
+        public string DeskClock { get; set; } = "";
+        public int DeskClockSize { get; set; } = 100;
+        public string DeskClockPlace { get; set; } = "ust";
+        /// <summary>beyaz | vurgu | koyu</summary>
+        public string DeskClockInk { get; set; } = "beyaz";
         public int LiveAmount { get; set; } = 100;
         public bool LiveBattery { get; set; } = true;
         public bool DockFocus { get; set; } = true;

@@ -484,6 +484,7 @@ namespace FloatingDock
                 Flyout.SecondaryButton("Keskin", () => Style("medium", 4, 100, "none", 0))));
             Group("Dock temaları", "Renk, süs ve arada bir süzülen yapraklar. Tasarruf ayarında hareket etmez");
             pane.Children.Add(DockLooks());
+            Row("Müziğe uyan dock", "Çalan şarkının kapak rengi dock'a ve panellere yayılır. Müzik durunca teman geri gelir", Tog("Müziğe uyan dock", S.DockSong, v => S.DockSong = v));
             Row("Performans", "Zayıf bilgisayarda Tasarruf'u seç", PerfSeg());
             Group("Görünüm");
             Row("Boyut", null, Seg(new[] { "Küçük", "Orta", "Büyük" }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v));
@@ -1537,6 +1538,15 @@ namespace FloatingDock
             Group("Hareketli duvar kâğıtları", "Tıkla, masaüstün canlansın. Pencere ekranı kaplayınca, oyunda ve kilit ekranında kendiliğinden durur");
             if (Perf.Saver) Note("Performans “Tasarruf”ta olduğu için şu an hareket etmez.");
             var wp = new WrapPanel(); string here = Wallpapers.Selected(LivePreview.PrimaryMonitor);
+            {
+                // kendi videosu: ilk kutu
+                bool have = System.IO.File.Exists(S.LiveVideo ?? ""), on = have && LiveWall.Now == "video"; var ic = Flyout.Icon("\uE714", 26, Theme.TextSecondary);
+                var g = new Grid { Width = 170, Height = 96, Children = { new Border { CornerRadius = new CornerRadius(11), Background = Theme.Ink(Theme.SurfaceHover) }, ic } };
+                var card = new StackPanel { Margin = new Thickness(7) }; card.Children.Add(g); var nm = T(have ? System.IO.Path.GetFileNameWithoutExtension(S.LiveVideo) : "Kendi videon", Theme.Body, Theme.TextPrimary, Theme.Bold); nm.MaxWidth = 164; nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
+                var b = Flyout.Clickable(card, () => { if (have && !on) { S.LiveWall = "video"; Changed(false, true); Redraw(); } else PickVideo(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4); b.ToolTip = have ? S.LiveVideo : "Bilgisayarından bir video seç";
+                System.Windows.Automation.AutomationProperties.SetName(b, "Kendi videon" + (on ? ", seçili" : "")); wp.Children.Add(b);
+            }
             foreach (var x in LiveWall.Sets)
             {
                 var z = x; bool on = LiveWall.Now == z.effect && here == z.wall;
@@ -1557,11 +1567,23 @@ namespace FloatingDock
                 b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 0, 7, 7);
                 System.Windows.Automation.AutomationProperties.SetName(b, "Hareket: " + name + (on ? ", seçili" : "")); chips.Children.Add(b);
             }
+            if (LiveWall.Now == "video")
+            {
+                if (LiveWall.BadVideo == S.LiveVideo) Note("Bu video açılamadı, biçimini Windows tanımıyor. MP4 (H.264) olanları dene.");
+                Row("Videon", "Sessiz oynar, bitince başa döner. Dosyayı silme ya da taşıma", Flyout.SecondaryButton("Başka video seç…", PickVideo));
+            }
             Block("Hareket", "Şu anki duvar kâğıdının üstüne gelir. Kendi fotoğrafına da olur", chips);
             if (LiveWall.State == "olmadi") Note("Bu bilgisayarda masaüstünün arkasına yerleşemedi. Resmin yine duvar kâğıdı olarak kalır.");
             if (LiveWall.Now.Length == 0) return;
-            Slider("Yoğunluk", null, 40, 160, S.LiveAmount, x => "%" + Math.Round(x), x => S.LiveAmount = (int)Math.Round(x));
+            if (LiveWall.Now != "video") Slider("Yoğunluk", null, 40, 160, S.LiveAmount, x => "%" + Math.Round(x), x => S.LiveAmount = (int)Math.Round(x));
             if (Battery.HasBattery) Row("Pilde dursun", "Şarja takınca yeniden başlar", Tog("Pilde dursun", S.LiveBattery, v => S.LiveBattery = v));
+        }
+
+        void PickVideo()
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Title = "Duvar kâğıdı olacak videoyu seç", Filter = LiveWall.VideoFilter, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) };
+            if (d.ShowDialog(this) != true) return;
+            S.LiveVideo = d.FileName; S.LiveWall = "video"; Changed(false, true); Redraw();
         }
 
         async Task UseLive(string wall, string effect)
@@ -1844,10 +1866,35 @@ namespace FloatingDock
             Row("Windows bildirim ayarları", "Telefon Bağlantısı'nın Windows bildirimlerini aç / kapat", Flyout.SecondaryButton("Aç", PhoneLink.OpenNotificationSettings));
         }
 
+        // ---------------- masaustu saati ----------------
+        void Clocks()
+        {
+            Group("Masaüstü saati", "Pencerelerin arkasında durur, simgelerine basmanı engellemez");
+            var wp = new WrapPanel(); var n = DateTime.Now; string here = Wallpapers.Selected(LivePreview.PrimaryMonitor); string back = DesktopClock.HasDepth(here) ? here : "dag-evi";
+            foreach (var (key, name) in DesktopClock.Styles)
+            {
+                var k = key; bool on = DesktopClock.Now == k; var g = new Grid { Width = 150, Height = 88, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, 150, 88), 11, 11) };
+                g.Children.Add(new Image { Source = Wallpapers.Thumbnail(back), Stretch = Stretch.UniformToFill });
+                if (k.Length > 0) { g.Children.Add(new Border { Background = new SolidColorBrush(Color.FromArgb(60, 0, 0, 0)) }); g.Children.Add(new Viewbox { Margin = new Thickness(14, 9, 14, 9), Child = DesktopClock.Face(k, n, Brushes.White, false) }); }
+                var card = new StackPanel { Margin = new Thickness(7) }; card.Children.Add(g); var nm = T(name, Theme.Body, Theme.TextPrimary, on ? Theme.Bold : Theme.Regular); nm.Margin = new Thickness(4, 7, 0, 0); card.Children.Add(nm);
+                var b = Flyout.Clickable(card, () => { S.DeskClock = k; Changed(false, true); Redraw(); }, Theme.RadiusLg, on ? Theme.SurfaceSelected : Theme.SurfaceIdle);
+                b.BorderBrush = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeSubtle); b.Margin = new Thickness(0, 3, 7, 4); System.Windows.Automation.AutomationProperties.SetName(b, "Masaüstü saati: " + name + (on ? ", seçili" : "")); wp.Children.Add(b);
+            }
+            pane.Children.Add(wp); if (DesktopClock.Now.Length == 0) return;
+            if (DesktopClock.Now == "dag")
+            {
+                if (!DesktopClock.HasDepth(here) || LiveWall.Now == "video") Note("Saat dağların, bulutların ya da çiçeklerin arkasına şu duvar kâğıtlarında girer: Dağ Evi, Göl Evi, Samanyolu, Bulut Denizi, Pembe Bulutlar, Sakura Dalı. Diğerlerinde önde durur.");
+            }
+            else Row("Yeri", null, Seg(DesktopClock.Places.Select(p => p.name).ToArray(), DesktopClock.Places.Select(p => p.key).ToArray(), S.DeskClockPlace, v => S.DeskClockPlace = v));
+            Slider("Boyu", null, 50, DesktopClock.Now == "dag" ? 130 : 180, S.DeskClockSize, x => "%" + Math.Round(x), x => S.DeskClockSize = (int)Math.Round(x));
+            if (DesktopClock.Now != "duvar") Row("Rengi", "Açık renk duvar kâğıdında Koyu daha iyi okunur", Seg(new[] { "Beyaz", "Vurgu", "Koyu" }, new[] { "beyaz", "vurgu", "koyu" }, S.DeskClockInk, v => S.DeskClockInk = v));
+        }
+
         // ================= 7. Masaustu bilesenleri =================
         void BuildWidgets()
         {
             Row("Masaüstü bileşenleri", "Kartlar masaüstünde, pencerelerin arkasında", Tog("Masaüstü bileşenleri", S.DesktopWidgets, v => S.DesktopWidgets = v));
+            Clocks();
             Group("Kartlar");
             Row("Hava durumu", "Sıcaklık, durum, en yüksek / en düşük ve yağmur uyarısı", Tog("Hava durumu kartı", S.WidgetWeather, v => S.WidgetWeather = v));
             Row("Şimdi çalıyor", "Kapak, şarkı ve önceki / oynat / sonraki", Tog("Şimdi çalıyor kartı", S.WidgetMusic, v => S.WidgetMusic = v));

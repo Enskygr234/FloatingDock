@@ -114,7 +114,7 @@ foreach ($x in @("ton", $false), @("gdi", $true), @("ton takil", $true)) {
   Shot "kayit-kapsul-$($x[0])" $ust; if ($x[1]) { Shot "kayit-dock" $alt }
   if ($x[0] -like "*takil*") { Start-Sleep -Seconds 9; Shot "kayit-kurtarma" $ust }
   # gercek fare: kapsuldeki kare dugme
-  $e = Bul "Kaydı durdur"; if ($x[1] -and $x[0] -eq "gdi") { Sonuc "kayit durdur dugmesi gdi" (Bas "Kaydı durdur") } else { Fare ($sc.Width / 2 + 49) 25; Start-Sleep -Milliseconds 500; [W2]::Tikla(); Start-Sleep -Milliseconds 120; Shot "kayit-kaydediliyor-$($x[0])" $ust; Sonuc "kayit durdur fareyle $($x[0])" ([bool]$e) }
+  $e = Bul "Kaydı durdur"; if ($x[1] -and $x[0] -eq "gdi") { Sonuc "kayit durdur dugmesi gdi" (Bas "Kaydı durdur") } else { Fare ($sc.Width / 2 + 49) 25; Start-Sleep -Milliseconds 500; [W2]::Tikla(); Start-Sleep -Milliseconds 120; Shot "kayit-kaydediliyor-$($x[0])" $ust; Start-Sleep -Milliseconds 700; Sonuc "kayit durdur fareyle $($x[0])" ([bool]$e -and !(Bul "Wi-Fi, a")) }
   Start-Sleep -Milliseconds 2500; Sonuc "kayit gercekten durdu $($x[0])" (!(Get-ChildItem $vid -Filter *.mp4 -ErrorAction SilentlyContinue | Where-Object { try { $h = [IO.File]::Open($_.FullName, "Open", "ReadWrite", "None"); $h.Close(); $false } catch { $true } })); Shot "kayit-bitti-$($x[0])"
   $v = Get-ChildItem $vid -Filter *.mp4 -ErrorAction SilentlyContinue | Select-Object -Last 1; Sonuc "kayit dosyasi $($x[0])" ($v -and $v.Length -gt 20000 -and !$p.HasExited) "$($v.Length)"; if ($v) { Copy-Item $v.FullName "$o\kayit-$($x[0]).mp4" }
   Kapat

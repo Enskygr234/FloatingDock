@@ -268,7 +268,7 @@ namespace FloatingDock
             pill.PreviewMouseMove += OnDragMove;
             pill.PreviewMouseLeftButtonUp += (s, e) => { pressed = false; if (dragging) { e.Handled = true; EndDrag(); } }; // surukleme tiklama sayilmasin
             pill.LostMouseCapture += (s, e) => EndDrag();
-            pill.MouseLeftButtonUp += (s, e) => { if (!Settings.Current.GlassPanel || dragging || state is not ("status" or "statusx")) return; e.Handled = true; OpenPanel(); };
+            pill.MouseLeftButtonUp += (s, e) => { if (!Settings.Current.GlassPanel || dragging || (DateTime.Now - recPress).TotalMilliseconds < 1500 || state is not ("status" or "statusx")) return; e.Handled = true; OpenPanel(); };
             var menu = new System.Windows.Controls.ContextMenu();
             var center = new MenuItem { Header = "Adayı ortaya al" };
             center.Click += (s, e) => { Settings.Current.IslandX = 0.5; Settings.Current.SaveQuiet(); Place(); };

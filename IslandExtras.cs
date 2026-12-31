@@ -78,7 +78,7 @@ namespace FloatingDock
         }
 
         // ================= ekran kaydi =================
-        Ellipse recDot; TextBlock recTime; ClickBorder recStop;
+        Ellipse recDot; TextBlock recTime; ClickBorder recStop; DateTime recPress;
         FrameworkElement BuildRec()
         {
             var g = new Grid { Width = 148, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
@@ -86,7 +86,7 @@ namespace FloatingDock
             recDot = new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; sp.Children.Add(recDot);
             recTime = Text(14, Brushes.White); recTime.FontWeight = Theme.Bold; System.Windows.Documents.Typography.SetNumeralAlignment(recTime, FontNumeralAlignment.Tabular); sp.Children.Add(recTime); g.Children.Add(sp);
             var stop = recStop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Kaydı durdur (Ctrl + Alt + R)", Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
-            stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonDown += (s, e) => { e.Handled = true; Recorder.Stop(); };
+            stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonDown += (s, e) => { e.Handled = true; recPress = DateTime.Now; Recorder.Stop(); }; // parmak kalkinca kapsule tiklanmis sayilmasin
             System.Windows.Automation.AutomationProperties.SetName(stop, "Kaydı durdur"); g.Children.Add(stop);
             return g;
         }

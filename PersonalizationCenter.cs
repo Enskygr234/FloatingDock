@@ -819,6 +819,12 @@ namespace FloatingDock
             Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
             Row("Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler", Tog("Yoran uygulamayı söylesin", S.HeavyAlert, v => S.HeavyAlert = v));
             Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));
+            Group("Ekran kaydı", "Denetim ekranındaki kamera düğmesiyle ya da kapsüle sağ tıklayıp başlat. Farenin durduğu ekranı kaydeder, Ctrl + Alt + R durdurur. Dosya yalnız senin bilgisayarında kalır: Videolar, Ekran kayıtları");
+            Row("Bilgisayarın sesi", "Müzik, video, oyun sesi kayda girer", Tog("Bilgisayarın sesi", S.RecSound, v => S.RecSound = v));
+            Row("Mikrofon", "Kendi sesin de kayda girer. Sen açmadan kapalıdır", Tog("Mikrofon", S.RecMic, v => S.RecMic = v));
+            Row("3-2-1 geri sayım", null, Tog("3-2-1 geri sayım", S.RecCount, v => S.RecCount = v));
+            Row("Dock'ta kayıt düğmesi", "Tek tıkla başlat, tek tıkla durdur", Tog("Dock'ta kayıt düğmesi", S.DockRecord, v => S.DockRecord = v));
+            Group("Haberler");
             Row("Mesajın uygulaması görünsün", "WhatsApp gibi bir mesaj gelince uygulamanın simgesi, sen bakana kadar kapsülde kalır", Tog("Mesajın uygulaması görünsün", S.MessageBadge, v => S.MessageBadge = v));
             Row("İnternet haberi", "İnternet gidince ve gelince kapsül söyler, surat üzülür", Tog("İnternet haberi", S.InternetNote, v => S.InternetNote = v));
             Row("İndirme haberi", "Tarayıcıdan inen dosya bitince söyler, tıklayınca klasörü açılır", Tog("İndirme haberi", S.DownloadNote, v => S.DownloadNote = v));

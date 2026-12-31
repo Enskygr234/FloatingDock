@@ -154,7 +154,7 @@ namespace FloatingDock
             var foot = new DockPanel { Margin = new Thickness(-5, 0, -5, 0), LastChildFill = false };
             foreach (var (g, n, act) in new (string, string, Action)[]
             {
-                ("\uE8C6", "Ekran alıntısı", () => Away(() => Go("ms-screenclip:"))), ("\uE70B", "Hızlı not", () => Away(() => DockManager.Main?.BarOpen("notes", null, true))),
+                ("\uE8C6", "Ekran alıntısı", () => Away(() => Go("ms-screenclip:"))), ("\uE714", "Ekran kaydı", () => Away(Recorder.Toggle)), ("\uE70B", "Hızlı not", () => Away(() => DockManager.Main?.BarOpen("notes", null, true))),
                 ("\uE72E", "Kilitle", () => Away(SecurityLock.LockOrSetup)), ("\uE8EA", "Telefon", () => Away(() => Hub.OpenPhonePanel?.Invoke())),
                 ("\uE7E8", "Güç", () => { sure = null; power.Visibility = power.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; Power(); }),
             })

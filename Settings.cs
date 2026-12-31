@@ -52,6 +52,11 @@ namespace FloatingDock
         public string TopStyleBefore { get; set; } = "classic";
         /// <summary>v2.2 kapsul eklentileri.</summary>
         public bool ShotPreview { get; set; } = true;
+        /// <summary>v2.3 ekran kaydi: bilgisayarin sesi, mikrofon (istenmedikce kapali), 3-2-1, dock dugmesi.</summary>
+        public bool RecSound { get; set; } = true;
+        public bool RecMic { get; set; }
+        public bool RecCount { get; set; } = true;
+        public bool DockRecord { get; set; }
         public bool PrivacyDot { get; set; } = true;
         public bool NewYearCountdown { get; set; } = true;
         /// <summary>Windows isi bolgesi CPU isisi degildir (cogu bilgisayarda sabit, uydurma bir deger): istenmedikce gosterme.</summary>

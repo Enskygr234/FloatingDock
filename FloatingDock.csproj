@@ -6,6 +6,7 @@
     <!-- ManagedShell (tepsi) System.Windows.Forms kullanir; tek exe'ye girmezse dock acilista coker -->
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>FloatingDock</AssemblyName>
     <Version>2.3.0</Version>

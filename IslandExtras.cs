@@ -77,6 +77,24 @@ namespace FloatingDock
             shotPhone.Visibility = PhoneSync.Connected ? Visibility.Visible : Visibility.Collapsed;
         }
 
+        // ================= ekran kaydi =================
+        Ellipse recDot; TextBlock recTime;
+        FrameworkElement BuildRec()
+        {
+            var g = new Grid { Width = 148, Height = 34, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            recDot = new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; sp.Children.Add(recDot);
+            recTime = Text(14, Brushes.White); recTime.FontWeight = Theme.Bold; System.Windows.Documents.Typography.SetNumeralAlignment(recTime, FontNumeralAlignment.Tabular); sp.Children.Add(recTime); g.Children.Add(sp);
+            var stop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Kaydı durdur (Ctrl + Alt + R)", Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
+            stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonUp += (s, e) => { e.Handled = true; Recorder.Stop(); };
+            System.Windows.Automation.AutomationProperties.SetName(stop, "Kaydı durdur"); g.Children.Add(stop);
+            return g;
+        }
+        void UpdateRec()
+        {
+            var t = Recorder.Elapsed; recTime.Text = Recorder.Time(t); recDot.Opacity = !Theme.Motion || (int)t.TotalSeconds % 2 == 0 ? 1 : .35;
+        }
+
         // ================= kapsule dosya birak: telefona =================
         bool dropping; DispatcherTimer dropLeave; TextBlock dropText, dropSub, dropGlyph;
 
@@ -285,7 +303,7 @@ namespace FloatingDock
         /// <summary>Kurulum: gorunumler, olaylar.</summary>
         void BuildExtras(Grid host)
         {
-            views["shot"] = BuildShot(); views["drop"] = BuildDrop(); views["toast"] = BuildToast(); views["ny"] = BuildNy();
+            views["shot"] = BuildShot(); views["drop"] = BuildDrop(); views["toast"] = BuildToast(); views["ny"] = BuildNy(); views["rec"] = BuildRec(); Recorder.Changed += () => { UpdateRec(); ApplyState(); };
             privDot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             WireDrop();
             Life.NetChanged += ok => Dispatcher.BeginInvoke(new Action(() =>
@@ -323,6 +341,7 @@ namespace FloatingDock
         {
             if (state == "shot" && hovering) shotUntil = DateTime.Now.AddSeconds(2);
             if (tickNo % (2 * Perf.IslandPerSecond) == 0 && !Perf.Away) Privacy.Poll();
+            if (Recorder.On) UpdateRec();
             CheckCaps();
             if (!Perf.Away) Life.Tick();
             if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !Settings.Current.CalmMode && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
@@ -350,6 +369,7 @@ namespace FloatingDock
             {
                 case "shot": w = 400; h = 92; r = 20; return true;
                 case "drop": w = 330; h = 58; r = 20; return true;
+                case "rec": w = 148; h = 34; r = 17; return true;
                 case "toast": w = Math.Max(220, Math.Min(380, MeasureToast() + 44)); h = 40; r = 20; return true;
                 case "nyf": w = 150; h = 70; r = 35; return true;
                 case "nyp": w = 340; h = 62; r = 31; return true;

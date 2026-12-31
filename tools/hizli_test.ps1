@@ -91,6 +91,20 @@ foreach ($q in 1..6) { $p = Start-Process $exe -ArgumentList "--demo" -PassThru;
 Set-Content "$o\bozuk.mp4" "bu video degil"; Ayar @{ LiveVideo = "$o\bozuk.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "video-bozuk"; Sonuc "bozuk video cokertmiyor" (!$p.HasExited); Kapat
 Ayar @{ LiveVideo = "C:\yok\yok.mp4" }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "silinmis video cokertmiyor" (!$p.HasExited -and [LW]::Say() -eq 0); Kapat; Ayar @{ LiveWall = ""; LiveVideo = ""; DesktopWidgets = $true }
 foreach ($x in @("bilesen", 0), @("duvar", 0)) { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $x[0], "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "ayar-$($x[0])"; if ($x[0] -eq "bilesen") { Sonuc "saat ayari secildi" (Bas "Masaüstü saati: Büyük"); Start-Sleep -Seconds 1; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "saat ayari kaydi" ($j.DeskClock -eq "buyuk") }; Kapat }; Ayar @{ DeskClock = "" }
+# ekran kaydi: iki yol + yapay ses
+$vid = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Ekran kayıtları"
+foreach ($x in @("ton", $false), @("gdi", $true)) {
+  Ayar @{ DesignVersion = 2030; Theme = "dark"; TopStyle = "classic"; IslandX = 0.5; DockRecord = $x[1]; RecSound = $true }; $env:FD_REC = $x[0]; Remove-Item "$vid\*.mp4" -ErrorAction SilentlyContinue
+  Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11
+  if ($x[1]) { Fare 300 500; Sonuc "kayit dock dugmesi" (Bas "Ekran kaydı") } else { Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Shot "kayit-panel"; Sonuc "kayit panel dugmesi" (Bas "Ekran kaydı") }
+  Start-Sleep -Milliseconds 900; Shot "kayit-sayac-$($x[0])"; Start-Sleep -Milliseconds 3400; $p.Refresh(); $c0 = $p.TotalProcessorTime
+  foreach ($q in 0..15) { Fare (150 + 45 * $q) (300 + 8 * $q); Start-Sleep -Milliseconds 300 }; $p.Refresh(); Yaz "kayit islemci $($x[0]): 5 sn'de $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms, bellek $([Math]::Round($p.PrivateMemorySize64 / 1MB)) MB"
+  Shot "kayit-kapsul-$($x[0])" $ust; if ($x[1]) { Shot "kayit-dock" $alt }
+  Sonuc "kayit durdur dugmesi $($x[0])" (Bas "Kaydı durdur"); Start-Sleep -Milliseconds 2500; Shot "kayit-bitti-$($x[0])"
+  $v = Get-ChildItem $vid -Filter *.mp4 -ErrorAction SilentlyContinue | Select-Object -Last 1; Sonuc "kayit dosyasi $($x[0])" ($v -and $v.Length -gt 20000 -and !$p.HasExited) "$($v.Length)"; if ($v) { Copy-Item $v.FullName "$o\kayit-$($x[0]).mp4" }
+  Kapat
+}
+$env:FD_REC = ""; Ayar @{ DockRecord = $false }
 if ($env:DUVAR) { foreach ($x in @("dag-evi", "kar"), @("samanyolu", "yildiz"), @("sakura-dali", "sakura"), @("bulut-denizi", "bulut"), @("derin-mavi", "baloncuk"), @("gol-evi", "ates"), @("yagmurlu-cam", "yagmur"), @("pembe-bulutlar", "kalp")) {
   Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\uygula.txt`"", "apply", $x[0] -Wait; Ayar @{ LiveWall = $x[1] }
   (New-Object -ComObject Shell.Application).MinimizeAll(); Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "canli-$($x[1])"; Start-Sleep -Milliseconds 900; Shot "canli2"

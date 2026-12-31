@@ -282,11 +282,12 @@ namespace FloatingDock
             var colorItem = new MenuItem { Header = "Renk seçici" };
             colorItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(ColorPicker.Start), DispatcherPriority.ApplicationIdle); // menu kapansin, goruntuye girmesin
             var petItem = new MenuItem(); petItem.Click += (s, e) => { Settings.Current.Pet = !Settings.Current.Pet; Settings.Current.Save(); };
+            var recItem = new MenuItem(); recItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(Recorder.Toggle), DispatcherPriority.ApplicationIdle); menu.Opened += (s, e) => recItem.Header = Recorder.Busy ? "Ekran kaydını durdur" : "Ekran kaydı";
             menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? "Surat yukarıda kalsın" : "Suratı dock'a sal";
             var calm = new MenuItem { Header = "Sakin mod", IsCheckable = true, ToolTip = "Küçük haberler susar; mesajlar, alarm ve kamera uyarısı kalır" };
             calm.Click += (s, e) => { Settings.Current.CalmMode = calm.IsChecked; Settings.Current.Save(); };
             menu.Opened += (s, e) => calm.IsChecked = Settings.Current.CalmMode;
-            menu.Items.Insert(0, calm); menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, colorItem); menu.Items.Insert(4, new Separator());
+            menu.Items.Insert(0, calm); menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, recItem); menu.Items.Insert(2, colorItem); menu.Items.Insert(5, new Separator());
             menu.Items.Add(opts);
             pill.ContextMenu = menu;
             pill.MouseEnter += (s, e) => { if (!hovering) hoverAt = DateTime.Now; if (!hovering && !edge && state == "line") { restHoverAt = DateTime.Now; restDwell = 600; } hovering = true; ApplyState(); Petals(); };
@@ -926,6 +927,7 @@ namespace FloatingDock
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
             else if (Settings.Current.TopSmart && PhoneSync.Transfer != null) s = "transfer";
+            else if (Recorder.On) s = "rec";
             else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : Settings.Current.TopShrink && !dragging && DockWindow.AnyMaximized(Screens.Primary) ? "timermini" : "timer";
             else if (!Settings.Current.DockMedia && cur != null && (cur.Playing || hovering || (now - pausedAt).TotalSeconds < 8)) s = hovering && !dragging ? "expanded" : "compact";
             else if (!Settings.Current.TopCapsule || statusRow.Children.Count == 0) s = "none";

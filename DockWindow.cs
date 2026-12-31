@@ -107,7 +107,7 @@ namespace FloatingDock
         static string VisualSig()
         {
             var s = Settings.Current;
-            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.DockLook, s.DockNotes, s.DockFocus, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired, Perf.Saver);
+            return string.Join("|", s.DockSize, s.DockTiles, s.DockRadius, s.DockOpacity, s.DockMedia, s.DockStatus, s.DockClock, s.TrayButton, s.LockButton, s.DockPhone, s.DockClips, s.DockLook, s.DockNotes, s.DockFocus, s.DockRecord, s.ClipHistory, s.DockMediaColor, PhoneSync.Paired, Perf.Saver);
         }
 
         /// <summary>Gorunum ayari degisti: kapsulu yeniden kur (yeniden baslatma gerekmez).</summary>
@@ -167,7 +167,7 @@ namespace FloatingDock
                 Hub.HistoryChanged -= historyHandler;
                 Hub.MediaChanged -= mediaHandler;
                 PhoneSync.Changed -= phoneHandler;
-                IslandTimer.Changed -= focusHandler;
+                IslandTimer.Changed -= focusHandler; Recorder.Changed -= ShowRec;
                 Settings.Current.Changed -= settingsHandler;
                 preview.Close();
                 line?.Close();
@@ -203,7 +203,7 @@ namespace FloatingDock
             phoneHandler = () => Dispatcher.BeginInvoke(new Action(() => { var vs = VisualSig(); if (vs != visualSig) { visualSig = vs; RebuildUi(); } else ShowPhone(); }));
             PhoneSync.Changed += phoneHandler;
             focusHandler = () => Dispatcher.BeginInvoke(new Action(ShowFocus));
-            IslandTimer.Changed += focusHandler;
+            IslandTimer.Changed += focusHandler; Recorder.Changed += ShowRec;
             Hub.MediaChanged += mediaHandler;
 
             timers.Add(Perf.Timer(() => Perf.WindowsMs, Refresh));
@@ -256,7 +256,7 @@ namespace FloatingDock
             row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
-            mediaPart = null; mediaTint = null; unreadBadge = null; volGlyph = null; phoneText = null; focusGlyph = null; focusZone = null;
+            mediaPart = null; mediaTint = null; unreadBadge = null; volGlyph = null; phoneText = null; focusGlyph = null; focusZone = null; recGlyph = null; recZone = null;
             timeText = new TextBlock(); dateText = new TextBlock();
             if (Settings.Current.DockMedia) row.Children.Add(mediaPart = BuildMedia());
             if (Settings.Current.DockStatus || Settings.Current.DockClock) row.Children.Add(BuildStatus());
@@ -425,6 +425,11 @@ namespace FloatingDock
                     focusGlyph = Glyph("\uE916", 16);
                     part.Children.Add(focusZone = Zone(focusGlyph, "Odak modu", FocusClick, 9)); ShowFocus();
                 }
+                if (s.DockRecord)
+                {
+                    recGlyph = Glyph("\uE714", 16);
+                    part.Children.Add(recZone = Zone(recGlyph, "Ekran kaydı", Recorder.Toggle, 9)); ShowRec();
+                }
                 if (s.DockPhone && PhoneSync.Paired)
                 {
                     phoneText = Label(13, Theme.TextSecondary, Theme.Bold); phoneText.Margin = new Thickness(5, 0, 0, 0);
@@ -461,6 +466,14 @@ namespace FloatingDock
                 part.Children.Add(clock);
             }
             return part;
+        }
+
+        TextBlock recGlyph; Grid recZone;
+        void ShowRec()
+        {
+            if (recGlyph == null) return; bool on = Recorder.On || Recorder.Waiting;
+            recGlyph.Foreground = on ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Theme.Fg(); recGlyph.Text = on ? "\uE71A" : "\uE714";
+            var tip = on ? "Kaydı durdur" : "Ekran kaydı"; recZone.ToolTip = NameTip(tip, false); System.Windows.Automation.AutomationProperties.SetName(recZone, tip);
         }
 
         TextBlock focusGlyph; Grid focusZone; Action focusHandler;

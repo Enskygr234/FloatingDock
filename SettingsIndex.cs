@@ -86,6 +86,7 @@ namespace FloatingDock
             ("ust", "Davranış", ""),
             ("ust", "Sakin mod", "Küçük haberler susar: internet, indirme, klavye dili, pil, yoran uygulama. Mesajlar, alarm ve kamera uyarısı kalır"),
             ("ust", "Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili"),
+            ("ust", "Canlı takip", "Süren işler kapsülün yanında küçük yuvarlak olur: kayıt, sayaç, telefon dosyası, indirme. Tıklayınca kapsül onu gösterir"),
             ("ust", "Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir"),
             ("ust", "Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler"),
             ("ust", "Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder"),

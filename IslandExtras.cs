@@ -304,7 +304,7 @@ namespace FloatingDock
         /// <summary>Kurulum: gorunumler, olaylar.</summary>
         void BuildExtras(Grid host)
         {
-            views["shot"] = BuildShot(); views["drop"] = BuildDrop(); views["toast"] = BuildToast(); views["ny"] = BuildNy(); views["rec"] = BuildRec(); Recorder.Changed += () => { UpdateRec(); ApplyState(); };
+            views["shot"] = BuildShot(); views["drop"] = BuildDrop(); views["toast"] = BuildToast(); views["ny"] = BuildNy(); views["rec"] = BuildRec(); views["dl"] = BuildDownload(); Recorder.Changed += () => { UpdateRec(); ApplyState(); };
             privDot = new Ellipse { Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Collapsed, IsHitTestVisible = false };
             WireDrop();
             Life.NetChanged += ok => Dispatcher.BeginInvoke(new Action(() =>
@@ -343,6 +343,7 @@ namespace FloatingDock
             if (state == "shot" && hovering) shotUntil = DateTime.Now.AddSeconds(2);
             if (tickNo % (2 * Perf.IslandPerSecond) == 0 && !Perf.Away) Privacy.Poll();
             if (Recorder.On) UpdateRec();
+            if (tickNo % Perf.IslandPerSecond == 0 && !Perf.Away) Downloads.Poll();
             CheckCaps();
             if (!Perf.Away) Life.Tick();
             if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !Settings.Current.CalmMode && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
@@ -370,6 +371,7 @@ namespace FloatingDock
             {
                 case "shot": w = 400; h = 92; r = 20; return true;
                 case "drop": w = 330; h = 58; r = 20; return true;
+                case "dl": w = 340; h = 58; r = 20; return true;
                 case "rec": w = 148; h = 34; r = 17; return true;
                 case "toast": w = Math.Max(220, Math.Min(380, MeasureToast() + 44)); h = 40; r = 20; return true;
                 case "nyf": w = 150; h = 70; r = 35; return true;

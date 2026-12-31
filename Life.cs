@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
@@ -159,6 +160,44 @@ namespace FloatingDock
                 watcher.EnableRaisingEvents = true;
             }
             catch (Exception ex) { Program.Log(ex); }
+        }
+
+        /// <summary>Su an suren indirme(ler): ad, inen bayt, bayt/sn, kac dosya. Yoksa null. Toplam boyu tarayici soylemez, o yuzden yuzde yok.</summary>
+        public static (string name, long size, double speed, int count)? Now { get; private set; }
+        static readonly Dictionary<string, (long size, DateTime grew, double speed, DateTime at)> parts = new Dictionary<string, (long, DateTime, double, DateTime)>(StringComparer.OrdinalIgnoreCase);
+        static int polling;
+
+        /// <summary>Saniyede bir: yarim dosyalarin boyuna bakar (icini okumaz). 8 sn'dir buyumeyen yarim dosya sayilmaz.</summary>
+        public static void Poll()
+        {
+            if (!Settings.Current.LiveTrack) { Now = null; return; }
+            if (System.Threading.Interlocked.Exchange(ref polling, 1) == 1) return;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var now = DateTime.Now; var dir = Folder; var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); (string name, long size, double speed, int count) t = ("", 0, 0, 0);
+                    if (Directory.Exists(dir)) foreach (var f in new DirectoryInfo(dir).EnumerateFiles())
+                    {
+                        if (!Temp.Contains(f.Extension)) continue;
+                        long len = f.Length; try { using var h = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); len = Math.Max(len, h.Length); } catch { }
+                        seen.Add(f.FullName); if (!parts.TryGetValue(f.FullName, out var p)) { parts[f.FullName] = (len, DateTime.MinValue, 0, now); continue; }
+                        double dt = Math.Max(.2, (now - p.at).TotalSeconds), sp = Math.Max(0, len - p.size) / dt; p = (len, len > p.size ? now : p.grew, p.speed == 0 ? sp : p.speed * .6 + sp * .4, now); parts[f.FullName] = p;
+                        if ((now - p.grew).TotalSeconds > 8) continue;
+                        t.count++; t.size += len; t.speed += p.speed; if (t.name.Length == 0) t.name = Nice(f.Name);
+                    }
+                    foreach (var k in parts.Keys.Where(k => !seen.Contains(k)).ToList()) parts.Remove(k);
+                    Now = t.count > 0 ? t : null;
+                }
+                catch (Exception ex) { Program.Log(ex); Now = null; }
+                finally { System.Threading.Interlocked.Exchange(ref polling, 0); }
+            });
+        }
+        /// <summary>Chrome gecici dosyada gercek adi yazmaz ("Unconfirmed 123"): bos doner. Firefox: ad.rastgele.zip.part.</summary>
+        static string Nice(string n)
+        {
+            var s = Path.GetFileNameWithoutExtension(n); if (System.Text.RegularExpressions.Regex.IsMatch(s, @"^(Unconfirmed|Onaylanmad|Doğrulanmad)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return "";
+            return System.Text.RegularExpressions.Regex.Replace(s, @"\.[A-Za-z0-9_-]{8}(?=\.[^.]+$)", "");
         }
 
         public static string SizeText(long b) => b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", new CultureInfo("tr-TR")) + " GB" : b >= 1 << 20 ? Math.Round(b / (double)(1 << 20)) + " MB" : Math.Max(1, b >> 10) + " KB";

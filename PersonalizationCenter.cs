@@ -816,6 +816,7 @@ namespace FloatingDock
             Group("Davranış");
             Row("Sakin mod", "Küçük haberler susar: internet, indirme, klavye dili, pil, yoran uygulama. Mesajlar, alarm ve kamera uyarısı kalır", Tog("Sakin mod", S.CalmMode, v => S.CalmMode = v));
             Row("Duruma göre değişsin", "Müzikte ses dalgası, dosya gelirken ilerleme, telefon şarja takılınca pili", Tog("Duruma göre değişsin", S.TopSmart, v => S.TopSmart = v));
+            Row("Canlı takip", "Süren işler kapsülün yanında küçük yuvarlak olur: kayıt, sayaç, telefon dosyası, indirme. Tıklayınca kapsül onu gösterir", Tog("Canlı takip", S.LiveTrack, v => S.LiveTrack = v));
             Row("Yaklaşık ısıyı göster", "Gerçek ısı okunamazsa anakartın ısı bölgesini gösterir. Çoğu bilgisayarda CPU ısısı değildir, yanlış olabilir", Tog("Yaklaşık ısıyı göster", S.ApproxTemp, v => S.ApproxTemp = v));
             Row("Yoran uygulamayı söylesin", "Bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler", Tog("Yoran uygulamayı söylesin", S.HeavyAlert, v => S.HeavyAlert = v));
             Row("Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca kapsülde çıkar: kaydet ya da telefona gönder", Tog("Ekran görüntüsü önizlemesi", S.ShotPreview, v => S.ShotPreview = v));

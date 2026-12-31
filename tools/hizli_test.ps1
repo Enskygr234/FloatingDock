@@ -103,6 +103,16 @@ foreach ($x in @("candy", "dark"), @("berry", "light"), @("plain", "dark")) {
   Ayar @{ StartStyle = "full"; StartTint = "winter"; DockLook = $x[0]; Theme = $x[1] }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; [void](Bas "Başlat"); Start-Sleep -Seconds 3; Shot "tambaslat-$($x[0])"
   $m = New-Object System.Drawing.Bitmap "$o\tambaslat-$($x[0]).png"; $c = $m.GetPixel($sc.Width - 30, 300); $m.Dispose(); $lac = ($c.B -gt $c.R + 25) -and ($c.R -lt 40); Sonuc "tam ekran baslat temasi $($x[0])" ($lac -eq ($x[0] -eq "plain")) "$($c.R),$($c.G),$($c.B)"; Kapat }
 Ayar @{ StartStyle = "dock"; StartTint = "theme"; DockLook = "plain"; Theme = "dark" }
+# canli takip: buyuyen indirme + sayac + kayit
+$ind = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path; $yar = "$ind\Oyun Yamasi.zip.opdownload"
+Ayar @{ DesignVersion = 2030; Theme = "dark"; TopStyle = "classic"; IslandX = 0.5; DockRecord = $true; LiveTrack = $true; RecCount = $false }; $env:FD_REC = "gdi"
+$is = Start-Job -ArgumentList $yar { param($y) $f = [IO.File]::Open($y, "Create", "Write", "ReadWrite, Delete"); $b = New-Object byte[] 1500000; foreach ($i in 1..400) { $f.Write($b, 0, $b.Length); $f.Flush(); Start-Sleep -Milliseconds 300 }; $f.Close() }
+Fare 20 600; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 14; Shot "canli-indirme" $ust; Sonuc "indirme yuvarlagi" ([bool](Bul "Canlı: İndirme"))
+[void](Bas "Ekran kaydı"); Start-Sleep -Seconds 4; Shot "canli-kayit" $ust; Sonuc "kayit varken indirme yaninda" ([bool](Bul "Canlı: İndirme"))
+$e = Bul "Canlı: İndirme"; if ($e) { $k = $e.Current.BoundingRectangle; Fare ($k.X + $k.Width / 2) ($k.Y + $k.Height / 2); Start-Sleep -Milliseconds 300; [W2]::Tikla() }; Start-Sleep -Milliseconds 1500; Shot "canli-ayrinti" (New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 300), 0, 600, 90); Sonuc "yuvarlaga basinca ayrinti, kayit yuvarlak oldu" ([bool](Bul "Canlı: Ekran kaydı"))
+Start-Sleep -Seconds 8; Sonuc "sonra kayda dondu" ([bool](Bul "Kaydı durdur")); [void](Bas "Kaydı durdur"); Start-Sleep -Seconds 3
+Stop-Job $is; Remove-Job $is -Force; Start-Sleep -Seconds 1; Remove-Item $yar -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 11; Sonuc "indirme bitince yuvarlak gitti" (!(Bul "Canlı: İndirme")); $p.Refresh(); $c0 = $p.TotalProcessorTime; Start-Sleep -Seconds 10; $p.Refresh(); Yaz "bosta islemci: 10 sn'de $([Math]::Round(($p.TotalProcessorTime - $c0).TotalMilliseconds)) ms"; Kapat
+$env:FD_REC = ""; Ayar @{ RecCount = $true; DockRecord = $false }
 # ekran kaydi: iki yol + yapay ses
 $vid = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Ekran kayıtları"
 foreach ($x in @("ton", $false), @("gdi", $true), @("ton takil", $true)) {

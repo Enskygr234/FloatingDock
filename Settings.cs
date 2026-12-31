@@ -165,6 +165,8 @@ namespace FloatingDock
         public bool DockFocus { get; set; } = true;
         public bool DockMediaColor { get; set; } = true;
         public bool TopSmart { get; set; } = true;
+        /// <summary>v2.3 canli takip: suren isler kapsulun yaninda yuvarlak olarak durur.</summary>
+        public bool LiveTrack { get; set; } = true;
         /// <summary>Oyun modu: tam ekran oyunda bildirimleri sustur; kosede sicaklik.</summary>
         public bool GameMode { get; set; } = true;
         public bool GameOverlay { get; set; } = true;

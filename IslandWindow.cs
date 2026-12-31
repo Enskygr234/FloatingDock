@@ -19,7 +19,7 @@ namespace FloatingDock
     /// <summary>Ekranin ust ortasinda: calan medya ve gelen bildirimler (Dynamic Island tarzi).</summary>
     partial class IslandWindow : Window
     {
-        const double WinW = 680, WinH = 190;
+        const double WinW = 800, WinH = 190;
         static readonly Color DefaultAccent = Theme.AccentOnDark;
         static readonly FontFamily UiFont = Theme.Ui;
         static readonly FontFamily IconFont = Theme.Icons;
@@ -88,7 +88,7 @@ namespace FloatingDock
         }
         /// <summary>Sakura stilinde suzulen yapraklar (yalniz arada bir, kisa sure).</summary>
         readonly Canvas petals = new Canvas { IsHitTestVisible = false, ClipToBounds = true };
-        DateTime petalsAt; double pillTargetH = 34;
+        DateTime petalsAt; double pillTargetH = 34, pillTop = 8;
         static readonly Random petalRnd = new Random();
         /// <summary>Gece stili: rastgele yerlerde yildizlar belirip soner.</summary>
         void Twinkle(double w, double h, int count, params uint[] colors)
@@ -326,7 +326,8 @@ namespace FloatingDock
             foreach (var v in views.Values) { host.Children.Add(v); v.Visibility = Visibility.Collapsed; v.Opacity = 0; }
             host.Margin = new Thickness(1); // kenar cizgisi kadar
             pill.Child = new Grid { Children = { halo, pillCache, orbit, petals, host, privDot, badge } };
-            return new Grid { Children = { pill } };
+            BuildDots();
+            return new Grid { Children = { dotLayer, pill } };
         }
 
         // ---------------- Akilli kapsul: dosya aktarimi, telefon sarji, muzik dalgasi ----------------
@@ -926,6 +927,7 @@ namespace FloatingDock
             else if (ExtraState(false) is string ex2) s = ex2;
             else if (now < osdUntil) s = "osd";
             else if (now < batUntil) s = "battery";
+            else if (FocusState() is string fs) s = fs;
             else if (Settings.Current.TopSmart && PhoneSync.Transfer != null) s = "transfer";
             else if (Recorder.On) s = "rec";
             else if (IslandTimer.Active) s = hovering && !dragging ? "timerx" : Settings.Current.TopShrink && !dragging && DockWindow.AnyMaximized(Screens.Primary) ? "timermini" : "timer";
@@ -946,7 +948,7 @@ namespace FloatingDock
             {
                 statusRow.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 // LayoutTransform olcuye dahil: once olceksiz genislik; pencereye sigmayan uzun kapsul biraz kuculur
-                double raw = statusRow.DesiredSize.Width / statusScale + 34, k = Math.Min(Math.Clamp(Settings.Current.TopScale / 100.0, 0.7, 1.6), (WinW - 24) / raw);
+                double raw = statusRow.DesiredSize.Width / statusScale + 34, k = Math.Min(Math.Clamp(Settings.Current.TopScale / 100.0, 0.7, 1.6), 656 / raw);
                 if (Math.Abs(k - statusScale) > 0.005) { statusScale = k; statusRow.LayoutTransform = new ScaleTransform(k, k); }
                 w = Math.Ceiling(raw * k) + (badgeOn ? 24 : 0); h = Math.Round(CapsuleStyle.Height(CapsuleStyle.Now) * k); r = Math.Min(h / 2, CapsuleStyle.Radius(CapsuleStyle.Now) * k);
                 if (statusRow.RenderTransform is not TranslateTransform bt) statusRow.RenderTransform = bt = new TranslateTransform();
@@ -986,7 +988,8 @@ namespace FloatingDock
 
             if (w > 0) { pillW = w; Place(true); }
             var dur = TimeSpan.FromMilliseconds(w > 0 ? 300 : 220);
-            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, s == "line" ? Eyes.Size(Eyes.Now).top : s == "timermini" ? 1 : 8, 0, 0), dur));
+            pillTop = s == "line" ? Eyes.Size(Eyes.Now).top : s == "timermini" ? 1 : 8;
+            pill.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0, pillTop, 0, 0), dur));
             IEasingFunction ease = w > 0 ? new BackEase { Amplitude = s == "line" || s == "status" || s == "statusx" ? 0 : 0.12, EasingMode = EasingMode.EaseOut } : new CubicEase { EasingMode = EasingMode.EaseIn };
             pill.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
             pill.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
@@ -1054,7 +1057,7 @@ namespace FloatingDock
             CheckEdge();
             TickExtras();
             if ((Settings.Current.TopClock || CapsuleStyle.Now is "clock" or "pulse") && tickNo % (2 * Perf.IslandPerSecond) == 0) UpdateStatus();
-            ApplyState();
+            ApplyState(); UpdateLive();
         }
 
         /// <summary>Ses (her tik) ve dizustu parlakligi (saniyede bir, arka planda) degisti mi?</summary>

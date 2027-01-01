@@ -100,23 +100,23 @@ jobs:
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           ESKI=$(gh release view android-son -R "$GITHUB_REPOSITORY" --json name --jq .name || true)
           echo "surum=$V" >> "$GITHUB_OUTPUT"
-          if [ "$IMZALI" = "1" ] || [ "$ESKI" != "FloatingDock Android $V" ]; then echo "evet=1" >> "$GITHUB_OUTPUT"; else echo "::notice::$V zaten yayinda, kalici imza yok: tekrar yayinlanmadi"; fi
+          if [ "$IMZALI" = "1" ] || [ "$ESKI" != "Winterdeck Android $V" ]; then echo "evet=1" >> "$GITHUB_OUTPUT"; else echo "::notice::$V zaten yayinda, kalici imza yok: tekrar yayinlanmadi"; fi
 
       - name: On surum olarak yayinla
         if: github.ref == 'refs/heads/main' && steps.yayin.outputs.evet == '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-son
-          name: FloatingDock Android ${{ steps.yayin.outputs.surum }}
+          name: Winterdeck Android ${{ steps.yayin.outputs.surum }}
           prerelease: true
           make_latest: false
           files: android/FloatingDock.apk
           body: |
-            FloatingDock'un telefon uygulaması (Android 8 ve üstü). Bilgisayarda **FloatingDock 2.1** gerekir.
+            Winterdeck'in (eski adı FloatingDock) telefon uygulaması, Android 8 ve üstü. Bilgisayarda **Winterdeck 2.2** gerekir.
 
-            1. Telefonunda eski bir FloatingDock varsa önce onu kaldır.
+            1. Telefonunda eski sürüm varsa önce onu kaldır.
             2. **FloatingDock.apk** dosyasına dokunup kur.
-            3. **Bilgisayar** uygulamasını aç, FloatingDock'un Ayarlar → Telefon sayfasındaki QR kodunu okut.
+            3. **Bilgisayar** uygulamasını aç, Winterdeck'in Ayarlar → Telefon sayfasındaki QR kodunu okut.
 
             Bu sürümde kalıcı imza yok: sonraki sürüme geçerken uygulamayı bir kez kaldırıp yeniden kurman gerekecek.
 

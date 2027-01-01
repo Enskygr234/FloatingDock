@@ -1,16 +1,22 @@
 <div align="center">
 
-# FloatingDock
+# Winterdeck
 
 **Windows 11 ve 10 için sade bir masaüstü: her şeyi içinde taşıyan yüzen bir dock, üstte CPU sıcaklığını gösteren küçük bir kapsül, tam ekran Başlat menüsü ve PIN'li güvenlik kilidi.**
 
-[![İndir](https://img.shields.io/badge/İndir-FloatingDock.exe-8FC4FF?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Enskygr234/FloatingDock/releases/latest/download/FloatingDock.exe)
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-Winterdeck-0078D4?style=for-the-badge)](https://apps.microsoft.com/detail/9PJHFNNX1BGC)
 &nbsp;
+[![İndir](https://img.shields.io/badge/Kurulumsuz-.exe-8FC4FF?style=for-the-badge)](https://github.com/Enskygr234/FloatingDock/releases/latest/download/FloatingDock.exe)
+&nbsp;
+[![Android](https://img.shields.io/badge/Telefon-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Enskygr234/FloatingDock/releases/tag/android-son)
+
+<sub>Eski adı FloatingDock. Aynı program, yeni isim.</sub>
+
 ![Windows 11 / 10](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?style=flat-square&logo=windows11)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet)
 ![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-8FC4FF?style=flat-square)
 
-<img src="docs/masaustu.png" width="820" alt="FloatingDock masaüstü: altta dock, üstte sistem kapsülü">
+<img src="docs/masaustu.png" width="820" alt="Winterdeck masaüstü: altta dock, üstte sistem kapsülü">
 
 </div>
 
@@ -82,7 +88,7 @@ Dock'a sağ tık → **Winter Kişiselleştirme Merkezi…** ya da Ayarlar → *
 - **Güvenlik Kilidi:** PIN belirle / değiştir / kaldır, alarm gecikmesi, sesi dene
 - **Başlat Menüsü:** Winter logosu, genişlik / yükseklik (tam ekran ya da panel), opaklık, köşe yuvarlaklığı, bulanıklık, renk tonu, saat, kenar şeridi; sabitlenenleri sürükleyerek sıralama, ekleme / kaldırma, **kategoriler**, son kullanılan uygulamalar, önerilen dosyalar; açılma animasyonu ve konumu, arama davranışı, güç menüsü seçenekleri
 - **Üst Kapsül:** renk, boyut, köşe, opaklık; bölümleri aç / kapat ve sırala (CPU, RAM, GPU, internet hızı, hava, telefonun pili, saat, kendi yazın)
-- **Performans:** Akıcı / Dengeli / Tasarruf ve FloatingDock'un kendi işlemci, bellek kullanımı
+- **Performans:** Akıcı / Dengeli / Tasarruf ve Winterdeck'un kendi işlemci, bellek kullanımı
 - **Duvar Kâğıtları:** sekiz hazır duvar kâğıdı (Winter Night, Arctic Blue, Midnight Purple, Cyber Winter, Pure Minimal, Göl Evi, Kod Odası, Dağ Evi), kendi fotoğrafını ekleme / kaldırma, doldur / sığdır / ortala, tam ekran önizleme ve **her monitöre ayrı** duvar kâğıdı. “Uygula” Windows masaüstü arka planını gerçekten değiştirir; ilk değişiklikten önceki duvar kâğıtların saklanır ve tek tıkla geri gelir
 - **Renk ve Temalar:** hazır Winter temaları (tema + palet + vurgu + Başlat tonu + duvar kâğıdı), açık / koyu, palet, vurgu rengi
 - **Animasyonlar:** aç / kapat, hız, Başlat açılış efekti (yakınlaş, kaydır, belir, yok)
@@ -121,19 +127,25 @@ Winter Başlat menüsünün solundaki şeritte **Ana sayfa, Uygulamalar, Oyunlar
 
 ## Telefonu bağlama (Android)
 
-FloatingDock'un Android uygulaması telefonu ev ağı üzerinden bilgisayara bağlar (ikisi aynı modemde olsun; bilgisayar kablolu olabilir):
+Winterdeck'un Android uygulaması telefonu ev ağı üzerinden bilgisayara bağlar (ikisi aynı modemde olsun; bilgisayar kablolu olabilir):
 
 - Telefon **bildirimleri** üst kapsülde görünür
 - **Pano** iki yönlü eşitlenir: bir tarafta kopyalanan yazı diğerine geçer
-- **Dosya** gönderme: telefondan Paylaş → FloatingDock; bilgisayardan dock'taki telefon paneline sürükle-bırak. Gelenler bilgisayarda `İndirilenler\FloatingDock`, telefonda `Download/FloatingDock` klasörüne düşer
+- **Dosya** gönderme: telefondan Paylaş → Winterdeck; bilgisayardan dock'taki telefon paneline sürükle-bırak. Gelenler bilgisayarda `İndirilenler\FloatingDock`, telefonda `Download/FloatingDock` klasörüne düşer
 - Telefondan **uzaktan kumanda**: çal/duraklat, ileri/geri, ses düzeyi, bilgisayarı kilitle
 - Dock'ta telefonun **pil yüzdesi**
+- WhatsApp ve SMS mesajlarına **bilgisayardan cevap** yaz, **telefonumu bul** ile telefonu çaldır
+- Telefon **dokunmatik fare, klavye ve sunum kumandası** olur; önce bilgisayarda izin verirsin
 
 Eşleştirme: Kişiselleştirme Merkezi → **Telefon**'daki QR kodunu telefondaki uygulamanın **Bilgisayar** ekranından okut. Güvenlik duvarı telefonu engellese bile bilgisayar telefonu kendisi bulup bağlanır.
 
 Bağlantı yalnız yerel ağda kurulur, internete veya bir sunucuya hiçbir şey gitmez. Her şey eşleştirmede QR ile paylaşılan anahtarla AES-256-GCM ile şifrelenir. Anahtar bilgisayarda Windows DPAPI ile korunarak saklanır.
 
 ## Kurulum
+
+**Kolay yol:** [Microsoft Store'dan kur](https://apps.microsoft.com/detail/9PJHFNNX1BGC). Uyarı çıkmaz, güncellemeler kendiliğinden gelir.
+
+**Kurulumsuz:**
 
 1. **[FloatingDock.exe dosyasını indir](https://github.com/Enskygr234/FloatingDock/releases/latest/download/FloatingDock.exe)** (yaklaşık 80 MB, .NET kurmaya gerek yok) — ya da [sitemden](https://enskygr234.github.io/?q=FloatingDock)
 2. Çalıştır. İmzasız olduğu için Windows SmartScreen uyarı verebilir: **Ek bilgi → Yine de çalıştır**
@@ -154,7 +166,7 @@ Program beklenmedik şekilde kapanırsa ve görev çubuğu geri gelmezse: `Ctrl+
 - Varsayılan olarak internete **hiçbir şey göndermez**. (Başlat menüsünde "web'de ara"ya basarsan arama yalnızca o an varsayılan tarayıcında açılır.)
 - Tek istisna, kendin açarsan **hava durumu**: ayarlara girdiğin şehir adı bir kez [open-meteo.com](https://open-meteo.com)'a gönderilip koordinata çevrilir, sonra 15 dakikada bir o koordinatın tahmini ve hava kalitesi alınır. **Konumumu kullan** dersen koordinat Windows konum servisinden gelir ve yer adını bulmak için [bigdatacloud.net](https://www.bigdatacloud.com)'e de gönderilir. Başka veri gönderilmez; şehir kutusunu boşaltınca kapanır.
 - **Windows bildirim balonlarını gizle** açıksa her uygulamanın Windows ayarlarındaki "Bildirim başlıklarını göster" seçeneği kapatılır (bildirim merkezine yazılmaya devam eder). Eski değerler saklanır; ayar kapanınca ya da dock kapanınca hepsi eski hâline döner.
-- Sistem tepsisi için FloatingDock bir tepsi sunucusu çalıştırır ([ManagedShell](https://github.com/cairoshell/ManagedShell), Apache-2.0). Dock kapanınca ikonlar Windows görev çubuğuna geri döner.
+- Sistem tepsisi için Winterdeck bir tepsi sunucusu çalıştırır ([ManagedShell](https://github.com/cairoshell/ManagedShell), Apache-2.0). Dock kapanınca ikonlar Windows görev çubuğuna geri döner.
 - **Güvenlik kilidi** PIN'i düz yazı olarak saklanmaz; `settings.json`'a yalnız tuzlu özeti (PBKDF2) yazılır. Kilitliyken basılan tuşlar kaydedilmez.
 - **Telefon bağlantısı** yalnız yerel ağdadır ve uçtan uca şifrelidir (AES-256-GCM, eşleştirme anahtarı DPAPI ile korunur); bildirim, pano ve dosyalar başka hiçbir yere gönderilmez.
 - Sıcaklık ve kullanım değerleri yalnız ekranda gösterilir, saklanmaz ve gönderilmez.

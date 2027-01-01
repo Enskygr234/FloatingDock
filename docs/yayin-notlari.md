@@ -1,4 +1,6 @@
-## FloatingDock 2.2
+## Winterdeck 2.2.2
+
+**FloatingDock'un yeni adı Winterdeck.** Aynı program, aynı ayarlar; dosyanın adı hâlâ `FloatingDock.exe`. Artık [Microsoft Store](https://apps.microsoft.com/detail/9PJHFNNX1BGC)'da da var: oradan kurarsan Windows uyarı vermez, güncellemeler kendiliğinden gelir.
 
 ### Üst kapsül artık senin
 - **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
@@ -48,9 +50,9 @@
 ### Daha akıcı
 - Üst kapsülün paneli küçüldü; fareyle üstünden geçerken kendiliğinden açılmıyor, biraz bekleyince açılıyor
 - Windows gerçek CPU ısısını vermiyorsa uydurma bir sayı yerine nedeni yazılıyor (LibreHardwareMonitor açıkken gerçek ısı okunur)
-- Oyunda, tam ekran videoda ve Windows kilitliyken FloatingDock işlerini seyrekleştirir ve belleği geri verir
+- Oyunda, tam ekran videoda ve Windows kilitliyken Winterdeck işlerini seyrekleştirir ve belleği geri verir
 - Dock ikonları büyürken harcanan işlemci dörtte birin altına indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
-- **Performans ayarı:** Akıcı, Dengeli, Tasarruf. FloatingDock'un o an ne kadar kullandığını da gösterir
+- **Performans ayarı:** Akıcı, Dengeli, Tasarruf. Winterdeck'un o an ne kadar kullandığını da gösterir
 
 ### Yeni
 - **Karşılama ekranı:** ilk açılışta surat uyanır, stilini seçtirir, Windows ile açılmayı ve telefonu sorar
@@ -60,7 +62,13 @@
 - **Kilit arka planı:** masaüstün, hazır duvar kâğıtları ya da kendi resmin; bulanıklık ve karartma ayarı
 - **Üç yeni duvar kâğıdı:** Göl Evi, Kod Odası, Dağ Evi
 
+- Windows tuşu, bilgisayar takıldığında bile yanlış menüyü açmaz
+- Windows 10'da küçük görünen mağaza simgeleri düzeldi
+- WhatsApp mesajları telefondan artık kaçmadan gelir
+
 ## Kurulum
+**Kolay yol:** [Microsoft Store](https://apps.microsoft.com/detail/9PJHFNNX1BGC)
+
 **FloatingDock.exe** dosyasını indirip çalıştır. Eski sürüm açıksa yerine kendisi geçer, ayarların kalır. .NET kurmaya gerek yok. Windows 11 ya da Windows 10 (1809 ve üzeri).
 
-Windows ilk açılışta uyarı verirse **Ek bilgi → Yine de çalıştır**: uygulama imzasız.
+Windows ilk açılışta uyarı verirse **Ek bilgi → Yine de çalıştır**: bu dosya imzasız. Uyarısız kurmak için Microsoft Store sürümünü kullan.

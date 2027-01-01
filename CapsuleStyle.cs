@@ -44,7 +44,7 @@ namespace FloatingDock
 
         /// <summary>Yilbasi stili gecici: 1 Aralik - 10 Ocak.</summary>
         public static bool NewYearSeason { get { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 10); } }
-        public static (string key, string name, string desc)[] All => Settings.Current.OwnThemes.Select(t => ("own:" + t.Id, t.Name, Dil.T("Kendi teman"))).Concat(all.Where(a => a.key != "newyear" || NewYearSeason)).ToArray();
+        public static (string key, string name, string desc)[] All => Settings.Current.OwnThemes.Select(t => ("own:" + t.Id, t.Name, Dil.T("Kendi teman"))).Concat(Shop.Mine.Select(i => (i.Key, i.Name, Dil.T("Mağazadan", "From the shop")))).Concat(all.Where(a => a.key != "newyear" || NewYearSeason)).ToArray();
 
         /// <summary>Yilbasi bitince kullanicinin onceki stiline doner.</summary>
         public static string Now

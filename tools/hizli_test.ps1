@@ -163,6 +163,16 @@ foreach ($st in "classic", "pulse") {
   Kapat
 }
 Ayar @{ TopStyle = "pulse"; PulseEyes = $true }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 11; Shot "kap-pulsegoz" $ust; Sonuc "nabiz iki goz" (!$p.HasExited); Kapat; Ayar @{ PulseEyes = $false }
+# magaza: al, kullan, geri don, kaldir
+Ayar @{ DesignVersion = 2030; Theme = "light"; DockLook = "plain"; TopStyle = "classic"; Palette = "graphite"; Accent = "auto"; ShopOwned = @(); LiveWall = "" }
+$p = Start-Process $exe -ArgumentList "--panel", "kisisel", "150", "magaza", "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "magaza-1"; Sonuc "magaza acildi" ([bool](Bul "Mağaza: Kar Küresi, Ücretsiz"))
+[void](Bas "Mağaza: Satürn"); Start-Sleep -Seconds 7; Shot "magaza-2"; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "tema alindi" (@($j.ShopOwned) -contains "saturn" -and $j.DockLook -eq "own:m-saturn" -and $j.TopStyle -eq "own:m-saturn" -and $j.LiveWall -eq "yildiz") "$($j.DockLook) $($j.Palette) $($j.LiveWall)"
+Sonuc "tema kullaniliyor" ([bool](Bul "Mağaza: Satürn, Kullanılıyor")); [void](Bas "Önceki görünüme dön"); Start-Sleep -Seconds 5; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "onceki gorunume dondu" ($j.DockLook -eq "plain" -and $j.TopStyle -eq "classic" -and $j.Palette -eq "graphite" -and $j.LiveWall -eq "") "$($j.DockLook) $($j.TopStyle)"
+foreach ($r in "Kış", "Tatlı", "Gece", "Oyuncu", "Doğa", "Müzik", "Takımlar", "Hareketli duvarlar", "Kapsüller") { [void](Bas "Raf: $r"); Start-Sleep -Seconds 2; Shot "magaza-raf-$($r.Substring(0, 3))"; Sonuc "raf $r" ([bool](Bul "Raf: $r") -and !$p.HasExited) }
+[void](Bas "Raf: Aldıkların"); Start-Sleep -Seconds 2; Sonuc "aldiklarin rafi" ([bool](Bul "Mağaza: Satürn, Kullan")); [void](Bas "Kaldır: Satürn"); Start-Sleep -Seconds 2; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "aldigini kaldirdi" (@($j.ShopOwned).Count -eq 0); Kapat
+foreach ($x in @("saturn", "dark"), @("neon-arena", "dark"), @("mantar-evi", "light"), @("kraliyet", "light"), @("lo-fi", "dark"), @("elmas-madeni", "light"), @("yildirim", "dark"), @("ates-ejderi", "dark"), @("cam-kokusu", "light"), @("yonca", "light")) {
+  Ayar @{ Theme = $x[1]; ShopOwned = @($x[0]); DockLook = "own:m-$($x[0])"; TopStyle = "own:m-$($x[0])" }; Fare 20 400; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 10; foreach ($dx in 0, 5) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 700 }; Shot "mt-$($x[0])" $alt; Shot "mk-$($x[0])" $ust; Sonuc "magaza temasi $($x[0])" (!$p.HasExited); Kapat }
+Ayar @{ DockLook = "own:m-yok"; TopStyle = "own:m-yok"; ShopOwned = @("yok") }; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 9; Sonuc "olmayan magaza temasi cokertmiyor" (!$p.HasExited); Kapat; Ayar @{ ShopOwned = @(); DockLook = "plain"; TopStyle = "classic" }
 # notlar
 Remove-Item "$dir\notlar.json" -ErrorAction SilentlyContinue
 Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose"; DockNotes = $true; DockFocus = $true }

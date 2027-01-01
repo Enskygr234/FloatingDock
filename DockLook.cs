@@ -160,8 +160,8 @@ namespace FloatingDock
             double z = scale;
             switch (k)
             {
-                case "heart": case "bow": case "paw": case "snow":
-                    Put(Mini(k, 24 * z), false, false, 7, -12); Put(Mini(k, 15 * z, true), false, false, 31, -7); Put(Mini(k, 20 * z, true), true, false, 9, -10); if (k != "bow") Put(Mini(k, 14 * z), true, true, 7, -4); break;
+                case "heart": case "bow": case "paw": case "snow": case "note": case "crown": case "gem": case "bolt": case "clover": case "planet": case "mushroom": case "pad": case "flame": case "pine":
+                    Put(Mini(k, 24 * z), false, false, 7, -12); Put(Mini(k, 15 * z, true), false, false, 31, -7); Put(Mini(k, 20 * z, true), true, false, 9, -10); if (k is not ("bow" or "crown" or "pad")) Put(Mini(k, 14 * z), true, true, 7, -4); break;
                 case "sakura": Put(CapsuleStyle.Blossom(23 * z, 12), false, false, 7, -11); Put(CapsuleStyle.Blossom(15 * z, -20), false, false, 27, -8); Put(CapsuleStyle.Blossom(12 * z, 30), false, false, -4, 7); Put(CapsuleStyle.Blossom(20 * z, 40), true, true, 9, -8); Put(CapsuleStyle.Blossom(13 * z, 5), true, true, 27, -5); break;
                 case "cloud": Put(HappyCloud(44 * z, dark), false, false, 4, -17); Put(Cloud(26 * z, dark, 235), true, false, 12, -9); Put(Cloud(34 * z, dark, (byte)(dark ? 60 : 200)), true, true, -5, 0); break;
                 case "candy": Put(Candy(29 * z, 0xFF6FAE, -24), false, false, 3, -10); Put(Candy(20 * z, 0x7C8CFF, 28), false, false, 31, -7); Put(Candy(25 * z, 0x45C9B8, 18), true, false, 8, -9); Put(Candy(18 * z, 0xFFB03B, -16), true, true, 6, -4); break;
@@ -192,6 +192,16 @@ namespace FloatingDock
                 case "bow": return Vec(26, 17, ("M11,10 L6,16.500 L9.500,16 L12.500,11 Z M15,10 L20,16.500 L16.500,16 L13.500,11 Z", 0xE0527F), ("M12,7 C6,-1 0.500,-0.500 0.800,6.500 C1,13.500 7,14 12,8.500 Z M14,7 C20,-1 25.500,-0.500 25.200,6.500 C25,13.500 19,14 14,8.500 Z", second ? 0xFFA3C0u : 0xFB7FA6u), ("M13,4.500 A3.200,3.400 0 1 1 12.990,4.500 Z", 0xE0527F));
                 case "paw": return Vec(18, 17, ("M9,8 C12.500,8 15,11.500 14.500,14 C14,16.500 11,16 9,16 C7,16 4,16.500 3.500,14 C3,11.500 5.500,8 9,8 Z M5.800,1 A2,2.800 0 1 1 5.790,1 Z M12.200,1 A2,2.800 0 1 1 12.190,1 Z M2,5.500 A1.800,2.400 0 1 1 1.990,5.500 Z M16,5.500 A1.800,2.400 0 1 1 15.990,5.500 Z", second ? 0xC99A83u : 0xA8735Au));
                 case "snow": return CapsuleStyle.Flake(s * .85, 0x7DBCEB);
+                case "note": return Vec(17, 18, ("M5.500,3 L15.500,0.500 L15.500,12.500 A2.800,2.400 0 1 1 13.300,10.200 L13.300,4 L7.700,5.400 L7.700,14.800 A2.800,2.400 0 1 1 5.500,12.500 Z", second ? 0xB58CF2u : 0x8C6BE8u));
+                case "crown": return Vec(22, 17, ("M1.500,4 L6.500,8.500 L11,1.500 L15.500,8.500 L20.500,4 L18.500,15.500 L3.500,15.500 Z", 0xFFC93C), ("M3.900,13 L18.100,13 L17.700,15.500 L4.300,15.500 Z", 0xE89B1E), ("M11,8.800 A1.500,1.700 0 1 1 10.990,8.800 Z", 0xF0475E));
+                case "gem": return Vec(20, 17, ("M5,1 L15,1 L19.500,6 L10,16.500 L0.500,6 Z", second ? 0xB79CF7u : 0x6FD3F5u), ("M5,1 L7,6 L0.500,6 Z M15,1 L19.500,6 L13,6 Z", second ? 0xDCCDFFu : 0xB8EEFCu), ("M7,6 L13,6 L10,16.500 Z", second ? 0x8D6CE8u : 0x3FA9DCu));
+                case "bolt": return Vec(15, 20, ("M8.500,0.500 L1.500,11 L6.500,11 L5,19.500 L13.500,7.800 L8.300,7.800 Z", second ? 0xFFE27Au : 0xFFC21Fu));
+                case "clover": return Vec(18, 18, ("M9,8.500 C5,8 2.500,5 4.300,2.500 C5.700,0.800 8,1.500 9,3.500 C10,1.500 12.300,0.800 13.700,2.500 C15.500,5 13,8 9,8.500 Z M8.500,9.500 C7.500,13 4.500,14.500 2.300,13 C0.700,11.700 1.300,9.800 2.800,9 C1.300,8.300 1,6.300 2.500,5.300 C5,4 8,6 8.500,9.500 Z M9.500,9.500 C10.500,13 13.500,14.500 15.700,13 C17.300,11.700 16.700,9.800 15.200,9 C16.700,8.300 17,6.300 15.500,5.300 C13,4 10,6 9.500,9.500 Z", second ? 0x7CCB6Bu : 0x4CAF62u), ("M8.600,9 L9.500,9 C9.400,12.500 10,15 11.500,17.200 L10.200,17.600 C8.900,15 8.500,12.500 8.600,9 Z", 0x3A8A4C));
+                case "planet": return Vec(24, 16, ("M12,2 A5.700,5.700 0 1 1 11.990,2 Z", second ? 0xF2A65Au : 0x9B7BE8u), ("M9.500,4.500 A1.400,1.100 0 1 1 9.490,4.500 Z M14,9 A1.700,1.200 0 1 1 13.990,9 Z", second ? 0xD98438u : 0x7E5FD0u), ("M1,10.500 C-1,7.500 3,5 6.600,4.500 L6.400,5.900 C4.300,6.400 2.500,7.700 3.200,9 C5,11.500 18,9.500 21,6 C21.800,4.800 20,4.200 17.300,4.400 L16.800,3.100 C21,2.500 24,3.500 23,6 C20.500,11.500 4,14.500 1,10.500 Z", 0xFFD9A0));
+                case "mushroom": return Vec(18, 18, ("M6,9 L12,9 C12.300,13 13.200,17 9,17 C4.800,17 5.700,13 6,9 Z", 0xFFEFD8), ("M0.800,9.500 C0.800,4 4.500,0.800 9,0.800 C13.500,0.800 17.200,4 17.200,9.500 C17.200,11.700 0.800,11.700 0.800,9.500 Z", second ? 0xF28A4Bu : 0xE9505Fu), ("M5.300,4 A1.700,1.700 0 1 1 5.290,4 Z M11.300,2.600 A1.400,1.400 0 1 1 11.290,2.600 Z M13.300,6.300 A1.500,1.500 0 1 1 13.290,6.300 Z", 0xFFFFFF));
+                case "pad": return Vec(24, 16, ("M7,2 L17,2 C21,2 22,6 23,11 C23.500,14.500 20,15.500 18,13 L16,10.500 L8,10.500 L6,13 C4,15.500 0.500,14.500 1,11 C2,6 3,2 7,2 Z", second ? 0xF27BB5u : 0x7C8CFFu), ("M6.300,4.300 L8,4.300 L8,5.700 L9.400,5.700 L9.400,7.400 L8,7.400 L8,8.800 L6.300,8.800 L6.300,7.400 L4.900,7.400 L4.900,5.700 L6.300,5.700 Z", 0xFFFFFF), ("M15.700,5.800 A1.200,1.200 0 1 1 15.690,5.800 Z", 0x9AF0C8), ("M18.300,4.300 A1.200,1.200 0 1 1 18.290,4.300 Z", 0xFFE08A));
+                case "flame": return Vec(15, 19, ("M7.500,0.800 C8.500,4.500 13.800,7 13.800,12 C13.800,16 11,18.300 7.500,18.300 C4,18.300 1.200,16 1.200,12 C1.200,9.500 2.800,8 3.600,6 C4.500,7 5,8 5.200,9 C6.800,7 7.800,4 7.500,0.800 Z", second ? 0xF25C3Du : 0xFF8A3Du), ("M7.800,8.500 C8.300,10.500 10.800,11.500 10.800,14 C10.800,16.300 9.300,17.300 7.500,17.300 C5.700,17.300 4.300,16.200 4.300,14.200 C4.300,12.500 5.500,12 6,11 C7,11 7.700,10 7.800,8.500 Z", 0xFFD866));
+                case "pine": return Vec(16, 19, ("M7,15 L9,15 L9,18.500 L7,18.500 Z", 0x8A5A3C), ("M8,0.500 L12,6 L10.200,6 L13.800,11 L11.500,11 L15.500,16 L0.500,16 L4.500,11 L2.200,11 L5.800,6 L4,6 Z", second ? 0x57B57Du : 0x3E9B66u), ("M8,0.500 L10.300,3.700 L8.800,3.200 L8,4.200 L7.200,3.200 L5.700,3.700 Z", 0xFFFFFF));
                 case "sakura": return CapsuleStyle.Blossom(s, second ? -20 : 12);
                 case "cloud": return Cloud(s * 1.25);
                 case "candy": return Candy(s * 1.25, second ? 0x7C8CFFu : 0xFF6FAEu, second ? 20 : -18);
@@ -218,6 +228,9 @@ namespace FloatingDock
             "autumn" => CapsuleStyle.Leaf(8 + rnd.NextDouble() * 4, rnd.Next(2) == 0 ? 0xF29A45u : 0xD9612Bu),
             "snow" => new Ellipse { Width = 3 + rnd.NextDouble() * 2.5, Height = 3 + rnd.NextDouble() * 2.5, Fill = B(Theme.Dark ? 0xFFFFFFu : 0x9CC8EEu, 230) },
             "ocean" => CapsuleStyle.Bubble(4 + rnd.NextDouble() * 5),
+            "note" => new Path { Data = Geometry.Parse("M3,1.500 L8,0.300 L8,6.500 A1.500,1.300 0 1 1 6.800,5.300 L6.800,2.200 L4.200,2.800 L4.200,7.700 A1.500,1.300 0 1 1 3,6.500 Z"), Fill = B(Theme.Dark ? 0xC9B2FFu : 0x8C6BE8u, 220) },
+            "ember" => new Ellipse { Width = 2.5 + rnd.NextDouble() * 2, Height = 2.5 + rnd.NextDouble() * 2, Fill = B(rnd.Next(2) == 0 ? 0xFFB347u : 0xFF7A3Du, 230) },
+            "clover" => Mini("clover", 8 + rnd.NextDouble() * 3),
             "cloud" => Cloud(16 + rnd.NextDouble() * 12, Theme.Dark, (byte)(Theme.Dark ? 70 : 190)),
             _ => null
         };
@@ -244,10 +257,10 @@ namespace FloatingDock
                     var f = new DoubleAnimationUsingKeyFrames { BeginTime = begin, Duration = TimeSpan.FromSeconds(6) }; foreach (var (v, t) in new[] { (0.0, 0.0), (1.0, .25), (1.0, .75), (0.0, 1.0) }) f.KeyFrames.Add(new LinearDoubleKeyFrame(v, KeyTime.FromPercent(t)));
                     Timeline.SetDesiredFrameRate(f, 24); f.Completed += (o, e) => on.Children.Remove(p); p.BeginAnimation(UIElement.OpacityProperty, f); p.BeginAnimation(Canvas.LeftProperty, A(from, from + 70, 6)); continue;
                 }
-                bool up = k == "ocean"; var rot = new RotateTransform(up || k == "berry" ? 0 : rnd.Next(360), 4, 3); p.RenderTransform = rot; Canvas.SetLeft(p, x); Canvas.SetTop(p, up ? h + 10 : -14);
+                bool up = k is "ocean" or "ember"; var rot = new RotateTransform(up || k is "berry" or "note" ? 0 : rnd.Next(360), 4, 3); p.RenderTransform = rot; Canvas.SetLeft(p, x); Canvas.SetTop(p, up ? h + 10 : -14);
                 var fall = up ? A(h + 10, -12, secs) : A(-14, h + 6, secs); fall.Completed += (o, e) => on.Children.Remove(p);
                 p.BeginAnimation(Canvas.TopProperty, fall); p.BeginAnimation(Canvas.LeftProperty, A(x, x - (up ? 8 : 30) * rnd.NextDouble(), secs));
-                if (!up && k != "berry") rot.BeginAnimation(RotateTransform.AngleProperty, A(rot.Angle, rot.Angle + 220, secs));
+                if (!up && k is not ("berry" or "note")) rot.BeginAnimation(RotateTransform.AngleProperty, A(rot.Angle, rot.Angle + 220, secs));
             }
         }
     }

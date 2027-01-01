@@ -643,6 +643,7 @@ namespace FloatingDock
             m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = Dil.F("Winterdeck {0} sürümüne güncelle…", Updater.Latest); };
             Add(Dil.T("Winterdeck ayarları…"), () => Toggle(settingsFly, null));
             Add(Dil.T("Winter Kişiselleştirme Merkezi…"), () => PersonalizationCenter.Open("dock"));
+            Add(Dil.T("Mağaza…", "Shop…"), () => PersonalizationCenter.Open("magaza"));
             Add(Dil.T("Güvenlik kilidi"), SecurityLock.LockOrSetup);
             Add(Dil.T("Telefon…"), () => Toggle(phoneFly, null));
             var ws = new MenuItem { Header = Dil.T("Çalışma alanları") };

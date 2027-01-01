@@ -154,6 +154,8 @@ namespace FloatingDock
         public bool GlassPanel { get; set; } = true;
         /// <summary>v2.3: kullanicinin yaptigi temalar (OwnThemes); hareketli duvar kagidi: hareket, yogunluk (%), pilde dursun.</summary>
         public List<OwnTheme> OwnThemes { get; set; } = new List<OwnTheme>();
+        /// <summary>v2.3 Magazadan alinan temalarin kimlikleri (Shop).</summary>
+        public List<string> ShopOwned { get; set; } = new List<string>();
         public string LiveWall { get; set; } = "";
         /// <summary>v2.3: LiveWall "video" iken donen dosya.</summary>
         public string LiveVideo { get; set; } = "";

@@ -26,10 +26,13 @@ namespace FloatingDock
         {
             ("none", Dil.T("Yok")), ("heart", Dil.T("Kalp")), ("bow", Dil.T("Kurdele")), ("paw", Dil.T("Pati")), ("sakura", Dil.T("Kiraz çiçeği")), ("cloud", Dil.T("Bulut")), ("candy", Dil.T("Şeker")), ("berry", Dil.T("Çilek")),
             ("meadow", Dil.T("Papatya")), ("night", Dil.T("Ay ve yıldız")), ("ocean", Dil.T("Balık")), ("autumn", Dil.T("Yaprak")), ("snow", Dil.T("Kar tanesi")),
+            ("note", Dil.T("Nota", "Music note")), ("crown", Dil.T("Taç", "Crown")), ("gem", Dil.T("Elmas", "Diamond")), ("bolt", Dil.T("Şimşek", "Lightning")), ("clover", Dil.T("Yonca", "Clover")), ("planet", Dil.T("Gezegen", "Planet")),
+            ("mushroom", Dil.T("Mantar", "Mushroom")), ("pad", Dil.T("Oyun kolu", "Gamepad")), ("flame", Dil.T("Alev", "Flame")), ("pine", Dil.T("Çam", "Pine")), // kodlar siraya bagli: yenisi sona
         };
         public static readonly (string key, string name)[] Drifts =
         {
             ("none", Dil.T("Yok")), ("berry", Dil.T("Kalp")), ("sakura", Dil.T("Çiçek yaprağı")), ("cloud", Dil.T("Bulut")), ("candy", Dil.T("Şekerleme")), ("meadow", Dil.T("Papatya yaprağı")), ("night", Dil.T("Yıldız")), ("ocean", Dil.T("Baloncuk")), ("autumn", Dil.T("Sonbahar yaprağı")), ("snow", Dil.T("Kar")),
+            ("note", Dil.T("Nota", "Music note")), ("ember", Dil.T("Kıvılcım", "Spark")), ("clover", Dil.T("Yonca", "Clover")),
         };
 
         /// <summary>Tasarlanan ama kaydedilmemis tema ("own:taslak").</summary>
@@ -39,7 +42,7 @@ namespace FloatingDock
         static bool Dark => SampleDark ?? Theme.Dark;
 
         public static bool Is(string k) => k != null && k.StartsWith("own:", StringComparison.Ordinal);
-        public static OwnTheme Find(string k) => !Is(k) ? null : k == "own:taslak" ? Draft : Settings.Current.OwnThemes.FirstOrDefault(t => t.Id == k[4..]);
+        public static OwnTheme Find(string k) => !Is(k) ? null : k == "own:taslak" ? Draft : Shop.Find(k[4..])?.Theme ?? Settings.Current.OwnThemes.FirstOrDefault(t => t.Id == k[4..]);
 
         // ---------------- renk ----------------
         public static uint Hsl(double h, double s, double l)

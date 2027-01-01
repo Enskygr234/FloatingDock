@@ -40,7 +40,7 @@ Sonuc "karsilamada Turkceye gecti" ($j.Language -eq "tr" -and [bool](Bul "Başla
 Get-Process FloatingDock | Stop-Process -Force; Saniye 2
 $env:FD_LANG = "en"; Ayar @{ DesignVersion = 2030; Theme = "dark"; WeatherCity = "London"; WeatherEnabled = $true; DockNotes = $true; DockFocus = $true; DockClips = $true; DockRecord = $true; LockButton = $true; TopCpu = $true; TopRam = $true; TopClock = $true }
 # 2 ayar sayfalari
-foreach ($s in "dock", "ust", "baslat", "calistir", "duvar", "renk", "tema", "performans", "animasyon", "telefon", "alan", "oyun", "kilit", "guncelle", "bilesen") { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $s, "--demo" -PassThru; Saniye 8; Tara "ayar-$s"; Kapat }
+foreach ($s in "dock", "ust", "baslat", "calistir", "duvar", "renk", "magaza", "tema", "performans", "animasyon", "telefon", "alan", "oyun", "kilit", "guncelle", "bilesen") { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $s, "--demo" -PassThru; Saniye 8; Tara "ayar-$s"; Kapat }
 # 3 paneller
 foreach ($s in "takvim", "ayarlar", "tepsi", "hava", "muzik", "telefon", "pano", "not", "denetim", "bluetooth") { $p = Start-Process $exe -ArgumentList "--panel", $s, "60", "--demo" -PassThru; Saniye 8; if ($s -eq "hava") { Sonuc "ruzgar yonu Ingilizce" (((Adlar) -join "|") -cmatch "From (N|NE|E|SE|S|SW|W|NW)(\||$)") }; Tara "panel-$s"; Kapat }
 # 4 dock, kapsul, Baslat, denetim ekrani, Calistir, yaziyla saat

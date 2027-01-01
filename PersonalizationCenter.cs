@@ -18,7 +18,7 @@ namespace FloatingDock
     /// ve masaustu bilesenleri tek pencerede. Solda kategoriler, ortada ayarlar, sagda canli onizleme.
     /// Ayarlar settings.json'a yazilir (yeniden baslatinca korunur); tema gibi tum arayuzu etkileyenler "Uygula" ile yeniden baslatir.
     /// </summary>
-    class PersonalizationCenter : Window
+    partial class PersonalizationCenter : Window
     {
         public static readonly (string key, string glyph, string name, string desc)[] Categories =
         {
@@ -28,6 +28,7 @@ namespace FloatingDock
             ("calistir", "\uE768", Dil.T("Çalıştır (Win+R)"), Dil.T("Kısayolları, geçmişi ve açılacağı yer")),
             ("duvar", "", Dil.T("Duvar Kâğıtları"), Dil.T("Hazır duvar kâğıtları, kendi görsellerin ve her ekrana ayrı seçim")),
             ("renk", "", Dil.T("Renk ve Temalar"), Dil.T("Açık / koyu tema, renk paleti, vurgu rengi ve hazır Winter temaları")),
+            ("magaza", "\uE719", Dil.T("Mağaza", "Shop"), Dil.T("30 yeni tema, hazır takımlar, kapsüller ve hareketli duvar kâğıtları. Hepsi ücretsiz", "30 new themes, ready-made sets, capsules and live wallpapers. All free")),
             ("tema", "\uE70F", Dil.T("Kendi Teman"), Dil.T("Renklerini, süsünü ve süzülen şeyi seç; arkadaşınla paylaş")),
             ("performans", "\uEC4A", Dil.T("Performans"), Dil.T("Akıcı, dengeli ya da tasarruf")),
             ("animasyon", "", Dil.T("Animasyonlar"), Dil.T("Hareketler, hız ve açılış efektleri")),
@@ -331,6 +332,7 @@ namespace FloatingDock
                 case "calistir": BuildRun(); preview.Mode = "desktop"; previewCaption.Text = Dil.T("Win+R'ye bas, hemen dene."); break;
                 case "duvar": BuildWallpapers(); preview.Mode = "desktop"; previewCaption.Text = Dil.T("Galeriden bir duvar kâğıdına tıkla: masaüstü önizlemesi değişir. “Uygula” ile Windows masaüstüne yazılır."); break;
                 case "renk": BuildColors(); preview.Mode = "colors"; previewCaption.Text = Dil.T("Tema, palet ve vurgu rengi bütün arayüzde: dock, üst kapsül, paneller, kartlar."); break;
+                case "magaza": BuildShop(); preview.Mode = "dock"; previewCaption.Text = Dil.T("Bir temaya bas, hemen burada ve gerçek dock'ta gör.", "Click a theme to see it here and on your real dock right away."); break;
                 case "tema": BuildOwn(); preview.Mode = "dock"; previewCaption.Text = Dil.T("Şu an kullandığın görünüm. Yaptığın temayı “Kaydet ve kullan” deyince burada da görürsün."); break;
                 case "performans": BuildPerf(); preview.Mode = "dock"; previewCaption.Text = Dil.T("Performans ayarı dock, üst kapsül ve ölçümlerin hızını belirler."); break;
                 case "animasyon": BuildAnimations(); preview.Mode = "anim"; previewCaption.Text = Dil.T("“Önizlemede oynat” ile seçtiğin Başlat açılışını ve hızı gör."); break;
@@ -525,7 +527,7 @@ namespace FloatingDock
         UIElement DockLooks()
         {
             var wp = new WrapPanel(); bool dark = Theme.PreviewColors(S.Theme, S.Palette, S.Accent).dark;
-            foreach (var (key, name, desc) in S.OwnThemes.Select(t => (key: "own:" + t.Id, name: t.Name, desc: Dil.T("Kendi teman"))).Concat(DockLook.All))
+            foreach (var (key, name, desc) in S.OwnThemes.Select(t => (key: "own:" + t.Id, name: t.Name, desc: Dil.T("Kendi teman"))).Concat(Shop.Mine.Select(i => (key: i.Key, name: i.Name, desc: Dil.T("Mağazadan", "From the shop")))).Concat(DockLook.All))
             {
                 var k = key; bool on = DockLook.Now == k;
                 var sp = new StackPanel { Width = 170, Margin = new Thickness(7) };

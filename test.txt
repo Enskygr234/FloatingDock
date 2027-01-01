@@ -1,0 +1,129 @@
+TEST denetim acildi gol-evi : TAMAM 
+TEST denetim acildi samanyolu : TAMAM 
+TEST denetim rahatsiz etme : TAMAM 
+TEST guc iki dokunus : TAMAM 
+TEST denetim esc ile kapandi : TAMAM 
+TEST asagi cekince acildi : TAMAM 
+TEST bluetooth listesi acildi : TAMAM 
+TEST denetim acildi sakura-dali : TAMAM 
+TEST baslat light : TAMAM 
+TEST baslat dark : TAMAM 
+TEST temali paneller giyim-sakura-light : TAMAM 
+TEST temali paneller giyim-night-dark : TAMAM 
+TEST temali paneller giyim-cloud-light : TAMAM 
+TEST temali paneller giyim-ocean-dark : TAMAM 
+TEST temali paneller giyim-sakura-dark : TAMAM 
+TEST baslat arama : TAMAM 
+TEST baslat tum uygulamalar : TAMAM 
+TEST baslat guc onayi : TAMAM 
+TEST acikken dock dugmesi calisiyor : TAMAM 
+TEST aramadan uygulama acildi : TAMAM 
+TEST uzayan baslat ayakta : TAMAM 
+TEST tam ekran baslat : TAMAM 
+TEST manzarali saat dag-evi : TAMAM 
+TEST manzarali saat gol-evi : TAMAM 
+TEST manzarali saat samanyolu : TAMAM 
+TEST manzarali saat bulut-denizi : TAMAM 
+TEST manzarali saat pembe-bulutlar : TAMAM 
+TEST manzarali saat sakura-dali : TAMAM 
+TEST saat buyuk : TAMAM 
+TEST saat yigin : TAMAM 
+TEST saat elyazi : TAMAM 
+TEST saat yazi : TAMAM 
+TEST saat duvar : TAMAM 
+TEST saat dokusu dag cam : TAMAM 
+TEST saat dokusu buyuk cam : TAMAM 
+TEST saat dokusu yigin cam : TAMAM 
+TEST saat dokusu elyazi beyaz : TAMAM 
+TEST saat dokusu buyuk altin : TAMAM 
+TEST saat dokusu yigin cizgi : TAMAM 
+TEST saat dokusu yazi cam : TAMAM 
+TEST saat dokusu dag cam : TAMAM 
+TEST sarki rengi dark : TAMAM 
+TEST sarki rengi light : TAMAM 
+TEST kendi videosu oynuyor : TAMAM degisen 4830
+TEST video bitince basa donuyor : TAMAM degisen 5085
+TEST video islemci: 10 sn'de 11266 ms, bellek 190 MB
+TEST video deneme 1 : TAMAM degisen 4345, pencere 0
+TEST video deneme 2 : TAMAM degisen 4446, pencere 0
+TEST video deneme 3 : TAMAM degisen 4446, pencere 0
+TEST video deneme 4 : TAMAM degisen 4446, pencere 0
+TEST video deneme 5 : TAMAM degisen 4446, pencere 0
+TEST video deneme 6 : TAMAM degisen 4345, pencere 0
+TEST bozuk video cokertmiyor : TAMAM 
+TEST silinmis video cokertmiyor : TAMAM 
+TEST saat ayari secildi : TAMAM 
+TEST saat ayari kaydi : TAMAM 
+TEST windows tusu takilma=0 : TAMAM bizim 6, windows 0
+TEST windows tusu takilma=1 : TAMAM bizim 6, windows 0
+TEST tam ekran baslat temasi candy : TAMAM 67,51,87
+TEST tam ekran baslat temasi berry : TAMAM 245,224,225
+TEST tam ekran baslat temasi plain : TAMAM 27,34,58
+TEST indirme yuvarlagi : TAMAM 
+TEST kayit varken indirme yaninda : TAMAM 
+TEST yuvarlaga basinca ayrinti, kayit yuvarlak oldu : TAMAM 
+TEST sonra kayda dondu : TAMAM 
+TEST indirme bitince yuvarlak gitti : TAMAM 
+TEST bosta islemci: 10 sn'de 78 ms
+TEST kayit panel dugmesi : TAMAM 
+TEST kayit islemci ton: 5 sn'de 2453 ms, bellek 337 MB
+TEST kayit durdur fareyle ton : TAMAM 
+TEST kayit gercekten durdu ton : TAMAM 
+TEST kayit dosyasi ton : TAMAM 1010404
+TEST kayit dock dugmesi : TAMAM 
+TEST kayit islemci gdi: 5 sn'de 1703 ms, bellek 317 MB
+TEST kayit durdur dugmesi gdi : TAMAM 
+TEST kayit gercekten durdu gdi : TAMAM 
+TEST kayit dosyasi gdi : TAMAM 898080
+TEST kayit dock dugmesi : TAMAM 
+TEST kayit islemci ton takil: 5 sn'de 547 ms, bellek 325 MB
+TEST kayit durdur fareyle ton takil : TAMAM 
+TEST kayit gercekten durdu ton takil : TAMAM 
+TEST kayit dosyasi ton takil : TAMAM 1602308
+TEST takilinca guvenli yola gecti : TAMAM 
+TEST tema kodu : TAMAM WINTER-AQFKAQlGAgZUZW1hbTA
+TEST tema kaydi : TAMAM own:2d29a7a032 blossom
+TEST tema kodunu geri okuma : TAMAM 
+TEST bozuk kod reddedildi : TAMAM 
+TEST kendi temasi dock'ta light : TAMAM 
+TEST kendi temasi dock'ta dark : TAMAM 
+TEST silinmis tema cokertmiyor : TAMAM 
+TEST kapsul classic : TAMAM 
+TEST isik oynuyor pulse : TAMAM 
+TEST kapsul pulse : TAMAM 
+TEST nabiz iki goz : TAMAM 
+TEST magaza acildi : TAMAM 
+TEST tema alindi : TAMAM own:m-saturn lavender yildiz
+TEST tema kullaniliyor : TAMAM 
+TEST onceki gorunume dondu : TAMAM plain classic
+TEST raf Kış : TAMAM 
+TEST raf Tatlı : TAMAM 
+TEST raf Gece : TAMAM 
+TEST raf Oyuncu : TAMAM 
+TEST raf Doğa : TAMAM 
+TEST raf Müzik : TAMAM 
+TEST raf Takımlar : TAMAM 
+TEST raf Hareketli duvarlar : TAMAM 
+TEST raf Kapsüller : TAMAM 
+TEST aldiklarin rafi : TAMAM 
+TEST aldigini kaldirdi : TAMAM 
+TEST magaza temasi saturn : TAMAM 
+TEST magaza temasi neon-arena : TAMAM 
+TEST magaza temasi mantar-evi : TAMAM 
+TEST magaza temasi kraliyet : TAMAM 
+TEST magaza temasi lo-fi : TAMAM 
+TEST magaza temasi elmas-madeni : TAMAM 
+TEST magaza temasi yildirim : TAMAM 
+TEST magaza temasi ates-ejderi : TAMAM 
+TEST magaza temasi cam-kokusu : TAMAM 
+TEST magaza temasi yonca : TAMAM 
+TEST olmayan magaza temasi cokertmiyor : TAMAM 
+TEST not eklendi : TAMAM odev|okul
+TEST not isaretlendi : TAMAM 
+TEST not silme ve geri alma : TAMAM 1 2
+TEST not duzenleme : TAMAM odevler|okul
+TEST odak basladi : TAMAM 
+TEST odak bitti : TAMAM 
+TEST notlar yeniden acilista duruyor : TAMAM 
+TEST bozuk not dosyasi cokertmiyor : TAMAM 
+TEST takim secimi : TAMAM berry berry blossom

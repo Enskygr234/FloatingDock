@@ -1,0 +1,12 @@
+TEST kurulum : TAMAM WinterDeveloper.FloatingDockDeneme_2.3.0.0_x64__2w8fwtnqxrspr
+TEST once soruyor, cubuk yerinde : TAMAM 
+TEST onaydan sonra cubuk gizli : TAMAM dock=2
+TEST ayarlar paketin kendi klasorunde : TAMAM C:\Users\runneradmin\AppData\Local\Packages\WinterDeveloper.FloatingDockDeneme_2w8fwtnqxrspr\LocalState
+TEST zorla kapaninca cubuk geldi : TAMAM kalan=0
+TEST ikinci acilista sormadi : TAMAM 
+TEST acilista baslatma : TAMAM
+TEST muzik bilgisi : TAMAM
+TEST bluetooth ve radyo : TAMAM izin=Allowed
+TEST duvar kagidi Windows'un gorebildigi yerde : TAMAM C:\Users\runneradmin\AppData\Local\Packages\WinterDeveloper.FloatingDockDeneme_2w8fwtnqxrspr\LocalState\Wallpapers\winter-night_1920x1080_v3.png
+TEST acikken kaldirinca cubuk geldi : TAMAM once=False sonra=True kalan=0 temizlik=1 -> 0
+bitti

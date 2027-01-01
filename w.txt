@@ -1,0 +1,5 @@
+Ekranlar: Screen 1 · 1920×1080 (main screen) [\\?\DISPLAY#MSH062E#5&1a097cd8&0&UID5527112#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}]
+Önce: Screen 1 · 1920×1080 (main screen) -> C:\Users\runneradmin\AppData\Local\FloatingDock\Wallpapers\sakura-dali_1920x1080_v3.png
+Uygula(samanyolu): tamam
+Sonra: Screen 1 · 1920×1080 (main screen) -> C:\Users\runneradmin\AppData\Local\FloatingDock\Wallpapers\samanyolu_1920x1080_v3.png  ✓ Windows duvar kâğıdı değişti
+Yedek: C:\Users\runneradmin\AppData\Local\Packages\WinterDeveloper.FloatingDockDeneme_2w8fwtnqxrspr\LocalState\Wallpapers\winter-night_1920x1080_v3.png

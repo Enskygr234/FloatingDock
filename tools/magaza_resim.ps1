@@ -30,17 +30,17 @@ $ust = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 300), 0, 600,
 # Magaza resimleri: 1920x1080, ornek verilerle, Turkce ve Ingilizce
 function Duvar($d) { Start-Process $exe -ArgumentList "--wallpaper-test", "`"$o\w.txt`"", "apply", $d -Wait }
 function Temizle { foreach ($t in "System Properties", "Performance Options") { foreach ($q in 1, 2) { $d = [W]::FindWindow("#32770", $t); if ($d -ne [IntPtr]::Zero) { [void][W]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Milliseconds 600 } } } }
-function Ac { Fare 20 700; $script:p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 13; Temizle }
+function DockAc { Fare 20 700; $script:p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 13; Temizle }
 Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced HideIcons 1; Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 6
 $env:FD_LANG = "tr"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Kapat
 foreach ($dil in "tr", "en") {
   $env:FD_LANG = $dil; $bas = if ($dil -eq "tr") { "Başlat" } else { "Start" }
   Ayar @{ DesignVersion = 2030; Theme = "dark"; DockLook = "plain"; TopStyle = "glow"; Palette = "graphite"; Accent = "auto"; IslandX = 0.5; TopClock = $true; LiveWall = "kar"; DesktopWidgets = $true; WeatherCity = $(if ($dil -eq "tr") { "Ankara" } else { "London" }) }
-  Duvar "dag-evi"; Ac; Shot "$dil-1-masaustu"; [void](Bas $bas); Start-Sleep -Seconds 3; Shot "$dil-2-baslat"; Tus 0x1B; Kapat
+  Duvar "dag-evi"; DockAc; Shot "$dil-1-masaustu"; [void](Bas $bas); Start-Sleep -Seconds 3; Shot "$dil-2-baslat"; Tus 0x1B; Kapat
   Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose"; LiveWall = "sakura" }
-  Duvar "sakura-dali"; Ac; foreach ($dx in 0, 6, 12) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 500 }; Shot "$dil-3-sakura"
+  Duvar "sakura-dali"; DockAc; foreach ($dx in 0, 6, 12) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 500 }; Shot "$dil-3-sakura"
   $k = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", "renk", "--demo" -PassThru; Start-Sleep -Seconds 9; Fare 20 700; Shot "$dil-4-temalar"; $k.Kill(); Kapat
   Ayar @{ Theme = "dark"; DockLook = "night"; TopStyle = "night"; Palette = "lavender"; Accent = "violet"; LiveWall = "yildiz" }
-  Duvar "samanyolu"; Ac; Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Fare 20 700; Start-Sleep -Milliseconds 400; Shot "$dil-5-denetim"; Tus 0x1B; Kapat
+  Duvar "samanyolu"; DockAc; Fare ($sc.Width / 2 - 20) 24; Start-Sleep -Milliseconds 900; [W2]::Tikla(); Start-Sleep -Seconds 2; Fare 20 700; Start-Sleep -Milliseconds 400; Shot "$dil-5-denetim"; Tus 0x1B; Kapat
 }
 $env:FD_LANG = ""; exit 0

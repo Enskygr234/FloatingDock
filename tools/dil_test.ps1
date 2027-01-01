@@ -26,7 +26,7 @@ $alt = New-Object System.Drawing.Rectangle 0, ($sc.Height - 130), $sc.Width, 130
 $ust = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 300), 0, 600, 70
 
 
-$tr = [regex]"[çğıöşüÇĞİÖŞÜ]"; $gordu = @{}
+$tr = [regex]"[çğıöşüÇĞİÖŞÜ]"; $gordu = @{ "Türkçe" = 1 }
 function Adlar { $s = @(); foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll("Children", (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $script:p.Id))) { $s += $w.Current.Name; foreach ($e in $w.FindAll("Descendants", [System.Windows.Automation.Condition]::TrueCondition)) { $s += $e.Current.Name; $s += $e.Current.HelpText } }; $s | Where-Object { $_ } | Select-Object -Unique }
 function Tara($yer) { $a = @(Adlar); foreach ($x in $a) { if ($tr.IsMatch($x) -and !$gordu[$x]) { $gordu[$x] = 1; Yaz "TURKCE KALDI [$yer] $x" } }; "## $yer`n$($a -join "`n")" | Add-Content "$o\metinler.txt" -Encoding utf8; Sonuc "ekran $yer" ($a.Count -gt 3 -and !$script:p.HasExited) "$($a.Count) metin"; Shot "en-$yer" }
 function Saniye($s) { Start-Sleep -Milliseconds ([int]($s * 1000)) }
@@ -35,14 +35,14 @@ Remove-Item Env:FD_LANG -ErrorAction SilentlyContinue; Remove-Item $set -ErrorAc
 $p = Start-Process $exe -PassThru; Saniye 14; Tara "karsilama"; Sonuc "otomatik dil Ingilizce" ([bool](Bul "Start") -or [bool](Bul "Skip"))
 # karsilamadan Turkceye gec: yeniden baslar, karsilama Turkce gelir
 $e = Bul "Türkçe"; if ($e) { try { $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { $k = $e.Current.BoundingRectangle; Fare ($k.X + $k.Width / 2) ($k.Y + $k.Height / 2); Saniye 0.3; [W2]::Tikla() } } else { Yaz "HATA dil secimi yok" }
-Saniye 14; $p = Get-Process FloatingDock | Sort-Object StartTime | Select-Object -Last 1; Shot "tr-karsilama"; $j = Get-Content $set -Raw | ConvertFrom-Json
+Saniye 14; $kim = Get-CimInstance Win32_Process -Filter "Name='FloatingDock.exe'" | Where-Object { $_.CommandLine -notlike "*--guard*" } | Select-Object -Last 1; $p = Get-Process -Id $kim.ProcessId; Shot "tr-karsilama"; $j = Get-Content $set -Raw | ConvertFrom-Json
 Sonuc "karsilamada Turkceye gecti" ($j.Language -eq "tr" -and [bool](Bul "Başlayalım")); Sonuc "karsilama bayragi temizlendi" ($j.WelcomeAgain -eq $false)
 Get-Process FloatingDock | Stop-Process -Force; Saniye 2
 $env:FD_LANG = "en"; Ayar @{ DesignVersion = 2030; Theme = "dark"; WeatherCity = "London"; WeatherEnabled = $true; DockNotes = $true; DockFocus = $true; DockClips = $true; DockRecord = $true; LockButton = $true; TopCpu = $true; TopRam = $true; TopClock = $true }
 # 2 ayar sayfalari
 foreach ($s in "dock", "ust", "baslat", "calistir", "duvar", "renk", "tema", "performans", "animasyon", "telefon", "alan", "oyun", "kilit", "guncelle", "bilesen") { $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", $s, "--demo" -PassThru; Saniye 8; Tara "ayar-$s"; Kapat }
 # 3 paneller
-foreach ($s in "takvim", "ayarlar", "tepsi", "hava", "muzik", "telefon", "pano", "not", "denetim", "bluetooth") { $p = Start-Process $exe -ArgumentList "--panel", $s, "60", "--demo" -PassThru; Saniye 8; Tara "panel-$s"; Kapat }
+foreach ($s in "takvim", "ayarlar", "tepsi", "hava", "muzik", "telefon", "pano", "not", "denetim", "bluetooth") { $p = Start-Process $exe -ArgumentList "--panel", $s, "60", "--demo" -PassThru; Saniye 8; if ($s -eq "hava") { Sonuc "ruzgar yonu Ingilizce" (((Adlar) -join "|") -cmatch "From (N|NE|E|SE|S|SW|W|NW)(\||$)") }; Tara "panel-$s"; Kapat }
 # 4 dock, kapsul, Baslat, denetim ekrani, Calistir, yaziyla saat
 Ayar @{ DeskClock = "yazi"; DeskClockPlace = "ust"; DesktopWidgets = $true }
 Fare 20 500; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Saniye 13; Tara "masaustu"

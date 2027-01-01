@@ -241,7 +241,7 @@ namespace FloatingDock
                 {
                     var tx = new StackPanel { Margin = new Thickness(10, 0, 8, 4), VerticalAlignment = VerticalAlignment.Center };
                     var t1 = T(DateTime.Now.ToString("HH:mm"), 18, ink, Theme.Bold); t1.HorizontalAlignment = HorizontalAlignment.Right;
-                    var t2 = T(DateTime.Now.ToString("d MMM ddd", Dil.Culture), 13.5, ink2, Theme.Regular);
+                    var t2 = T(DateTime.Now.ToString(Dil.T("d MMM ddd", "ddd d MMM"), Dil.Culture), 13.5, ink2, Theme.Regular);
                     tx.Children.Add(t1); tx.Children.Add(t2); row.Children.Add(tx);
                 }
             }

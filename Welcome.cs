@@ -22,7 +22,7 @@ namespace FloatingDock
         }
 
         const int Steps = 4;
-        int step;
+        int step; bool leaving;
         readonly Viewbox face = new Viewbox { Height = 118 };
         readonly TextBlock title = Flyout.Text("", 28, Theme.TextPrimary, Theme.Heavy), text = Flyout.Text("", 15, Theme.TextSecondary);
         readonly StackPanel body = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
@@ -38,8 +38,8 @@ namespace FloatingDock
             var wa = SystemParameters.WorkArea;
             Width = Math.Min(700, wa.Width - 20); Height = Math.Min(640, wa.Height - 20);
             Left = wa.Left + (wa.Width - Width) / 2; Top = wa.Top + (wa.Height - Height) / 2;
-            if (S.WelcomeAgain) S.WelcomeAgain = false;
-            Closed += (s, e) => { S.Save(); instance = null; };
+            if (S.WelcomeAgain) { S.WelcomeAgain = false; S.SaveQuiet(); }
+            Closed += (s, e) => { if (Application.Current?.Dispatcher.HasShutdownStarted != true && !leaving) S.Save(); instance = null; };
             KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); else if (e.Key == Key.Enter) Go(1); };
 
             const double R = 30;
@@ -93,7 +93,7 @@ namespace FloatingDock
                 var dil = Flyout.Segmented(new[] { "Türkçe", "English" }, Dil.En ? 1 : 0, i =>
                 {
                     if (i == 1 == Dil.En) return;
-                    S.Language = i == 1 ? "en" : "tr"; S.WelcomeAgain = true; S.Save(); Settings.Restart();
+                    S.Language = i == 1 ? "en" : "tr"; S.WelcomeAgain = true; S.SaveQuiet(); leaving = true; Settings.Restart(); // kapanirken Save dock'u yeniden dizmesin
                 });
                 if (dil is FrameworkElement de) { de.HorizontalAlignment = HorizontalAlignment.Center; de.Margin = new Thickness(0, 14, 0, 0); }
                 body.Children.Add(dil);

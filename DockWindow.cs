@@ -883,7 +883,7 @@ namespace FloatingDock
         void UpdateClock()
         {
             var n = DateTime.Now;
-            string t = n.ToString("HH:mm", Tr), d = n.ToString("d MMM ddd", Tr);
+            string t = n.ToString("HH:mm", Tr), d = n.ToString(Dil.T("d MMM ddd", "ddd d MMM"), Tr);
             if (timeText.Text != t || dateText.Text != d) { timeText.Text = t; dateText.Text = d; if (IsLoaded) FitLater(); }
             if (volGlyph != null && Audio.TryRead(out float v, out bool m)) volGlyph.Text = m || v <= 0.001f ? "\uE74F" : v < 0.34f ? "\uE993" : v < 0.67f ? "\uE994" : "\uE995";
         }

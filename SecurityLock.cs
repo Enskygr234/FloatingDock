@@ -405,7 +405,7 @@ namespace FloatingDock
             {
                 var n = DateTime.Now;
                 clock.Text = n.ToString("HH:mm");
-                date.Text = n.ToString("d MMMM dddd", Dil.Culture);
+                date.Text = n.ToString(Dil.T("d MMMM dddd", "dddd, d MMMM"), Dil.Culture);
                 message.Text = msg;
                 // yavas, sabit renk gecisi: hizli yanip sonme yok
                 back.Color = alarm ? Color.FromArgb(hasImage ? (byte)215 : (byte)255, 0x6E, 0x15, 0x15) : LockBackground.Tint(hasImage);

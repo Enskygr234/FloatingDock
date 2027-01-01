@@ -357,7 +357,7 @@ namespace FloatingDock
             var n = DateTime.Now;
             bigTime.Text = n.ToString("HH:mm", Tr);
             seconds.Text = n.ToString("ss", Tr);
-            var d = n.ToString("d MMMM yyyy, dddd", Tr);
+            var d = n.ToString(Dil.T("d MMMM yyyy, dddd", "dddd, d MMMM yyyy"), Tr);
             longDate.Text = char.ToUpper(d[0], Tr) + d.Substring(1);
         }
 

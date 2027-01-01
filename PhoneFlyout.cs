@@ -201,7 +201,7 @@ namespace FloatingDock
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.Children.Add(MessageIcon(m, 36));
             var tx = new StackPanel { Margin = new Thickness(12, 0, 0, 0) };
-            tx.Children.Add(Text(m.App + " · " + (m.Time.Date == DateTime.Today ? m.Time.ToString("HH:mm") : m.Time.ToString("d MMM HH:mm")), Theme.Caption, Theme.TextTertiary));
+            tx.Children.Add(Text(m.App + " · " + (m.Time.Date == DateTime.Today ? m.Time.ToString("HH:mm") : m.Time.ToString("d MMM HH:mm", Dil.Culture)), Theme.Caption, Theme.TextTertiary));
             tx.Children.Add(Text(m.Title, Theme.BodyLarge, Theme.TextPrimary, Theme.Bold));
             var body = Wrap(Text(m.Text, Theme.Body, Theme.TextSecondary)); body.MaxHeight = 120; body.Margin = new Thickness(0, 2, 0, 0);
             tx.Children.Add(body);

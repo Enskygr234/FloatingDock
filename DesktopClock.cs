@@ -155,7 +155,7 @@ namespace FloatingDock
         /// <summary>Satirlar: sekil, opaklik, kucuk yazi mi (kucuk yazi her dokuda duz kalir ki okunsun).</summary>
         static (Geometry g, double op, bool small)[] Lines(string style, DateTime n)
         {
-            string t = n.ToString("HH:mm", Tr), date = n.ToString("d MMMM dddd", Tr);
+            string t = n.ToString("HH:mm", Tr), date = n.ToString(Dil.T("d MMMM dddd", "dddd, d MMMM"), Tr);
             switch (style)
             {
                 case "yigin": return new[] { (Line(n.ToString("HH"), Heavy, 190, 0), 1.0, false), (Line(n.ToString("mm"), Heavy, 190, 152), .62, false), (Line(date, Semi, 23, 196), .95, true) };
@@ -226,7 +226,7 @@ namespace FloatingDock
 
         static readonly string[] PlainEn = { "twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven" },
             TeensEn = { "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
-        static string NumEn(int m) => m == 15 ? "quarter" : m < 10 ? PlainEn[m] : m < 20 ? TeensEn[m - 10] : m == 20 ? "twenty" : "twenty " + PlainEn[m - 20];
+        static string NumEn(int m) => m == 15 ? "quarter" : m < 10 ? PlainEn[m] : m < 20 ? TeensEn[m - 10] : m == 20 ? "twenty" : "twenty-" + PlainEn[m - 20];
         /// <summary>14:07 -> "seven past", "two"; 14:45 -> "quarter to", "three".</summary>
         static (string a, string b) WordsEn(int h, int m)
         {

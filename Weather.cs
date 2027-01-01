@@ -406,7 +406,7 @@ namespace FloatingDock
         public static string UvText(double uv) => uv < 3 ? Dil.T("Düşük") : uv < 6 ? Dil.T("Orta") : uv < 8 ? Dil.T("Yüksek") : uv < 11 ? Dil.T("Çok yüksek") : Dil.T("Aşırı");
         public static string AqiText(int aqi) => aqi < 0 ? "" : aqi <= 20 ? Dil.T("İyi") : aqi <= 40 ? Dil.T("Makul") : aqi <= 60 ? Dil.T("Orta") : aqi <= 80 ? Dil.T("Kötü") : aqi <= 100 ? Dil.T("Çok kötü") : Dil.T("Son derece kötü");
         /// <summary>Ruzgarin geldigi yon (8 yon): K, KD, D, GD, G, GB, B, KB.</summary>
-        public static string Compass(double deg) => new[] { "K", "KD", "D", "GD", "G", "GB", "B", "KB" }[(int)Math.Round((((deg % 360) + 360) % 360) / 45) % 8];
+        public static string Compass(double deg) => (Dil.En ? new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" } : new[] { "K", "KD", "D", "GD", "G", "GB", "B", "KB" })[(int)Math.Round((((deg % 360) + 360) % 360) / 45) % 8];
 
         // ---------------- WMO hava kodlari ----------------
         public static string Describe(int code) => code switch

@@ -3,7 +3,7 @@ name: Store paketi
 on:
   push:
     branches: ["surum-2.2", "main", "aday-2.3"]
-    paths: ["*.cs", "*.csproj", "store/**", ".github/workflows/store.yml"]
+    paths: ["*.cs", "*.csproj", "store/**", "tools/magaza_resim.ps1", ".github/workflows/store.yml"]
   workflow_dispatch:
 
 jobs:

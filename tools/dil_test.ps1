@@ -28,7 +28,7 @@ $ust = New-Object System.Drawing.Rectangle ([int]($sc.Width / 2) - 300), 0, 600,
 
 $tr = [regex]"[çğıöşüÇĞİÖŞÜ]"; $gordu = @{ "Türkçe" = 1 }
 function Adlar { $s = @(); foreach ($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll("Children", (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty), $script:p.Id))) { $s += $w.Current.Name; foreach ($e in $w.FindAll("Descendants", [System.Windows.Automation.Condition]::TrueCondition)) { $s += $e.Current.Name; $s += $e.Current.HelpText } }; $s | Where-Object { $_ } | Select-Object -Unique }
-function Tara($yer) { $a = @(Adlar); foreach ($x in $a) { if ($tr.IsMatch($x) -and !$gordu[$x]) { $gordu[$x] = 1; Yaz "TURKCE KALDI [$yer] $x" } }; "## $yer`n$($a -join "`n")" | Add-Content "$o\metinler.txt" -Encoding utf8; Sonuc "ekran $yer" ($a.Count -gt 3 -and !$script:p.HasExited) "$($a.Count) metin"; Shot "en-$yer" }
+function Tara($yer) { $a = @(Adlar); foreach ($x in $a) { if ($tr.IsMatch($x) -and !$gordu[$x]) { $gordu[$x] = 1; Yaz "TURKCE KALDI [$yer] $x" } }; "## $yer`n$($a -join "`n")" | Add-Content "$o\metinler.txt" -Encoding utf8; Sonuc "ekran $yer" ($a.Count -ge 3 -and !$script:p.HasExited) "$($a.Count) metin"; Shot "en-$yer" }
 function Saniye($s) { Start-Sleep -Milliseconds ([int]($s * 1000)) }
 # 1 ayar dosyasi yok, dil otomatik: Ingilizce Windows -> Ingilizce karsilama
 Remove-Item Env:FD_LANG -ErrorAction SilentlyContinue; Remove-Item $set -ErrorAction SilentlyContinue

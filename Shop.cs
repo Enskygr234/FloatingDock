@@ -140,7 +140,7 @@ namespace FloatingDock
             var wrap = new WrapPanel();
             void Card(UIElement pic, string name, string desc, string state, bool on, Action click, Action drop = null)
             {
-                var c = new StackPanel { Width = 176, Margin = new Thickness(7) }; c.Children.Add(pic);
+                var c = new StackPanel { Width = 170, Margin = new Thickness(7) }; c.Children.Add(pic);
                 var nm = T(name, Theme.Body, Theme.TextPrimary, Theme.Bold); nm.Margin = new Thickness(4, 7, 0, 0); nm.TextTrimming = TextTrimming.CharacterEllipsis; c.Children.Add(nm);
                 if (desc != null) { var d = T(desc, Theme.Caption, Theme.TextTertiary); d.Margin = new Thickness(4, 0, 0, 0); d.TextTrimming = TextTrimming.CharacterEllipsis; c.Children.Add(d); }
                 var foot = new Grid { Margin = new Thickness(4, 7, 0, 1), Height = 26 };
@@ -167,7 +167,7 @@ namespace FloatingDock
                     foreach (var x in LiveWall.Sets)
                     {
                         var z = x; bool on = LiveWall.Now == z.effect && here == z.wall;
-                        var g = new Grid { Height = 104, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, 176, 104), 11, 11) }; g.Children.Add(new Image { Source = Wallpapers.Thumbnail(z.wall), Stretch = Stretch.UniformToFill }); g.Children.Add(new LiveScene(z.effect, 45, 21));
+                        var g = new Grid { Height = 104, ClipToBounds = true, Clip = new RectangleGeometry(new Rect(0, 0, 170, 104), 11, 11) }; g.Children.Add(new Image { Source = Wallpapers.Thumbnail(z.wall), Stretch = Stretch.UniformToFill }); g.Children.Add(new LiveScene(z.effect, 45, 21));
                         Card(g, z.name, null, on ? now : use, on, async () =>
                         {
                             if (shopBusy) return; shopBusy = true;

@@ -25,6 +25,10 @@ KAPSÜL
 • Kar camı, halkalı, neon çizgi gibi farklı görünüşler
 • Sakin mod: tek dokunuşla küçük haberler susar
 
+MAĞAZA
+• 30 ücretsiz tema: kar küresi, uzay, oyuncu, müzik, orman ve daha fazlası
+• Tek tıkla dock, kapsül ve duvar kâğıdı birlikte değişir; istersen geri dönersin
+
 GEZEN SURAT
 • Dock'un üstünde yürür, fareden kaçar, takla atar, masaüstünde dolanır
 • İstemezsen oturtur ya da kapatırsın
@@ -40,8 +44,11 @@ GÜVENLİK KİLİDİ
 Ayarlar, duvar kâğıtları ve renkler tek pencerede, canlı önizlemeyle. Arayüz Türkçe ve İngilizce.
 
 ## Bu sürümde yenilikler
-FloatingDock artık Winterdeck! Adımız değişti, her şey aynı: ayarların ve telefon bağlantın olduğu gibi kalır.
-Windows 10'da Ayarlar, Hesap Makinesi gibi uygulamaların küçük görünen simgeleri düzeldi.
+• Yeni Mağaza: 30 ücretsiz tema, hazır takımlar, kapsüller ve hareketli duvar kâğıtları
+• İngilizce dil desteği
+• Kendi temanı yap ve kodunu arkadaşınla paylaş
+• Denetim ekranı, ekran kaydı, hızlı notlar ve odak modu
+• Dock'tan uzayan yeni Başlat menüsü
 
 ## Özellikler (tek tek girilir)
 - Havada duran dock ve Başlat menüsü
@@ -84,7 +91,9 @@ CAPSULE
 • Calm mode: silence small alerts with one click
 
 THEMES AND WALLPAPERS
-• Ready-made themes, or make your own and share it with a code
+• A built-in Shop with 30 free themes: snow globe, space, gaming, music, forest and more
+• One click dresses the dock, capsule and wallpaper together
+• Make your own theme and share it with a code
 • Live wallpapers that stop by themselves in games
 
 A TINY FACE
@@ -100,6 +109,13 @@ SECURITY LOCK
 • Locks the screen with a PIN and sounds an alarm if someone touches it
 
 Settings, wallpapers and colors are in one window with a live preview. The interface is in English and Turkish.
+
+## What's new in this version
+• New Shop: 30 free themes, ready-made sets, capsules and live wallpapers
+• English language support
+• Make your own theme and share its code with a friend
+• Control screen, screen recording, quick notes and focus mode
+• A new Start menu that grows out of the dock
 
 ## Features
 - Floating dock and Start menu

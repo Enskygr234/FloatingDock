@@ -595,8 +595,10 @@ jobs:
           foreach ($gr in $true, $false) {
             $j = $orj | ConvertFrom-Json; foreach ($kv in @{ Pet = $true; PetSit = $false; PetRoam = $true; PetGrab = $gr; TopStyle = "classic"; FaceTheme = $true; AutoHide = $true }.GetEnumerator()) { $j | Add-Member -Force $kv.Key $kv.Value }; $j | ConvertTo-Json -Depth 8 | Set-Content $set -Encoding utf8
             $env:FD_PET_TEST = "imlec"; $al = $false; $kop = "denenmedi"; $sure = -1; $tur = 0
-            foreach ($cek in $false, $true) {
-              if (-not $gr -and $cek) { continue }
+            # Windows'un kendi uyari penceresi ortada durursa surat onun ustunde gezmez, eve doner: kapat
+            Get-Process | Where-Object { $_.MainWindowTitle -eq "System Properties" -and $_.Name -ne "explorer" } | Stop-Process -Force -ErrorAction SilentlyContinue
+            foreach ($cek in $false, $true, $true) {
+              if ($cek -and (-not $gr -or $kop -ne "denenmedi")) { continue }
               [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 300; $p = Start-Process $exe -PassThru; Start-Sleep -Seconds 9; Titre; Start-Sleep -Milliseconds 400
               $a0 = Yer; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int](($a0.L + $a0.Ri) / 2)), ($scr.Height - 45); for ($i = 0; $i -lt 12; $i++) { Titre; Start-Sleep -Milliseconds 80 }
               $ev = New-Object System.Drawing.Point 200, 560; [System.Windows.Forms.Cursor]::Position = $ev; Titre; Start-Sleep -Milliseconds 100; $ev = [System.Windows.Forms.Cursor]::Position; $t0 = $null

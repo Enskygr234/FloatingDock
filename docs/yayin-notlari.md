@@ -5,6 +5,11 @@
 ### İngilizce geldi
 - Bütün arayüz Türkçe ve İngilizce. Windows'un diline göre açılır, **Renk ve Temalar → Dil / Language**'den değiştirirsin
 
+### Mağaza
+- **30 yeni tema, hepsi ücretsiz:** Kar Küresi, Satürn, Neon Arena, Mantar Evi, Kraliyet, Lo-fi ve daha fazlası. Dock'a sağ tıkla → **Mağaza**
+- Bir tema; dock'u, kapsülü ve istersen duvar kâğıdını birlikte giydirir. Beğenmezsen **Önceki görünüme dön**
+- Her hafta başka bir tema öne çıkar
+
 ### Yeni görünüm
 - **Dock temaları:** Sakura, Bulut, Şeker, Çilek, Papatya, Yıldızlı Gece, Okyanus, Sonbahar. Dock, kapsül, Başlat ve paneller birlikte giyinir
 - **Kendi teman:** renklerini, süsünü ve süzülen şeyi seç, kodunu arkadaşına gönder
@@ -29,6 +34,11 @@
 
 ### Now in English
 - The whole interface is in English and Turkish. It follows your Windows language; change it in **Colors and Themes → Language / Dil**
+
+### Shop
+- **30 new themes, all free:** Snow Globe, Saturn, Neon Arena, Mushroom House, Royal, Lo-fi and more. Right-click the dock → **Shop**
+- A theme dresses the dock, the capsule and, if you want, the wallpaper. Changed your mind? **Back to the previous look**
+- A different theme is featured every week
 
 ### New look
 - **Dock themes:** Sakura, Cloud, Candy, Strawberry, Daisy, Starry Night, Ocean, Autumn. The dock, capsule, Start and panels dress together

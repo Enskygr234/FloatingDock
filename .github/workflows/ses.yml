@@ -7,6 +7,9 @@ on:
     paths: [".github/workflows/ses.yml", "Recorder.cs", "Audio.cs"]
 permissions:
   contents: read
+# testler Turkce arayuzde duruyor: sanal Windows Ingilizce
+env:
+  FD_LANG: tr
 jobs:
   ses:
     runs-on: windows-latest

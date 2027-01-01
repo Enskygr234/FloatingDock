@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# testler Turkce arayuzde duruyor: sanal Windows Ingilizce
+env:
+  FD_LANG: tr
 jobs:
   build:
     runs-on: windows-latest

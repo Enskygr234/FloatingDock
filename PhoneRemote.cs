@@ -103,8 +103,8 @@ namespace FloatingDock
                 case "sleep": Task.Delay(800).ContinueWith(_ => SetSuspendState(false, false, false)); return true;
                 case "shutdown":
                     Shutdown("/s /t 30");
-                    Hub.Toast("Bilgisayar 30 saniye sonra kapanacak", "Telefondan istendi. Vazgeçmek için tıkla", () => Shutdown("/a"), "\uE7E8"); return true;
-                case "shutdown_cancel": Shutdown("/a"); Hub.Toast("Kapatma iptal edildi", "", null, "\uE7E8"); return true;
+                    Hub.Toast(Dil.T("Bilgisayar 30 saniye sonra kapanacak"), Dil.T("Telefondan istendi. Vazgeçmek için tıkla"), () => Shutdown("/a"), "\uE7E8"); return true;
+                case "shutdown_cancel": Shutdown("/a"); Hub.Toast(Dil.T("Kapatma iptal edildi"), "", null, "\uE7E8"); return true;
             }
             return false;
         }
@@ -158,7 +158,7 @@ namespace FloatingDock
             {
                 bool playing = Settings.Current.PhoneCallPause && Hub.CurrentMedia?.Playing == true;
                 if (playing) { Hub.PlayPause(); paused = true; pausedAt = DateTime.Now; }
-                if (!Settings.Current.DoNotDisturb) Hub.Capsule((name.Length > 0 ? (name.Length > 24 ? name[..24] + "…" : name) + " · " : "") + "telefon görüşmesi" + (playing ? ", müzik durdu" : ""), "\uE717", 5);
+                if (!Settings.Current.DoNotDisturb) Hub.Capsule(Dil.F("{0}telefon görüşmesi{1}", name.Length > 0 ? (name.Length > 24 ? name[..24] + "…" : name) + " · " : "", playing ? Dil.T(", müzik durdu") : ""), "\uE717", 5);
                 return;
             }
             if (!paused) return;
@@ -173,9 +173,9 @@ namespace FloatingDock
         public static void BatteryNote(int was, int now, bool charging)
         {
             if (now < 0 || !Settings.Current.PhoneBatteryNote || Settings.Current.CalmMode) return;
-            if (charging) { warned = 101; if (now == 100 && was is >= 0 and < 100) Hub.Capsule("Telefonun şarjı doldu", "\uE8EA", 4); return; }
+            if (charging) { warned = 101; if (now == 100 && was is >= 0 and < 100) Hub.Capsule(Dil.T("Telefonun şarjı doldu"), "\uE8EA", 4); return; }
             int step = now <= 10 ? 10 : now <= 20 ? 20 : 101;
-            if (step < warned) { warned = step; Hub.Capsule("Telefonun pili azaldı · %" + now, "\uE8EA", 5); }
+            if (step < warned) { warned = step; Hub.Capsule(Dil.F("Telefonun pili azaldı · %{0}", now), "\uE8EA", 5); }
         }
 
         static void Shutdown(string a) { try { Process.Start(new ProcessStartInfo("shutdown.exe", a) { UseShellExecute = false, CreateNoWindow = true }); } catch (Exception ex) { Program.Log(ex); } }
@@ -193,9 +193,9 @@ namespace FloatingDock
                 var img = ColorPicker.Capture(b.left, b.top, b.right - b.left, b.bottom - b.top);
                 var s = new Shots.Shot { Image = img, Time = DateTime.Now };
                 var file = await System.Threading.Tasks.Task.Run(() => Shots.SaveQuiet(s));
-                if (await PhoneSync.SendFiles(new[] { file })) Hub.Toast("Ekran görüntüsü telefona gitti", "Telefondan istendi. Bilgisayara da kaydedildi", null, "\uE722");
+                if (await PhoneSync.SendFiles(new[] { file })) Hub.Toast(Dil.T("Ekran görüntüsü telefona gitti"), Dil.T("Telefondan istendi. Bilgisayara da kaydedildi"), null, "\uE722");
             }
-            catch (Exception ex) { Program.Log(ex); Hub.Toast("Ekran görüntüsü alınamadı", ex.Message, null, "\uE783"); }
+            catch (Exception ex) { Program.Log(ex); Hub.Toast(Dil.T("Ekran görüntüsü alınamadı"), ex.Message, null, "\uE783"); }
         }
 
         static bool InputOk => Settings.Current.PhoneInput && !SecurityLock.Active;
@@ -207,7 +207,7 @@ namespace FloatingDock
             if ((DateTime.Now - asked).TotalSeconds < 5) return;
             asked = DateTime.Now;
             void Allow() { Settings.Current.PhoneInput = true; Settings.Current.Save(); last = ""; Push(); }
-            Hub.Toast("Telefon fare ve klavye olmak istiyor", "İzin vermek için buraya tıkla", Allow, "\uE962");
+            Hub.Toast(Dil.T("Telefon fare ve klavye olmak istiyor"), Dil.T("İzin vermek için buraya tıkla"), Allow, "\uE962");
             if (Environment.GetEnvironmentVariable("FD_INPUT_TEST") == "1") _ = Task.Delay(2500).ContinueWith(_ => Application.Current.Dispatcher.BeginInvoke(new Action(Allow))); // CI
         }
 

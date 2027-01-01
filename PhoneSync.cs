@@ -184,7 +184,7 @@ namespace FloatingDock
                 try { var l = new TcpListener(IPAddress.Any, p); l.Start(); listener = l; Port = p; break; }
                 catch (SocketException) { }
             }
-            if (listener == null) { LastError = "Bağlantı noktası açılamadı"; Fire(); return; }
+            if (listener == null) { LastError = Dil.T("Bağlantı noktası açılamadı"); Fire(); return; }
             if (Settings.Current.PhonePort != Port) { Settings.Current.PhonePort = Port; Settings.Current.SaveQuiet(); }
             _ = AcceptLoop(listener);
             try
@@ -365,11 +365,11 @@ namespace FloatingDock
                 var pcNonce = RandomNumberGenerator.GetBytes(16);
                 c.WriteJson(key, new JsonObject { ["t"] = "welcome", ["v"] = Version, ["name"] = Environment.MachineName, ["nonce"] = Convert.ToBase64String(pcNonce), ["f"] = PhoneRemote.Features() });
                 c.Session = Derive(key, phoneNonce, pcNonce);
-                string name = hello["dev"]?.GetValue<string>() ?? "Telefon";
+                string name = hello["dev"]?.GetValue<string>() ?? Dil.T("Telefon");
                 var f = new HashSet<string>();
                 if (hello["f"] is JsonArray fa) foreach (var x in fa) { var v = x?.GetValue<string>(); if (v != null) f.Add(v); }
                 features = f;
-                if (name.Length == 0) name = "Telefon";
+                if (name.Length == 0) name = Dil.T("Telefon");
                 string host = (tc.Client.RemoteEndPoint as IPEndPoint)?.Address.MapToIPv4().ToString() ?? "";
                 Conn old;
                 lock (gate) { old = conn; conn = c; }
@@ -424,7 +424,7 @@ namespace FloatingDock
                 // disk doldu, klasor yazmaya kapali...: yarim dosyayi sil, kapsulde takili kalma
                 if (incoming.Remove(m["fid"]?.ToString() ?? "", out var f)) f.Abort();
                 Transfer = null; Fire();
-                Hub.Toast("Dosya kaydedilemedi", ex is IOException && (ex.HResult & 0xFFFF) is 0x70 or 0x27 ? "Diskte yer kalmadı." : ex.Message, null, "\uE783");
+                Hub.Toast(Dil.T("Dosya kaydedilemedi"), ex is IOException && (ex.HResult & 0xFFFF) is 0x70 or 0x27 ? Dil.T("Diskte yer kalmadı.") : ex.Message, null, "\uE783");
             }
         }
 
@@ -438,20 +438,20 @@ namespace FloatingDock
                     PhoneRemote.BatteryNote(Battery, m["bat"]?.GetValue<int>() ?? -1, m["chg"]?.GetValue<bool>() ?? false);
                     Battery = m["bat"]?.GetValue<int>() ?? -1; Charging = m["chg"]?.GetValue<bool>() ?? false;
                     NoteHealth = S("nl");
-                    if (NoteHealth == "izin" && !healthTold) { healthTold = true; Hub.Toast("Telefon mesajları gelmiyor", "Telefonda Winterdeck'i aç, \"İzni aç\"a dokun", null, "\uE8BD"); }
+                    if (NoteHealth == "izin" && !healthTold) { healthTold = true; Hub.Toast(Dil.T("Telefon mesajları gelmiyor"), Dil.T("Telefonda Winterdeck'i aç, \"İzni aç\"a dokun"), null, "\uE8BD"); }
                     Network = S("net"); Signal = m["sig"]?.GetValue<int>() ?? -1;
                     Fire(); break;
                 case "notif":
                     System.Windows.Media.ImageSource img = null;
                     try { if (S("icon").Length > 0) img = IslandWindow.Decode(Convert.FromBase64String(S("icon")), 64); } catch { }
-                    var info = new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : "Telefon"), Title = S("title"), Body = S("text"), Image = img, Glyph = img == null ? "\uE8BD" : null };
+                    var info = new NotificationInfo { AppId = "fdphone:" + S("pkg"), AppName = S("app") + " · " + (PhoneName.Length > 0 ? PhoneName : Dil.T("Telefon")), Title = S("title"), Body = S("text"), Image = img, Glyph = img == null ? "\uE8BD" : null };
                     var key = S("key");
                     if (key.Length > 0 && m["reply"]?.GetValue<bool>() == true)
                     {
                         messages.RemoveAll(x => x.Key == key);
                         messages.Insert(0, new Message { Key = key, App = S("app"), Pkg = S("pkg"), Title = S("title"), Text = S("text"), Icon = img, Time = DateTime.Now, CanReply = true });
                         if (messages.Count > 12) messages.RemoveRange(12, messages.Count - 12);
-                        info.Hint = "Cevapla";
+                        info.Hint = Dil.T("Cevapla");
                         info.OnClick = () => Hub.OpenPhoneReply?.Invoke(key);
                         Fire();
                         ReplyTest(key);
@@ -463,8 +463,8 @@ namespace FloatingDock
                         var k = S("key"); bool ok = m["ok"]?.GetValue<bool>() == true;
                         sentReplies.Remove(k, out var said);
                         var msg = FindMessage(k);
-                        if (ok) { if (msg != null) msg.Replied = said; Hub.Toast("Cevap gönderildi", (msg?.Title ?? "") + (said != null ? ": " + Short(said) : ""), null, "\uE724"); }
-                        else Hub.Toast("Cevap gönderilemedi", "Bildirim telefonda kapanmış olabilir. Telefondan cevap ver.", null, "\uE783");
+                        if (ok) { if (msg != null) msg.Replied = said; Hub.Toast(Dil.T("Cevap gönderildi"), (msg?.Title ?? "") + (said != null ? ": " + Short(said) : ""), null, "\uE724"); }
+                        else Hub.Toast(Dil.T("Cevap gönderilemedi"), Dil.T("Bildirim telefonda kapanmış olabilir. Telefondan cevap ver."), null, "\uE783");
                         Fire();
                         break;
                     }
@@ -476,7 +476,7 @@ namespace FloatingDock
                     var text = S("text");
                     lastClip = text;
                     try { Clipboard.SetText(text); } catch (Exception ex) { Program.Log(ex); }
-                    Hub.Toast("Telefondan kopyalandı", text.Length > 60 ? text[..60] + "…" : text);
+                    Hub.Toast(Dil.T("Telefondan kopyalandı"), text.Length > 60 ? text[..60] + "…" : text);
                     break;
                 case "file_start": FileStart(m); break;
                 case "file_data": FileData(m); break;
@@ -583,7 +583,7 @@ namespace FloatingDock
             {
                 // telefon "caliyorum" demedi: uygulama eski ya da bildirim izni yok
                 Ringing = false; ringAnswered = true; Fire();
-                Hub.Toast("Telefon çalmadı", "Telefondaki Winterdeck uygulamasını güncelle.", null, "\uE783");
+                Hub.Toast(Dil.T("Telefon çalmadı"), Dil.T("Telefondaki Winterdeck uygulamasını güncelle."), null, "\uE783");
             }
             if (!Connected) { if (Paired && tickNo % 3 == 0) SendBeacon(); return; }
             if (tickNo % 15 == 0) Send(new JsonObject { ["t"] = "ping" });
@@ -709,7 +709,7 @@ namespace FloatingDock
             var path = f.Final; for (int i = 2; File.Exists(path); i++) path = Path.Combine(Folder, Path.GetFileNameWithoutExtension(f.Name) + " (" + i + ")" + Path.GetExtension(f.Name));
             File.Move(f.Part, path);
             Transfer = null; Fire();
-            Hub.Toast("Telefondan dosya geldi", f.Name + " · İndirilenler\\FloatingDock", () => Shell("explorer.exe", "/select,\"" + path + "\""));
+            Hub.Toast(Dil.T("Telefondan dosya geldi"), Dil.F("{0} · İndirilenler\\FloatingDock", f.Name), () => Shell("explorer.exe", "/select,\"" + path + "\""));
         }
 
         static void Shell(string exe, string args) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = true }); } catch { } }
@@ -726,16 +726,16 @@ namespace FloatingDock
                 foreach (var p in list)
                 {
                     var fid = Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
-                    try { if (!await SendOne(p, fid)) { Hub.Toast("Dosya gönderilemedi", "Telefonla bağlantı koptu. " + Path.GetFileName(p), null, "\uE783"); return false; } }
+                    try { if (!await SendOne(p, fid)) { Hub.Toast(Dil.T("Dosya gönderilemedi"), Dil.F("Telefonla bağlantı koptu. {0}", Path.GetFileName(p)), null, "\uE783"); return false; } }
                     catch (Exception ex)
                     {
-                        Program.Log(ex); bad++; why = Path.GetFileName(p) + (ex is IOException ? " başka bir programda açık olabilir" : " okunamadı");
+                        Program.Log(ex); bad++; why = Path.GetFileName(p) + (ex is IOException ? Dil.T(" başka bir programda açık olabilir") : Dil.T(" okunamadı"));
                         Send(new JsonObject { ["t"] = "file_abort", ["fid"] = fid }); Send(new JsonObject { ["t"] = "file_end", ["fid"] = fid }); // eski telefon uygulamasi boyu tutmayan dosyayi siler
                     }
                 }
             }
             finally { Transfer = null; Fire(); sending.Release(); }
-            if (bad > 0) Hub.Toast(bad == 1 ? "Dosya gönderilemedi" : bad + " dosya gönderilemedi", why, null, "\uE783");
+            if (bad > 0) Hub.Toast(bad == 1 ? Dil.T("Dosya gönderilemedi") : Dil.F("{0} dosya gönderilemedi", bad), why, null, "\uE783");
             return bad == 0;
         }
 

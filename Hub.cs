@@ -23,7 +23,7 @@ namespace FloatingDock
         static Hub() => Media.Changed += m => { CurrentMedia = m; MediaChanged?.Invoke(m); };
 
         /// <summary>--demo: ekran goruntusu icin ornek sarki.</summary>
-        public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = "Buzul Yolu", Artist = "Kuzey Işığı", Playing = true, Art = DemoArt() }; MediaChanged?.Invoke(CurrentMedia); }
+        public static void SetDemoMedia() { CurrentMedia = new MediaInfo { Title = Dil.T("Buzul Yolu"), Artist = Dil.T("Kuzey Işığı"), Playing = true, Art = DemoArt() }; MediaChanged?.Invoke(CurrentMedia); }
 
         static byte[] DemoArt()
         {
@@ -98,10 +98,10 @@ namespace FloatingDock
         public static string Ago(DateTime t)
         {
             var d = DateTime.Now - t;
-            if (d.TotalMinutes < 1) return "şimdi";
-            if (d.TotalHours < 1) return (int)d.TotalMinutes + " dk önce";
-            if (d.TotalDays < 1) return (int)d.TotalHours + " saat önce";
-            return t.ToString("d MMM HH:mm", new System.Globalization.CultureInfo("tr-TR"));
+            if (d.TotalMinutes < 1) return Dil.T("şimdi");
+            if (d.TotalHours < 1) return Dil.F("{0} dk önce", (int)d.TotalMinutes);
+            if (d.TotalDays < 1) return Dil.F("{0} saat önce", (int)d.TotalHours);
+            return t.ToString("d MMM HH:mm", Dil.Culture);
         }
     }
 }

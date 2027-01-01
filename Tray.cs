@@ -85,24 +85,24 @@ namespace FloatingDock
     {
         const double Cell = 44;
         readonly WrapPanel grid = new WrapPanel();
-        readonly TextBlock empty = Text("Arka planda çalışan uygulama yok", Theme.Body, Theme.TextTertiary);
+        readonly TextBlock empty = Text(Dil.T("Arka planda çalışan uygulama yok"), Theme.Body, Theme.TextTertiary);
 
         public TrayFlyout() : base("FloatingDockTray")
         {
             Width = 6 * (Cell + 4) + 2 * Theme.Pad + 2;
             var root = new StackPanel();
-            var title = SectionTitle("Arka plan uygulamaları");
+            var title = SectionTitle(Dil.T("Arka plan uygulamaları"));
             ((FrameworkElement)title).Margin = new Thickness(2, 0, 0, 8);
             root.Children.Add(title);
             empty.Margin = new Thickness(2, 4, 0, 6);
             root.Children.Add(empty);
             root.Children.Add(grid);
-            var hint = Text("Tıkla: aç · Sağ tık: uygulamanın menüsü", Theme.Caption, Theme.TextTertiary);
+            var hint = Text(Dil.T("Tıkla: aç · Sağ tık: uygulamanın menüsü"), Theme.Caption, Theme.TextTertiary);
             hint.Margin = new Thickness(2, 10, 0, 0);
             root.Children.Add(hint);
             // pano gecmisi dock'ta dugme olarak durmuyorsa buradan acilir
-            var cl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 9, 10, 9), Children = { Icon("\uE77F", 15) } }; var ct = Text("Pano geçmişi", Theme.Body); ct.Margin = new Thickness(10, 0, 0, 0); cl.Children.Add(ct);
-            clips = Clickable(cl, () => { HideFlyout(); DockManager.AtCursor()?.BarOpen("clips", null); }, Theme.RadiusMd, Theme.SurfaceIdle); clips.Margin = new Thickness(0, 12, 0, 0); System.Windows.Automation.AutomationProperties.SetName(clips, "Pano geçmişi"); root.Children.Add(clips);
+            var cl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 9, 10, 9), Children = { Icon("\uE77F", 15) } }; var ct = Text(Dil.T("Pano geçmişi"), Theme.Body); ct.Margin = new Thickness(10, 0, 0, 0); cl.Children.Add(ct);
+            clips = Clickable(cl, () => { HideFlyout(); DockManager.AtCursor()?.BarOpen("clips", null); }, Theme.RadiusMd, Theme.SurfaceIdle); clips.Margin = new Thickness(0, 12, 0, 0); System.Windows.Automation.AutomationProperties.SetName(clips, Dil.T("Pano geçmişi")); root.Children.Add(clips);
             SetBody(root);
             Tray.Changed += () => Dispatcher.BeginInvoke(new Action(() => { if (IsVisible) Render(); }));
         }
@@ -114,7 +114,7 @@ namespace FloatingDock
         {
             grid.Children.Clear();
             var icons = Tray.Icons();
-            empty.Text = Tray.Running ? "Arka planda çalışan uygulama yok" : "Sistem tepsisi başlatılamadı";
+            empty.Text = Tray.Running ? Dil.T("Arka planda çalışan uygulama yok") : Dil.T("Sistem tepsisi başlatılamadı");
             empty.Visibility = icons.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var icon in icons) grid.Children.Add(MakeCell(icon));
         }
@@ -132,7 +132,7 @@ namespace FloatingDock
             var tip = new ToolTip();
             tip.SetBinding(ContentProperty, new Binding(nameof(NotifyIcon.Title)) { Source = icon, Mode = BindingMode.OneWay });
             cell.ToolTip = tip;
-            System.Windows.Automation.AutomationProperties.SetName(cell, icon.Title ?? "Tepsi ikonu");
+            System.Windows.Automation.AutomationProperties.SetName(cell, icon.Title ?? Dil.T("Tepsi ikonu"));
             int dbl = (int)Native.GetDoubleClickTime();
 
             cell.MouseEnter += (s, e) =>

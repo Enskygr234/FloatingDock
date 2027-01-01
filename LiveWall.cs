@@ -21,16 +21,16 @@ namespace FloatingDock
     {
         public static readonly (string key, string name)[] Effects =
         {
-            ("", "Yok"), ("kar", "Kar"), ("yildiz", "Kayan yıldız"), ("yagmur", "Yağmur"), ("sakura", "Çiçek yaprağı"), ("sonbahar", "Sonbahar yaprağı"),
-            ("baloncuk", "Baloncuk"), ("ates", "Ateş böceği"), ("bulut", "Sis"), ("kalp", "Kalp"),
+            ("", Dil.T("Yok")), ("kar", Dil.T("Kar")), ("yildiz", Dil.T("Kayan yıldız")), ("yagmur", Dil.T("Yağmur")), ("sakura", Dil.T("Çiçek yaprağı")), ("sonbahar", Dil.T("Sonbahar yaprağı")),
+            ("baloncuk", Dil.T("Baloncuk")), ("ates", Dil.T("Ateş böceği")), ("bulut", Dil.T("Sis")), ("kalp", Dil.T("Kalp")),
         };
         public static readonly (string name, string wall, string effect)[] Sets =
         {
-            ("Karlı Dağ Evi", "dag-evi", "kar"), ("Sakura Dalı", "sakura-dali", "sakura"), ("Samanyolu", "samanyolu", "yildiz"), ("Bulut Denizi", "bulut-denizi", "bulut"),
-            ("Derin Mavi", "derin-mavi", "baloncuk"), ("Yağmurlu Cam", "yagmurlu-cam", "yagmur"), ("Ateş Böcekleri", "gol-evi", "ates"), ("Pembe Bulutlar", "pembe-bulutlar", "bulut"),
+            (Dil.T("Karlı Dağ Evi"), "dag-evi", "kar"), (Dil.T("Sakura Dalı"), "sakura-dali", "sakura"), (Dil.T("Samanyolu"), "samanyolu", "yildiz"), (Dil.T("Bulut Denizi"), "bulut-denizi", "bulut"),
+            (Dil.T("Derin Mavi"), "derin-mavi", "baloncuk"), (Dil.T("Yağmurlu Cam"), "yagmurlu-cam", "yagmur"), (Dil.T("Ateş Böcekleri"), "gol-evi", "ates"), (Dil.T("Pembe Bulutlar"), "pembe-bulutlar", "bulut"),
         };
         public static string Now => Settings.Current.LiveWall == "video" ? (File.Exists(Settings.Current.LiveVideo ?? "") ? "video" : "") : Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
-        public const string VideoFilter = "Videolar|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Tüm dosyalar|*.*";
+        public static string VideoFilter => Dil.T("Videolar|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Tüm dosyalar|*.*");
         /// <summary>Acilamayan video (bicimi desteklenmiyor): ayar sayfasi soyler.</summary>
         public static volatile string BadVideo = "";
 

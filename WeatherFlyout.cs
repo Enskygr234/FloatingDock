@@ -13,7 +13,7 @@ namespace FloatingDock
     /// <summary>Dock'taki hava durumuna tiklayinca acilan panel: simdi, onumuzdeki 2 saatin yagisi, saatlik ve 7 gunluk tahmin, ayrintilar.</summary>
     class WeatherFlyout : Flyout
     {
-        static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+        static CultureInfo Tr => Dil.Culture;
         /// <summary>Dock baglar: ayarlar panelini ac.</summary>
         public Action OpenSettings;
 
@@ -43,7 +43,7 @@ namespace FloatingDock
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.Children.Add(places);
-            var refresh = IconButton("", "Yenile", () => { footer.Text = "Yenileniyor…"; _ = Weather.RefreshAsync(); }, 30, 13);
+            var refresh = IconButton("", Dil.T("Yenile"), () => { footer.Text = Dil.T("Yenileniyor…"); _ = Weather.RefreshAsync(); }, 30, 13);
             refresh.VerticalAlignment = VerticalAlignment.Top;
             Grid.SetColumn(refresh, 1);
             head.Children.Add(refresh);
@@ -77,7 +77,7 @@ namespace FloatingDock
             rainCard.Children.Add(rh);
             rainCard.Children.Add(rainBars);
             var axis = new Grid { Margin = new Thickness(0, 3, 0, 0) };
-            foreach (var (txt, al) in new[] { ("Şimdi", HorizontalAlignment.Left), ("1 sa", HorizontalAlignment.Center), ("2 sa", HorizontalAlignment.Right) })
+            foreach (var (txt, al) in new[] { (Dil.T("Şimdi"), HorizontalAlignment.Left), (Dil.T("1 sa"), HorizontalAlignment.Center), (Dil.T("2 sa"), HorizontalAlignment.Right) })
                 axis.Children.Add(new TextBlock { Text = txt, FontFamily = Theme.Ui, FontSize = Theme.Caption - 1, Foreground = Theme.Fg(Theme.TextTertiary), HorizontalAlignment = al });
             rainCard.Children.Add(axis);
             var rc = Card(rainCard, 12);
@@ -85,7 +85,7 @@ namespace FloatingDock
             body.Children.Add(rc);
 
             // ---- saatlik ----
-            body.Children.Add(Section("Saatlik"));
+            body.Children.Add(Section(Dil.T("Saatlik")));
             hoursScroll = new ScrollViewer
             {
                 Content = hours, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
@@ -100,12 +100,12 @@ namespace FloatingDock
             body.Children.Add(hoursScroll);
 
             // ---- ayrintilar ----
-            body.Children.Add(Section("Ayrıntılar"));
+            body.Children.Add(Section(Dil.T("Ayrıntılar")));
             details.Margin = new Thickness(-3, 0, -3, 0);
             body.Children.Add(details);
 
             // ---- 7 gun ----
-            body.Children.Add(Section("7 gün"));
+            body.Children.Add(Section(Dil.T("7 gün")));
             body.Children.Add(days);
 
             root.Children.Add(body);
@@ -115,7 +115,7 @@ namespace FloatingDock
             footer.Margin = new Thickness(8, 0, 0, 0);
             footer.TextTrimming = TextTrimming.CharacterEllipsis;
             foot.Children.Add(footer);
-            var set = LinkButton("", "Konum ve uyarılar", () => { HideFlyout(); OpenSettings?.Invoke(); });
+            var set = LinkButton("", Dil.T("Konum ve uyarılar"), () => { HideFlyout(); OpenSettings?.Invoke(); });
             set.HorizontalAlignment = HorizontalAlignment.Right;
             foot.Children.Add(set);
             root.Children.Add(foot);
@@ -150,9 +150,9 @@ namespace FloatingDock
             empty.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
             if (!has)
             {
-                empty.Text = !Weather.Enabled ? "Hava durumu kapalı. Konumunu kullanabilir ya da ayarlardan bir şehir ekleyebilirsin."
-                           : Weather.LastError != null ? "Hava durumu alınamadı: " + Weather.LastError
-                           : "Hava durumu yükleniyor…";
+                empty.Text = !Weather.Enabled ? Dil.T("Hava durumu kapalı. Konumunu kullanabilir ya da ayarlardan bir şehir ekleyebilirsin.")
+                           : Weather.LastError != null ? Dil.F("Hava durumu alınamadı: {0}", Weather.LastError)
+                           : Dil.T("Hava durumu yükleniyor…");
                 footer.Text = "open-meteo.com";
                 return;
             }
@@ -161,29 +161,29 @@ namespace FloatingDock
             nowIcon.Child = Weather.Icon(d.Code, d.IsDay, 56, Theme.Fg());
             nowTemp.Text = Weather.Temp(d.Temp);
             nowDesc.Text = Weather.Describe(d.Code);
-            nowSub.Text = "Hissedilen " + Weather.Temp(d.Feels) + (today != null ? "  ·  ↑" + Weather.Temp(today.Max) + "  ↓" + Weather.Temp(today.Min) : "");
+            nowSub.Text = Dil.F("Hissedilen {0}{1}", Weather.Temp(d.Feels), today != null ? "  ·  ↑" + Weather.Temp(today.Max) + "  ↓" + Weather.Temp(today.Min) : "");
             nowPlace.Text = d.Place;
 
             RenderRain(d);
             RenderHours(d);
             RenderDetails(d, today);
             RenderDays(d);
-            footer.Text = "open-meteo.com · " + d.Fetched.ToString("HH:mm", Tr) + " itibarıyla";
+            footer.Text = Dil.F("open-meteo.com · {0} itibarıyla", d.Fetched.ToString("HH:mm", Tr));
         }
 
         void RenderPlaces()
         {
             places.Children.Clear();
             var s = Settings.Current;
-            places.Children.Add(Chip("", s.WeatherAuto ? (string.IsNullOrEmpty(s.WeatherPlace) ? "Konumum" : s.WeatherPlace) : "Konumum", s.WeatherAuto,
+            places.Children.Add(Chip("", s.WeatherAuto ? (string.IsNullOrEmpty(s.WeatherPlace) ? Dil.T("Konumum") : s.WeatherPlace) : Dil.T("Konumum"), s.WeatherAuto,
                 async () =>
                 {
                     if (s.WeatherAuto) return;
-                    footer.Text = "Konum alınıyor…";
+                    footer.Text = Dil.T("Konum alınıyor…");
                     var err = await Weather.UseAutoAsync();
                     if (err != null) { footer.Text = err; empty.Text = err; }
                     Render();
-                }, null, "Windows konum servisiyle bulunduğun yer"));
+                }, null, Dil.T("Windows konum servisiyle bulunduğun yer")));
             var saved = Weather.Saved;
             // ayarlardan secilmis ama listede olmayan sehir (onceki surumden gelen): etkin olarak goster
             if (!s.WeatherAuto && !string.IsNullOrWhiteSpace(s.WeatherCity) && !saved.Any(Weather.IsActive))
@@ -192,7 +192,7 @@ namespace FloatingDock
             {
                 var place = p;
                 places.Children.Add(Chip(null, p.Name, Weather.IsActive(p), () => { Weather.UsePlace(place); Render(); },
-                    () => Weather.RemovePlace(place), "Sağ tık: listeden kaldır"));
+                    () => Weather.RemovePlace(place), Dil.T("Sağ tık: listeden kaldır")));
             }
         }
 
@@ -217,7 +217,7 @@ namespace FloatingDock
             if (remove != null)
             {
                 var m = new ContextMenu();
-                var mi = new MenuItem { Header = "Listeden kaldır" };
+                var mi = new MenuItem { Header = Dil.T("Listeden kaldır") };
                 mi.Click += (s, e) => remove();
                 m.Items.Add(mi);
                 b.ContextMenu = m;
@@ -227,7 +227,7 @@ namespace FloatingDock
 
         void RenderRain(WeatherData d)
         {
-            rainText.Text = Weather.NowcastText(d) ?? "Kısa vadeli yağış verisi yok";
+            rainText.Text = Weather.NowcastText(d) ?? Dil.T("Kısa vadeli yağış verisi yok");
             rainBars.Children.Clear();
             rainBars.ColumnDefinitions.Clear();
             int n = d.Minutely.Length;
@@ -258,7 +258,7 @@ namespace FloatingDock
             {
                 bool first = h.Time <= now;
                 var col = new StackPanel { Width = 52, Margin = new Thickness(0, 0, 0, 0) };
-                var label = Text(first ? "Şimdi" : h.Time.ToString("HH", Tr), Theme.Caption, first ? Theme.TextPrimary : Theme.TextTertiary, FontWeights.SemiBold);
+                var label = Text(first ? Dil.T("Şimdi") : h.Time.ToString("HH", Tr), Theme.Caption, first ? Theme.TextPrimary : Theme.TextTertiary, FontWeights.SemiBold);
                 label.HorizontalAlignment = HorizontalAlignment.Center;
                 col.Children.Add(label);
                 var ic = Weather.Icon(h.Code, h.IsDay, 24, Theme.Fg(Theme.TextSecondary));
@@ -271,7 +271,7 @@ namespace FloatingDock
                 // yagis olasiligi: anlamliysa vurgu renginde
                 var r = new TextBlock
                 {
-                    Text = h.RainChance >= 20 ? "%" + h.RainChance : " ", FontFamily = Theme.Ui, FontSize = Theme.Caption - 0.5,
+                    Text = h.RainChance >= 20 ? Dil.Pct(h.RainChance) : " ", FontFamily = Theme.Ui, FontSize = Theme.Caption - 0.5,
                     Foreground = Theme.Brush(Theme.Accent), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0)
                 };
                 col.Children.Add(r);
@@ -284,27 +284,27 @@ namespace FloatingDock
         void RenderDetails(WeatherData d, WeatherDay today)
         {
             details.Children.Clear();
-            details.Children.Add(Tile("Nem", "%" + Math.Round(d.Humidity), HumidityHint(d.Humidity)));
-            details.Children.Add(Tile("Rüzgâr", Math.Round(d.Wind) + " km/sa", Weather.Compass(d.WindDir) + " yönünden", WindArrow(d.WindDir)));
-            details.Children.Add(Tile("UV indeksi", d.Uv.ToString("0", Tr) + " · " + Weather.UvText(d.Uv),
-                today != null ? "Bugün en fazla " + today.UvMax.ToString("0", Tr) : null));
+            details.Children.Add(Tile(Dil.T("Nem"), Dil.Pct(Math.Round(d.Humidity)), HumidityHint(d.Humidity)));
+            details.Children.Add(Tile(Dil.T("Rüzgâr"), Dil.F("{0} km/sa", Math.Round(d.Wind)), Dil.F("{0} yönünden", Weather.Compass(d.WindDir)), WindArrow(d.WindDir)));
+            details.Children.Add(Tile(Dil.T("UV indeksi"), d.Uv.ToString("0", Tr) + " · " + Weather.UvText(d.Uv),
+                today != null ? Dil.F("Bugün en fazla {0}", today.UvMax.ToString("0", Tr)) : null));
             if (d.Aqi >= 0)
-                details.Children.Add(Tile("Hava kalitesi", d.Aqi + " · " + Weather.AqiText(d.Aqi), d.Pm25 >= 0 ? "PM2.5: " + d.Pm25.ToString("0", Tr) + " µg/m³" : null));
+                details.Children.Add(Tile(Dil.T("Hava kalitesi"), d.Aqi + " · " + Weather.AqiText(d.Aqi), d.Pm25 >= 0 ? "PM2.5: " + d.Pm25.ToString("0", Tr) + " µg/m³" : null));
             if (today != null && today.Sunrise != DateTime.MinValue)
             {
-                details.Children.Add(Tile("Gün doğumu", today.Sunrise.ToString("HH:mm", Tr), null));
-                details.Children.Add(Tile("Gün batımı", today.Sunset.ToString("HH:mm", Tr), DaylightHint(today)));
+                details.Children.Add(Tile(Dil.T("Gün doğumu"), today.Sunrise.ToString("HH:mm", Tr), null));
+                details.Children.Add(Tile(Dil.T("Gün batımı"), today.Sunset.ToString("HH:mm", Tr), DaylightHint(today)));
             }
-            details.Children.Add(Tile("Basınç", Math.Round(d.Pressure) + " hPa", null));
-            if (today != null) details.Children.Add(Tile("Yağış olasılığı", "%" + today.RainChance, "Bugün en yüksek"));
+            details.Children.Add(Tile(Dil.T("Basınç"), Math.Round(d.Pressure) + " hPa", null));
+            if (today != null) details.Children.Add(Tile(Dil.T("Yağış olasılığı"), Dil.Pct(today.RainChance), Dil.T("Bugün en yüksek")));
         }
 
-        static string HumidityHint(double h) => h < 30 ? "Kuru" : h < 60 ? "Rahat" : h < 80 ? "Nemli" : "Çok nemli";
+        static string HumidityHint(double h) => h < 30 ? Dil.T("Kuru") : h < 60 ? Dil.T("Rahat") : h < 80 ? Dil.T("Nemli") : Dil.T("Çok nemli");
 
         static string DaylightHint(WeatherDay t)
         {
             var len = t.Sunset - t.Sunrise;
-            return "Gün ışığı " + (int)len.TotalHours + " sa " + len.Minutes + " dk";
+            return Dil.F("Gün ışığı {0} sa {1} dk", (int)len.TotalHours, len.Minutes);
         }
 
         static FrameworkElement WindArrow(double fromDeg)
@@ -353,13 +353,13 @@ namespace FloatingDock
                 g.ColumnDefinitions.Add(new ColumnDefinition());
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
                 var todayLoc = d.Now.Date;
-                var name = day.Date.Date == todayLoc ? "Bugün" : day.Date.Date == todayLoc.AddDays(1) ? "Yarın" : day.Date.ToString("dddd", Tr);
+                var name = day.Date.Date == todayLoc ? Dil.T("Bugün") : day.Date.Date == todayLoc.AddDays(1) ? Dil.T("Yarın") : day.Date.ToString("dddd", Tr);
                 g.Children.Add(Text(name, Theme.Body, day.Date.Date == todayLoc ? Theme.TextPrimary : Theme.TextSecondary));
                 var ic = Weather.Icon(day.Code, true, 20, Theme.Fg(Theme.TextSecondary));
                 ic.ToolTip = Weather.Describe(day.Code);
                 ic.HorizontalAlignment = HorizontalAlignment.Left;
                 Grid.SetColumn(ic, 1); g.Children.Add(ic);
-                var rain = Text(day.RainChance >= 20 ? "%" + day.RainChance : "", Theme.Caption, null);
+                var rain = Text(day.RainChance >= 20 ? Dil.Pct(day.RainChance) : "", Theme.Caption, null);
                 rain.Foreground = Theme.Brush(Theme.Accent);
                 Grid.SetColumn(rain, 2); g.Children.Add(rain);
                 var min = Text(Weather.Temp(day.Min), Theme.Body, Theme.TextTertiary);

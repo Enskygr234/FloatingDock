@@ -63,8 +63,8 @@ namespace FloatingDock
             if (Store.Packaged) return; // Store gunceller
             int i = Array.IndexOf(args, "--updated");
             string from = i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-            if (from != null) After(TimeSpan.FromSeconds(4), () => Hub.Toast("Winterdeck " + Short(Current) + " kuruldu", "Yenilikleri görmek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE73E"));
-            if (Array.IndexOf(args, "--update-failed") >= 0) After(TimeSpan.FromSeconds(4), () => Hub.Toast("Güncelleme geri alındı", "Yeni sürüm açılmadı, eskisiyle devam ediyorsun", () => PersonalizationCenter.Open("guncelle"), "\uE7A7"));
+            if (from != null) After(TimeSpan.FromSeconds(4), () => Hub.Toast(Dil.F("Winterdeck {0} kuruldu", Short(Current)), Dil.T("Yenilikleri görmek için tıkla"), () => PersonalizationCenter.Open("guncelle"), "\uE73E"));
+            if (Array.IndexOf(args, "--update-failed") >= 0) After(TimeSpan.FromSeconds(4), () => Hub.Toast(Dil.T("Güncelleme geri alındı"), Dil.T("Yeni sürüm açılmadı, eskisiyle devam ediyorsun"), () => PersonalizationCenter.Open("guncelle"), "\uE7A7"));
             Task.Run(() => CleanUp(from));
             if (Program.Demo && test == null) return;
             if (test != null && Environment.GetEnvironmentVariable("FD_UPDATE_AUTO") == "1")
@@ -100,7 +100,7 @@ namespace FloatingDock
                 if (!r.IsSuccessStatusCode) throw new HttpRequestException("GitHub " + (int)r.StatusCode);
                 using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
                 var root = doc.RootElement;
-                if (!Version.TryParse(root.GetProperty("tag_name").GetString().TrimStart('v'), out var v)) throw new FormatException("Sürüm adı okunamadı");
+                if (!Version.TryParse(root.GetProperty("tag_name").GetString().TrimStart('v'), out var v)) throw new FormatException(Dil.T("Sürüm adı okunamadı"));
                 v = new Version(v.Major, v.Minor, Math.Max(0, v.Build));
                 string u = null, h = null; long n = 0;
                 foreach (var a in root.GetProperty("assets").EnumerateArray())
@@ -114,20 +114,20 @@ namespace FloatingDock
                 // ayni numarali deneme surumu: yayinlanan dosya farkliysa ona gecis sunulur
                 bool newer = v > Current || (v == Current && h != null && h != await HashAsync(Exe, default).ConfigureAwait(false));
                 bool safe = u != null && h != null && h.Length == 64 && n > 0 && n < MaxSize && u.StartsWith(test != null ? "http://127.0.0.1:" : FilePrefix, StringComparison.Ordinal);
-                if (newer && !safe) { if (!quiet) Set(Stage.Error, "Yeni sürüm var ama dosyası doğrulanamıyor. Sayfasından indirebilirsin."); return; }
+                if (newer && !safe) { if (!quiet) Set(Stage.Error, Dil.T("Yeni sürüm var ama dosyası doğrulanamıyor. Sayfasından indirebilirsin.")); return; }
                 url = u; sha = h; size = n;
                 Set(newer ? Stage.Available : Stage.UpToDate);
                 if (newer && quiet && Settings.Current.UpdateTold != v + "|" + h)
                 {
                     Settings.Current.UpdateTold = v + "|" + h; Settings.Current.SaveQuiet();
-                    Hub.Toast("Winterdeck " + Latest + " çıktı", "Güncellemek için tıkla", () => PersonalizationCenter.Open("guncelle"), "\uE896");
+                    Hub.Toast(Dil.F("Winterdeck {0} çıktı", Latest), Dil.T("Güncellemek için tıkla"), () => PersonalizationCenter.Open("guncelle"), "\uE896");
                 }
             }
             catch (Exception ex)
             {
                 if (quiet) { if (!had && State == Stage.Checking) Set(Stage.Idle); return; } // internet yoksa sessiz kal, 12 saat sonra yine bakar
                 Program.Log(ex);
-                Set(Stage.Error, ex is HttpRequestException or TaskCanceledException ? "GitHub'a ulaşılamadı. İnterneti kontrol edip tekrar dene." : "Güncelleme bilgisi okunamadı.");
+                Set(Stage.Error, ex is HttpRequestException or TaskCanceledException ? Dil.T("GitHub'a ulaşılamadı. İnterneti kontrol edip tekrar dene.") : Dil.T("Güncelleme bilgisi okunamadı."));
             }
         }
 
@@ -160,17 +160,17 @@ namespace FloatingDock
                 try { File.Delete(NewExe); } catch { }
                 if (ex is OperationCanceledException && ct.IsCancellationRequested) { Set(Stage.Available); return; }
                 Program.Log(ex);
-                Set(Stage.Error, ex is UnauthorizedAccessException ? "Bu klasöre yazma izni yok. FloatingDock.exe'yi İndirilenler gibi kendi klasörlerinden birine taşı."
+                Set(Stage.Error, ex is UnauthorizedAccessException ? Dil.T("Bu klasöre yazma izni yok. FloatingDock.exe'yi İndirilenler gibi kendi klasörlerinden birine taşı.")
                     : ex is InvalidDataException ? ex.Message
-                    : ex is HttpRequestException ? "İndirme yarıda kaldı. Tekrar dene."
-                    : "Güncelleme kurulamadı: " + ex.Message);
+                    : ex is HttpRequestException ? Dil.T("İndirme yarıda kaldı. Tekrar dene.")
+                    : Dil.F("Güncelleme kurulamadı: {0}", ex.Message));
             }
         }
 
         static async Task Download(CancellationToken ct)
         {
             var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Exe))).AvailableFreeSpace;
-            if (free < size * 2) throw new InvalidDataException("Diskte yer az: en az " + size * 2 / 1048576 + " MB boşluk gerekiyor.");
+            if (free < size * 2) throw new InvalidDataException(Dil.F("Diskte yer az: en az {0} MB boşluk gerekiyor.", size * 2 / 1048576));
             using var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             r.EnsureSuccessStatusCode();
             using (var from = await r.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
@@ -186,7 +186,7 @@ namespace FloatingDock
                 }
             }
             if (new FileInfo(NewExe).Length != size || await HashAsync(NewExe, ct).ConfigureAwait(false) != sha)
-                throw new InvalidDataException("İnen dosya GitHub'dakiyle aynı değil, kurulmadı. Tekrar dene.");
+                throw new InvalidDataException(Dil.T("İnen dosya GitHub'dakiyle aynı değil, kurulmadı. Tekrar dene."));
         }
 
         static async Task<string> HashAsync(string file, CancellationToken ct)
@@ -255,7 +255,7 @@ namespace FloatingDock
             {
                 if (moved) try { File.Delete(Exe); File.Move(OldExe, Exe); } catch (Exception e2) { Program.Log(e2); }
                 Settings.Current.UpdateCheck = checks; Settings.Current.SaveQuiet();
-                Program.Log(ex); Set(Stage.Error, "Önceki sürüme dönülemedi: " + ex.Message);
+                Program.Log(ex); Set(Stage.Error, Dil.F("Önceki sürüme dönülemedi: {0}", ex.Message));
             }
         }
 

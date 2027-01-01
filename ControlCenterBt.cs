@@ -54,7 +54,7 @@ namespace FloatingDock
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var ht = new StackPanel { Orientation = Orientation.Horizontal };
-            ht.Children.Add(SectionTitle("Bluetooth cihazları"));
+            ht.Children.Add(SectionTitle(Dil.T("Bluetooth cihazları")));
             btStatus.Margin = new Thickness(10, 0, 0, 0); ht.Children.Add(btStatus);
             head.Children.Add(ht);
             Grid.SetColumn(btToggle, 1); head.Children.Add(btToggle);
@@ -103,7 +103,7 @@ namespace FloatingDock
         {
             bool has = Program.Demo || btRadio != null, on = BtOn;
             var c = bts.Where(b => b.Connected).OrderByDescending(b => b.Audio).FirstOrDefault();
-            btSub.Text = !has ? "Bluetooth yok" : !on ? "Bluetooth kapalı" : c?.Name ?? "Bluetooth";
+            btSub.Text = !has ? Dil.T("Bluetooth yok") : !on ? Dil.T("Bluetooth kapalı") : c?.Name ?? "Bluetooth";
             btTile.Set(on); btToggle.IsOn = on;
         }
 
@@ -112,7 +112,7 @@ namespace FloatingDock
             if (Program.Demo) { demoBtOff = !on; UpdateBtTile(); RenderBt(); return; }
             if (btRadio == null) { Launch("ms-settings:bluetooth"); HideFlyout(); return; }
             if (!on) StopSearch();
-            btStatus.Text = on ? "açılıyor…" : "";
+            btStatus.Text = on ? Dil.T("açılıyor…") : "";
             bool ok = false;
             try { ok = await btRadio.SetStateAsync(on ? RadioState.On : RadioState.Off) == RadioAccessStatus.Allowed; } catch { }
             if (!ok) Launch("ms-settings:bluetooth"); // izin yoksa Windows ayarlarini ac
@@ -135,20 +135,20 @@ namespace FloatingDock
         void RenderBt()
         {
             btList.Children.Clear(); btFocus = null; Fit();
-            if (!Program.Demo && btRadio == null) { btList.Children.Add(Empty("Bu bilgisayarda Bluetooth bulunamadı.")); return; }
-            if (!BtOn) { btList.Children.Add(Empty("Bluetooth kapalı. Açmak için anahtarı kullan.")); return; }
+            if (!Program.Demo && btRadio == null) { btList.Children.Add(Empty(Dil.T("Bu bilgisayarda Bluetooth bulunamadı."))); return; }
+            if (!BtOn) { btList.Children.Add(Empty(Dil.T("Bluetooth kapalı. Açmak için anahtarı kullan."))); return; }
             foreach (var b in bts) btList.Children.Add(BtRow(b));
-            if (bts.Count == 0) btList.Children.Add(Empty("Eşleşmiş cihaz yok. Aşağıdan kulaklığını ekle."));
+            if (bts.Count == 0) btList.Children.Add(Empty(Dil.T("Eşleşmiş cihaz yok. Aşağıdan kulaklığını ekle.")));
             foreach (var b in near) btList.Children.Add(BtRow(b));
             var add = new Grid { Margin = new Thickness(10, 10, 10, 10) };
             add.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) }); add.ColumnDefinitions.Add(new ColumnDefinition());
             add.Children.Add(Icon("\uE710", 14, Theme.TextSecondary));
             var tx = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
-            tx.Children.Add(Text(btSearching ? "Aranıyor…" : "Yeni cihaz ekle", Theme.Body, Theme.TextPrimary));
-            if (btSearching) { var t = Text("Kulaklığını eşleme moduna al: çoğunda Bluetooth düğmesine uzun basılır", Theme.Caption, Theme.TextTertiary); t.TextWrapping = TextWrapping.Wrap; tx.Children.Add(t); }
+            tx.Children.Add(Text(btSearching ? Dil.T("Aranıyor…") : Dil.T("Yeni cihaz ekle"), Theme.Body, Theme.TextPrimary));
+            if (btSearching) { var t = Text(Dil.T("Kulaklığını eşleme moduna al: çoğunda Bluetooth düğmesine uzun basılır"), Theme.Caption, Theme.TextTertiary); t.TextWrapping = TextWrapping.Wrap; tx.Children.Add(t); }
             Grid.SetColumn(tx, 1); add.Children.Add(tx);
             var row = Clickable(add, () => { if (btSearching) StopSearch(); else StartSearch(); RenderBt(); }, Theme.RadiusMd, 0, Theme.SurfaceHover);
-            System.Windows.Automation.AutomationProperties.SetName(row, btSearching ? "Aramayı durdur" : "Yeni cihaz ekle");
+            System.Windows.Automation.AutomationProperties.SetName(row, btSearching ? Dil.T("Aramayı durdur") : Dil.T("Yeni cihaz ekle"));
             btList.Children.Add(row);
         }
 
@@ -163,11 +163,11 @@ namespace FloatingDock
             g.Children.Add(Icon(b.Glyph, 16));
             var txt = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
             txt.Children.Add(Text(b.Name, Theme.BodyLarge, Theme.TextPrimary, b.Connected ? FontWeights.SemiBold : FontWeights.Normal));
-            string sub = busy ? !b.Paired ? "Eşleniyor…" : b.Connected ? "Kesiliyor…" : "Bağlanıyor…"
+            string sub = busy ? !b.Paired ? Dil.T("Eşleniyor…") : b.Connected ? Dil.T("Kesiliyor…") : Dil.T("Bağlanıyor…")
                        : btErr == b.Id ? btErrText
-                       : b.Connected ? "Bağlı" + (b.Battery >= 0 ? ", pil %" + b.Battery : "")
-                       : !b.Paired ? "Yeni, eşlemek için dokun"
-                       : b.Audio ? "Bağlanmak için dokun" : "Bağlı değil";
+                       : b.Connected ? Dil.F("Bağlı{0}", b.Battery >= 0 ? Dil.F(", pil %{0}", b.Battery) : "")
+                       : !b.Paired ? Dil.T("Yeni, eşlemek için dokun")
+                       : b.Audio ? Dil.T("Bağlanmak için dokun") : Dil.T("Bağlı değil");
             var st = Text(sub, Theme.Caption, Theme.TextSecondary); st.TextWrapping = TextWrapping.Wrap;
             if (!busy && btErr == b.Id) st.Foreground = Theme.Brush(Theme.Danger); else if (!busy && b.Connected) st.Foreground = Theme.Brush(Theme.Success);
             txt.Children.Add(st);
@@ -201,11 +201,11 @@ namespace FloatingDock
         UIElement BtDetails(BtDevice b)
         {
             var p = DetailBox();
-            if (!b.Audio && !b.Connected) { var t = Text("Cihazı aç, kendisi bağlanır.", Theme.Caption + 0.5, Theme.TextSecondary); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 8); p.Children.Add(t); }
+            if (!b.Audio && !b.Connected) { var t = Text(Dil.T("Cihazı aç, kendisi bağlanır."), Theme.Caption + 0.5, Theme.TextSecondary); t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 8); p.Children.Add(t); }
             var w = new WrapPanel();
-            if (b.Audio) { var c = b.Connected ? SecondaryButton("Bağlantıyı kes", () => _ = ConnectBt(b, false)) : PrimaryButton("Bağlan", () => _ = ConnectBt(b, true)); c.Margin = new Thickness(0, 0, 8, 0); w.Children.Add(c); }
+            if (b.Audio) { var c = b.Connected ? SecondaryButton(Dil.T("Bağlantıyı kes"), () => _ = ConnectBt(b, false)) : PrimaryButton(Dil.T("Bağlan"), () => _ = ConnectBt(b, true)); c.Margin = new Thickness(0, 0, 8, 0); w.Children.Add(c); }
             // kaldirinca yeniden eslemek gerekir: iki dokunus
-            w.Children.Add(SecondaryButton(btForget == b.Id ? "Emin misin? Kaldır" : "Kaldır", () => { if (btForget != b.Id) { btForget = b.Id; RenderBt(); } else _ = ForgetBt(b); }));
+            w.Children.Add(SecondaryButton(btForget == b.Id ? Dil.T("Emin misin? Kaldır") : Dil.T("Kaldır"), () => { if (btForget != b.Id) { btForget = b.Id; RenderBt(); } else _ = ForgetBt(b); }));
             p.Children.Add(w);
             return p;
         }
@@ -213,12 +213,12 @@ namespace FloatingDock
         UIElement AskCode()
         {
             var a = btAsk.Value; var p = DetailBox();
-            var t = Text(a.confirm ? "Cihazdaki kod bununla aynı mı?" : "Bu kodu cihazda yaz:", Theme.Caption + 0.5, Theme.TextSecondary); t.TextWrapping = TextWrapping.Wrap; p.Children.Add(t);
+            var t = Text(a.confirm ? Dil.T("Cihazdaki kod bununla aynı mı?") : Dil.T("Bu kodu cihazda yaz:"), Theme.Caption + 0.5, Theme.TextSecondary); t.TextWrapping = TextWrapping.Wrap; p.Children.Add(t);
             p.Children.Add(Text(a.code, 22, Theme.TextPrimary, FontWeights.SemiBold));
             if (!a.confirm) return p;
             var w = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-            var yes = PrimaryButton("Aynı", () => Answer(true)); yes.Margin = new Thickness(0, 0, 8, 0);
-            w.Children.Add(yes); w.Children.Add(SecondaryButton("Değil", () => Answer(false))); p.Children.Add(w);
+            var yes = PrimaryButton(Dil.T("Aynı"), () => Answer(true)); yes.Margin = new Thickness(0, 0, 8, 0);
+            w.Children.Add(yes); w.Children.Add(SecondaryButton(Dil.T("Değil"), () => Answer(false))); p.Children.Add(w);
             return p;
         }
         void Answer(bool ok) { var d = btAsk?.done; btAsk = null; RenderBt(); d?.TrySetResult(ok); }
@@ -230,7 +230,7 @@ namespace FloatingDock
             bool ok = false;
             try { ok = await Bt.SetConnectedAsync(b, on); } catch (Exception ex) { Program.Log(ex); }
             btBusy = null;
-            if (!ok) { btErr = b.Id; btErrText = on ? "Bağlanamadı. Açık ve yakında mı?" : "Bağlantı kesilemedi"; }
+            if (!ok) { btErr = b.Id; btErrText = on ? Dil.T("Bağlanamadı. Açık ve yakında mı?") : Dil.T("Bağlantı kesilemedi"); }
             await ReloadBtAsync(); RenderBt();
             deviceText.Text = Audio.DeviceName ?? ""; SyncAudio(); // ses kulakliga gecti
             deviceText.Visibility = deviceText.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -254,7 +254,7 @@ namespace FloatingDock
         {
             btBusy = b.Id; btForget = btExpanded = null; RenderBt();
             bool ok = await Bt.ForgetAsync(b);
-            btBusy = null; if (!ok) { btErr = b.Id; btErrText = "Kaldırılamadı"; }
+            btBusy = null; if (!ok) { btErr = b.Id; btErrText = Dil.T("Kaldırılamadı"); }
             await ReloadBtAsync(); RenderBt();
         }
 

@@ -17,7 +17,7 @@ namespace FloatingDock
     class DesktopWidgets : Window
     {
         const double CardWidth = 312;
-        static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+        static CultureInfo Tr => Dil.Culture;
         readonly DockWindow dock;
         readonly StackPanel stack = new StackPanel();
         string mediaSig;
@@ -162,7 +162,7 @@ namespace FloatingDock
                 row.Children.Add(T(nc, 13, Theme.Bold, inkB));
                 sp.Children.Add(new Border { Margin = new Thickness(0, 14, 0, 0), CornerRadius = new CornerRadius(Theme.RadiusMd), Background = new SolidColorBrush(Color.FromArgb(Theme.Dark ? (byte)40 : (byte)180, 255, 255, 255)), Padding = new Thickness(12, 9, 12, 10), Child = row });
             }
-            return Card(sp, fill, () => CalendarFlyout.OpenWeather?.Invoke(), "Hava durumu: " + w.Place + ", " + Weather.Temp(w.Temp));
+            return Card(sp, fill, () => CalendarFlyout.OpenWeather?.Invoke(), Dil.F("Hava durumu: {0}, {1}", w.Place, Weather.Temp(w.Temp)));
         }
 
         UIElement MusicCard(MediaInfo m)
@@ -183,13 +183,13 @@ namespace FloatingDock
             progTrack.Children.Add(progFill);
             right.Children.Add(progTrack);
             var ctl = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-            ctl.Children.Add(Btn("", "Önceki", () => Hub.Media.Prev(), false));
-            ctl.Children.Add(Btn(m.Playing ? "" : "", "Oynat / duraklat", () => Hub.Media.PlayPause(), true));
-            ctl.Children.Add(Btn("", "Sonraki", () => Hub.Media.Next(), false));
+            ctl.Children.Add(Btn("", Dil.T("Önceki"), () => Hub.Media.Prev(), false));
+            ctl.Children.Add(Btn(m.Playing ? "" : "", Dil.T("Oynat / duraklat"), () => Hub.Media.PlayPause(), true));
+            ctl.Children.Add(Btn("", Dil.T("Sonraki"), () => Hub.Media.Next(), false));
             right.Children.Add(ctl);
             Grid.SetColumn(right, 1);
             g.Children.Add(right);
-            return Card(g, Theme.PanelTint, () => Hub.OpenPlayer?.Invoke(), "Şimdi çalıyor: " + m.Title, 18);
+            return Card(g, Theme.PanelTint, () => Hub.OpenPlayer?.Invoke(), Dil.F("Şimdi çalıyor: {0}", m.Title), 18);
         }
 
         Border Btn(string glyph, string tip, Action a, bool primary)
@@ -207,10 +207,10 @@ namespace FloatingDock
         UIElement TodayCard()
         {
             var sp = new StackPanel();
-            sp.Children.Add(T("Bugün", 15, Theme.Heavy, Theme.Fg()));
+            sp.Children.Add(T(Dil.T("Bugün"), 15, Theme.Heavy, Theme.Fg()));
             todayBody = new TextBlock { Margin = new Thickness(0, 10, 0, 0), FontFamily = Theme.Ui, FontSize = 13.5, FontWeight = Theme.Bold, Foreground = Theme.Fg(Theme.TextSecondary), TextWrapping = TextWrapping.Wrap, LineHeight = 22 };
             sp.Children.Add(todayBody);
-            return Card(sp, Theme.PanelTint, () => dock.BarOpen("calendar", null), "Takvim ve bildirimler", 18);
+            return Card(sp, Theme.PanelTint, () => dock.BarOpen("calendar", null), Dil.T("Takvim ve bildirimler"), 18);
         }
 
         void UpdateToday()
@@ -218,10 +218,10 @@ namespace FloatingDock
             if (todayBody == null) return;
             var lines = new System.Collections.Generic.List<string>();
             lines.Add(DateTime.Now.ToString("dddd, d MMMM", Tr));
-            if (IslandTimer.Active) lines.Add(IslandTimer.Label + " · " + IslandTimer.Format(IslandTimer.Value) + (IslandTimer.Paused ? " (duraklatıldı)" : ""));
-            if (Hub.Unread > 0) lines.Add(Hub.Unread + " okunmamış bildirim");
-            if (Battery.HasBattery) lines.Add("Pil %" + Battery.Percent + (Battery.Charging ? " · şarj oluyor" : Battery.Remaining is TimeSpan r ? " · " + (int)r.TotalHours + " sa " + r.Minutes + " dk" : ""));
-            if (lines.Count == 1) lines.Add("Sakin bir gün: bildirim yok.");
+            if (IslandTimer.Active) lines.Add(IslandTimer.Label + " · " + IslandTimer.Format(IslandTimer.Value) + (IslandTimer.Paused ? Dil.T(" (duraklatıldı)") : ""));
+            if (Hub.Unread > 0) lines.Add(Dil.F("{0} okunmamış bildirim", Hub.Unread));
+            if (Battery.HasBattery) lines.Add(Dil.F("Pil %{0}{1}", Battery.Percent, Battery.Charging ? Dil.T(" · şarj oluyor") : Battery.Remaining is TimeSpan r ? Dil.F(" · {0} sa {1} dk", (int)r.TotalHours, r.Minutes) : ""));
+            if (lines.Count == 1) lines.Add(Dil.T("Sakin bir gün: bildirim yok."));
             var text = string.Join("\n", lines);
             if (todayBody.Text != text) todayBody.Text = text;
         }

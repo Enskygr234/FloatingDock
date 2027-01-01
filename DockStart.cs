@@ -26,7 +26,7 @@ namespace FloatingDock
         readonly Border shadow = new Border { CornerRadius = new CornerRadius(R) }, spacer = new Border();
         readonly DockPanel body = new DockPanel();
         readonly TextBox search = new TextBox();
-        readonly TextBlock hint = Text("Uygulama, dosya ya da ayar ara", Theme.BodyLarge, Theme.TextTertiary), allIcon = Icon("\uE71D", 15);
+        readonly TextBlock hint = Text(Dil.T("Uygulama, dosya ya da ayar ara"), Theme.BodyLarge, Theme.TextTertiary), allIcon = Icon("\uE71D", 15);
         readonly UniformGrid pins = new UniformGrid { VerticalAlignment = VerticalAlignment.Top };
         readonly StackPanel side = new StackPanel(), all = new StackPanel(), results = new StackPanel(), power = new StackPanel { Orientation = Orientation.Horizontal };
         readonly ScrollViewer pinView, allView, resultView; readonly Grid home = new Grid(); readonly Border sideHost, allBtn;
@@ -44,13 +44,13 @@ namespace FloatingDock
             // ---- arama ----
             search.FontSize = 15; search.FontFamily = Theme.Ui; search.Foreground = Theme.Fg(); search.CaretBrush = Theme.Brush(Theme.Accent); search.SelectionBrush = Theme.Brush(Theme.Accent);
             search.Background = Brushes.Transparent; search.BorderThickness = new Thickness(0); search.Padding = new Thickness(0); search.VerticalContentAlignment = VerticalAlignment.Center;
-            System.Windows.Automation.AutomationProperties.SetName(search, "Uygulama, dosya ya da ayar ara");
+            System.Windows.Automation.AutomationProperties.SetName(search, Dil.T("Uygulama, dosya ya da ayar ara"));
             search.TextChanged += (s, e) => Search(); hint.IsHitTestVisible = false; hint.Margin = new Thickness(2, 0, 0, 0);
             var sg = new Grid(); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) }); sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var mag = Icon("\uE721", 15); mag.Foreground = Theme.Fg(Theme.TextSecondary); mag.HorizontalAlignment = HorizontalAlignment.Left; sg.Children.Add(mag);
             var box = new Grid { Children = { search, hint } }; Grid.SetColumn(box, 1); sg.Children.Add(box);
-            allBtn = Clickable(new Border { Width = 38, Height = 32, Child = allIcon }, () => ShowAll(allView.Visibility != Visibility.Visible), 10); allBtn.ToolTip = "Tüm uygulamalar";
-            System.Windows.Automation.AutomationProperties.SetName(allBtn, "Tüm uygulamalar"); Grid.SetColumn(allBtn, 2); sg.Children.Add(allBtn);
+            allBtn = Clickable(new Border { Width = 38, Height = 32, Child = allIcon }, () => ShowAll(allView.Visibility != Visibility.Visible), 10); allBtn.ToolTip = Dil.T("Tüm uygulamalar");
+            System.Windows.Automation.AutomationProperties.SetName(allBtn, Dil.T("Tüm uygulamalar")); Grid.SetColumn(allBtn, 2); sg.Children.Add(allBtn);
             var well = new Border { Height = 44, Margin = new Thickness(14, 14, 14, 0), CornerRadius = new CornerRadius(12), Background = Theme.Ink(Theme.SurfaceIdle), Padding = new Thickness(14, 0, 5, 0), Child = sg };
             DockPanel.SetDock(well, Dock.Top); body.Children.Add(well);
 
@@ -59,7 +59,7 @@ namespace FloatingDock
             var line = new Border { Height = 1, Background = Theme.Ink(Theme.StrokeSubtle), Margin = new Thickness(14, 0, 14, 0) }; DockPanel.SetDock(line, Dock.Bottom); body.Children.Add(line);
             var foot = new Grid { Height = 46, Margin = new Thickness(12, 0, 12, 0) };
             var name = Text(core.UserLabel, Theme.Body, Theme.TextSecondary); name.Margin = new Thickness(10, 7, 10, 7);
-            var who = Clickable(name, () => core.Go("ms-settings:accounts"), 10); who.HorizontalAlignment = HorizontalAlignment.Left; who.VerticalAlignment = VerticalAlignment.Center; who.ToolTip = "Hesap ayarları"; System.Windows.Automation.AutomationProperties.SetName(who, "Hesap ayarları");
+            var who = Clickable(name, () => core.Go("ms-settings:accounts"), 10); who.HorizontalAlignment = HorizontalAlignment.Left; who.VerticalAlignment = VerticalAlignment.Center; who.ToolTip = Dil.T("Hesap ayarları"); System.Windows.Automation.AutomationProperties.SetName(who, Dil.T("Hesap ayarları"));
             power.HorizontalAlignment = HorizontalAlignment.Right; power.VerticalAlignment = VerticalAlignment.Center; foot.Children.Add(who); foot.Children.Add(power);
             DockPanel.SetDock(foot, Dock.Bottom); body.Children.Add(foot);
 
@@ -150,14 +150,14 @@ namespace FloatingDock
             }
             var areas = Settings.Current.Workspaces.Take(3).ToList();
             var files = Settings.Current.StartSuggestedFiles ? StartMenu.RecentFiles(areas.Count > 0 ? 4 : 6) : new List<System.IO.FileInfo>();
-            if (files.Count > 0) Head("Son dosyalar");
+            if (files.Count > 0) Head(Dil.T("Son dosyalar"));
             foreach (var f in files)
             {
                 var path = f.FullName; var n = Program.Demo ? f.Name : System.IO.Path.GetFileNameWithoutExtension(f.Name);
-                Line(StartMenu.AppImage(new StartApp { IconPath = path }, 20), n, StartMenu.Ago(f.LastWriteTime).Replace(" önce", ""), n, () => core.Go(path));
+                Line(StartMenu.AppImage(new StartApp { IconPath = path }, 20), n, StartMenu.Ago(f.LastWriteTime).Replace(" önce", "").Replace(" ago", ""), n, () => core.Go(path));
             }
-            if (areas.Count > 0) Head("Çalışma alanları");
-            foreach (var w in areas) { var k = w; Line(Icon(w.Glyph, 15), w.Name, null, "Çalışma alanı: " + w.Name, () => { HideFlyout(); _ = Workspaces.Open(k); }); }
+            if (areas.Count > 0) Head(Dil.T("Çalışma alanları"));
+            foreach (var w in areas) { var k = w; Line(Icon(w.Glyph, 15), w.Name, null, Dil.F("Çalışma alanı: {0}", w.Name), () => { HideFlyout(); _ = Workspaces.Open(k); }); }
             return side.Children.Count > 0;
         }
 
@@ -169,13 +169,13 @@ namespace FloatingDock
 
         void ShowAll(bool on)
         {
-            allIcon.Text = on ? "\uE72B" : "\uE71D"; allBtn.ToolTip = on ? "Geri" : "Tüm uygulamalar"; System.Windows.Automation.AutomationProperties.SetName(allBtn, on ? "Sabitlenenlere dön" : "Tüm uygulamalar");
+            allIcon.Text = on ? "\uE72B" : "\uE71D"; allBtn.ToolTip = on ? Dil.T("Geri") : Dil.T("Tüm uygulamalar"); System.Windows.Automation.AutomationProperties.SetName(allBtn, on ? Dil.T("Sabitlenenlere dön") : Dil.T("Tüm uygulamalar"));
             if (on)
             {
                 var key = core.AppCount.ToString();
                 if (builtAll != key)
                 {
-                    builtAll = key; all.Children.Clear(); string last = null; var tr = new System.Globalization.CultureInfo("tr-TR");
+                    builtAll = key; all.Children.Clear(); string last = null; var tr = Dil.Culture;
                     foreach (var a in core.AllApps)
                     {
                         var c = char.IsLetter(a.Name[0]) ? a.Name.Substring(0, 1).ToUpper(tr) : "#";
@@ -234,12 +234,12 @@ namespace FloatingDock
             power.Children.Clear();
             void Add(string glyph, string name, Action click, bool ask)
             {
-                UIElement c = ask ? Text("Emin misin?", Theme.Caption, null, FontWeights.SemiBold) : Icon(glyph, 15, Theme.TextSecondary);
+                UIElement c = ask ? Text(Dil.T("Emin misin?"), Theme.Caption, null, FontWeights.SemiBold) : Icon(glyph, 15, Theme.TextSecondary);
                 if (ask) ((TextBlock)c).HorizontalAlignment = HorizontalAlignment.Center;
                 var b = Clickable(new Border { MinWidth = 36, Height = 34, Padding = new Thickness(ask ? 12 : 0, 0, ask ? 12 : 0, 0), Child = c }, click, 10, ask ? Theme.SurfaceSelected : (byte)0); b.Margin = new Thickness(2, 0, 0, 0);
-                b.ToolTip = name; System.Windows.Automation.AutomationProperties.SetName(b, ask ? name + ", emin misin" : name); power.Children.Add(b);
+                b.ToolTip = name; System.Windows.Automation.AutomationProperties.SetName(b, ask ? Dil.F("{0}, emin misin", name) : name); power.Children.Add(b);
             }
-            Add("\uE771", "Kişiselleştir", () => { HideFlyout(); PersonalizationCenter.Open("baslat"); }, false);
+            Add("\uE771", Dil.T("Kişiselleştir"), () => { HideFlyout(); PersonalizationCenter.Open("baslat"); }, false);
             foreach (var (key, glyph, name) in core.Powers())
             {
                 var k = key; bool heavy = Settings.Current.PowerConfirm && k is "restart" or "shutdown" or "signout";

@@ -132,11 +132,11 @@ namespace FloatingDock
         {
             items.Clear();
             void T(string t, int min) => items.Add(new ClipItem { Text = t, Time = DateTime.Now.AddMinutes(-min) });
-            T("Toplantı yarın 14.00'te, linki akşam atarım", 1);
+            T(Dil.T("Toplantı yarın 14.00'te, linki akşam atarım"), 1);
             T("https://enskygr234.github.io", 6);
             items.Add(new ClipItem { Image = Wallpapers.Render("winter-night", 640, 360), W = 640, H = 360, Time = DateTime.Now.AddMinutes(-9) });
             T("dotnet build -c Release", 22); items[3].Pinned = true;
-            T("Cuma günü alınacaklar:\nsüt, ekmek, yumurta", 48);
+            T(Dil.T("Cuma günü alınacaklar:\nsüt, ekmek, yumurta"), 48);
         }
 
         [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
@@ -147,7 +147,7 @@ namespace FloatingDock
     {
         readonly StackPanel list = new StackPanel();
         readonly TextBox search = new TextBox();
-        readonly TextBlock hint = Text("Panoda ara", Theme.Body, Theme.TextTertiary);
+        readonly TextBlock hint = Text(Dil.T("Panoda ara"), Theme.Body, Theme.TextTertiary);
         IntPtr target;
 
         public ClipFlyout() : base("FloatingDockClips")
@@ -155,12 +155,12 @@ namespace FloatingDock
             Width = 380;
             var root = new StackPanel();
             var head = new Grid { Margin = new Thickness(2, 0, 0, 10) };
-            head.Children.Add(SectionTitle("Pano geçmişi"));
-            var clear = IconButton("\uE74D", "Geçmişi temizle (sabitlenenler kalır)", ClipHistory.Clear, 30, 13);
+            head.Children.Add(SectionTitle(Dil.T("Pano geçmişi")));
+            var clear = IconButton("\uE74D", Dil.T("Geçmişi temizle (sabitlenenler kalır)"), ClipHistory.Clear, 30, 13);
             clear.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(clear);
             root.Children.Add(head);
             search.FontSize = Theme.Body; search.FontFamily = Theme.Ui; search.Foreground = Theme.Fg(); search.CaretBrush = Theme.Fg(); search.Background = Brushes.Transparent; search.BorderThickness = new Thickness(0);
-            System.Windows.Automation.AutomationProperties.SetName(search, "Pano geçmişinde ara");
+            System.Windows.Automation.AutomationProperties.SetName(search, Dil.T("Pano geçmişinde ara"));
             search.TextChanged += (s, e) => Render();
             hint.IsHitTestVisible = false; hint.Margin = new Thickness(3, 0, 0, 0);
             var box = new Grid(); box.Children.Add(search); box.Children.Add(hint);
@@ -199,8 +199,8 @@ namespace FloatingDock
             list.Children.Clear();
             foreach (var i in Shown()) list.Children.Add(Item(i));
             if (list.Children.Count > 0) return;
-            var t = Text(!Settings.Current.ClipHistory ? "Pano geçmişi kapalı. Ayarlar → Dock Ayarları'ndan açabilirsin."
-                : search.Text.Length > 0 ? "Bunu içeren bir kopya yok." : "Kopyaladığın yazı ve resimler burada birikir. Tıklayınca yazdığın yere yapışır.", Theme.Body, Theme.TextTertiary);
+            var t = Text(!Settings.Current.ClipHistory ? Dil.T("Pano geçmişi kapalı. Ayarlar → Dock Ayarları'ndan açabilirsin.")
+                : search.Text.Length > 0 ? Dil.T("Bunu içeren bir kopya yok.") : Dil.T("Kopyaladığın yazı ve resimler burada birikir. Tıklayınca yazdığın yere yapışır."), Theme.Body, Theme.TextTertiary);
             t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(4, 6, 4, 10);
             list.Children.Add(t);
         }
@@ -226,17 +226,17 @@ namespace FloatingDock
             var when = Text((i.Image != null ? i.W + "×" + i.H + " · " : "") + Hub.Ago(i.Time), Theme.Caption, Theme.TextTertiary);
             when.Margin = new Thickness(0, 3, 0, 0); sp.Children.Add(when);
             g.Children.Add(sp);
-            var pin = IconButton(i.Pinned ? "\uE77A" : "\uE718", i.Pinned ? "Sabitlemeyi kaldır" : "Sabitle", () => ClipHistory.TogglePin(i), 30, 13);
+            var pin = IconButton(i.Pinned ? "\uE77A" : "\uE718", i.Pinned ? Dil.T("Sabitlemeyi kaldır") : Dil.T("Sabitle"), () => ClipHistory.TogglePin(i), 30, 13);
             pin.VerticalAlignment = VerticalAlignment.Top; pin.Opacity = i.Pinned ? 1 : 0.6;
             Grid.SetColumn(pin, 1); g.Children.Add(pin);
             var b = Clickable(g, () => Paste(i), Theme.RadiusLg, Theme.SurfaceIdle);
             b.Margin = new Thickness(0, 0, 0, 6);
-            System.Windows.Automation.AutomationProperties.SetName(b, i.Text != null ? "Yapıştır: " + (i.Text.Length > 60 ? i.Text[..60] : i.Text) : "Resmi yapıştır");
+            System.Windows.Automation.AutomationProperties.SetName(b, i.Text != null ? Dil.F("Yapıştır: {0}", i.Text.Length > 60 ? i.Text[..60] : i.Text) : Dil.T("Resmi yapıştır"));
             var m = new ContextMenu();
             void Add(string h, Action a) { var it = new MenuItem { Header = h }; it.Click += (s, e) => a(); m.Items.Add(it); }
-            Add("Yalnız kopyala", () => { ClipHistory.Copy(i); HideFlyout(); });
-            Add(i.Pinned ? "Sabitlemeyi kaldır" : "Sabitle", () => ClipHistory.TogglePin(i));
-            Add("Geçmişten sil", () => ClipHistory.Remove(i));
+            Add(Dil.T("Yalnız kopyala"), () => { ClipHistory.Copy(i); HideFlyout(); });
+            Add(i.Pinned ? Dil.T("Sabitlemeyi kaldır") : Dil.T("Sabitle"), () => ClipHistory.TogglePin(i));
+            Add(Dil.T("Geçmişten sil"), () => ClipHistory.Remove(i));
             b.ContextMenu = m;
             return b;
         }

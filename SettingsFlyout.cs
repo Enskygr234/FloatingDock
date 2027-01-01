@@ -13,10 +13,10 @@ namespace FloatingDock
         public Action<bool> SetWinKey;
         public Action CloseDock;
 
-        readonly Toggle autoStart = new Toggle("Windows açılışında başlat"), winKey = new Toggle("Windows tuşu");
-        readonly Toggle nsMostUsed = new Toggle("En çok kullanılan uygulamalar"), nsRecent = new Toggle("Son açılan dosyalar"),
-                        nsTips = new Toggle("İpuçları ve uygulama önerileri"), nsAccount = new Toggle("Hesap bildirimleri");
-        readonly TextBlock restartNote =Text("Bu değişiklik için Winterdeck yeniden başlatılıyor…", Theme.Caption, Theme.TextTertiary);
+        readonly Toggle autoStart = new Toggle(Dil.T("Windows açılışında başlat")), winKey = new Toggle(Dil.T("Windows tuşu"));
+        readonly Toggle nsMostUsed = new Toggle(Dil.T("En çok kullanılan uygulamalar")), nsRecent = new Toggle(Dil.T("Son açılan dosyalar")),
+                        nsTips = new Toggle(Dil.T("İpuçları ve uygulama önerileri")), nsAccount = new Toggle(Dil.T("Hesap bildirimleri"));
+        readonly TextBlock restartNote =Text(Dil.T("Bu değişiklik için Winterdeck yeniden başlatılıyor…"), Theme.Caption, Theme.TextTertiary);
 
         public SettingsFlyout() : base("FloatingDockSettings")
         {
@@ -25,15 +25,15 @@ namespace FloatingDock
             var root = body;
 
             var head = new Grid { Margin = new Thickness(2, 0, 0, 6) };
-            head.Children.Add(Text("Ayarlar", Theme.Subtitle, Theme.TextPrimary, FontWeights.SemiBold));
-            var close = IconButton("", "Kapat", HideFlyout, 32, 12);
+            head.Children.Add(Text(Dil.T("Ayarlar"), Theme.Subtitle, Theme.TextPrimary, FontWeights.SemiBold));
+            var close = IconButton("", Dil.T("Kapat"), HideFlyout, 32, 12);
             close.HorizontalAlignment = HorizontalAlignment.Right;
             head.Children.Add(close);
             root.Children.Add(head);
 
             // ---- v1.6: Winter Kisisellestirme Merkezi ----
-            root.Children.Add(Group("Winter Kişiselleştirme Merkezi"));
-            var wpcOpen = PrimaryButton("Kişiselleştirme Merkezini aç", () => { HideFlyout(); PersonalizationCenter.Open("dock"); });
+            root.Children.Add(Group(Dil.T("Winter Kişiselleştirme Merkezi")));
+            var wpcOpen = PrimaryButton(Dil.T("Kişiselleştirme Merkezini aç"), () => { HideFlyout(); PersonalizationCenter.Open("dock"); });
             wpcOpen.HorizontalAlignment = HorizontalAlignment.Left;
             wpcOpen.Margin = new Thickness(2, 0, 0, 4);
             root.Children.Add(wpcOpen);
@@ -46,82 +46,84 @@ namespace FloatingDock
             root.Children.Add(wpc);
 
             // ---- gorunum ----
-            root.Children.Add(Group("Görünüm"));
-            root.Children.Add(Row("Tema", null, Segmented(new[] { "Sistem", "Koyu", "Açık" }, Array.IndexOf(new[] { "system", "dark", "light" }, s.Theme),
+            root.Children.Add(Group(Dil.T("Görünüm")));
+            root.Children.Add(Row(Dil.T("Dil / Language"), Dil.T("Değiştirince Winterdeck yeniden başlar"), Segmented(new[] { Dil.T("Windows gibi"), "Türkçe", "English" }, Math.Max(0, Array.IndexOf(new[] { "auto", "tr", "en" }, s.Language)),
+                i => { s.Language = new[] { "auto", "tr", "en" }[i]; ApplyAndRestart(); })));
+            root.Children.Add(Row(Dil.T("Tema"), null, Segmented(new[] { Dil.T("Sistem"), Dil.T("Koyu"), Dil.T("Açık") }, Array.IndexOf(new[] { "system", "dark", "light" }, s.Theme),
                 i => { s.Theme = new[] { "system", "dark", "light" }[i]; ApplyAndRestart(); })));
             var palKeys = Theme.Palettes.Select(p => p.key).ToArray();
-            root.Children.Add(Block("Renk paleti", "Zemin, kartlar ve uygulama kutularının tonları",
+            root.Children.Add(Block(Dil.T("Renk paleti"), Dil.T("Zemin, kartlar ve uygulama kutularının tonları"),
                 Segmented(Theme.Palettes.Select(p => p.name).ToArray(), Math.Max(0, Array.IndexOf(palKeys, s.Palette)),
                     i => { s.Palette = palKeys[i]; ApplyAndRestart(); })));
-            root.Children.Add(Block("Vurgu rengi", "Başlat düğmesi, seçili öğeler, kaydırıcılar", AccentSwatches(s)));
+            root.Children.Add(Block(Dil.T("Vurgu rengi"), Dil.T("Başlat düğmesi, seçili öğeler, kaydırıcılar"), AccentSwatches(s)));
 
             // ---- dock ----
             root.Children.Add(Group("Dock"));
-            root.Children.Add(Row("Boyut", null, Segmented(new[] { "Küçük", "Orta", "Büyük" }, Array.IndexOf(new[] { "small", "medium", "large" }, s.DockSize),
+            root.Children.Add(Row(Dil.T("Boyut"), null, Segmented(new[] { Dil.T("Küçük"), Dil.T("Orta"), Dil.T("Büyük") }, Array.IndexOf(new[] { "small", "medium", "large" }, s.DockSize),
                 i => { s.DockSize = new[] { "small", "medium", "large" }[i]; s.Save(); })));
-            root.Children.Add(Row("CPU sıcaklığı ve kullanım", "Ekranın üstündeki küçük kapsül", Live(new Toggle("Üst kapsül") { IsOn = s.TopCapsule }, v => s.TopCapsule = v)));
-            root.Children.Add(Row("İkonları büyüt", "Fare üzerindeyken ikonlar büyür", Live(new Toggle("İkonları büyüt") { IsOn = s.Magnify }, v => s.Magnify = v)));
-            root.Children.Add(Row("Masaüstü bileşenleri", "Sağda hava, müzik ve bugün kartları", Live(new Toggle("Masaüstü bileşenleri") { IsOn = s.DesktopWidgets }, v => s.DesktopWidgets = v)));
-            root.Children.Add(Row("Okunmamış rozetleri", "Mesaj uygulamalarının ikonunda kırmızı sayı", Live(new Toggle("Okunmamış rozetleri") { IsOn = s.Badges }, v => { s.Badges = v; if (!v) FloatingDock.Badges.Clear(); })));
-            root.Children.Add(Row("Otomatik gizle", "Bir pencere dock'a değince aşağı kayar", Live(new Toggle("Otomatik gizle") { IsOn = s.AutoHide }, v => s.AutoHide = v)));
-            root.Children.Add(Row("Sistem tepsisi", "Arka planda çalışan uygulamaların ikonları (⌃ düğmesi)", Restarting(new Toggle("Sistem tepsisi") { IsOn = s.TrayButton }, v => s.TrayButton = v)));
+            root.Children.Add(Row(Dil.T("CPU sıcaklığı ve kullanım"), Dil.T("Ekranın üstündeki küçük kapsül"), Live(new Toggle(Dil.T("Üst kapsül")) { IsOn = s.TopCapsule }, v => s.TopCapsule = v)));
+            root.Children.Add(Row(Dil.T("İkonları büyüt"), Dil.T("Fare üzerindeyken ikonlar büyür"), Live(new Toggle(Dil.T("İkonları büyüt")) { IsOn = s.Magnify }, v => s.Magnify = v)));
+            root.Children.Add(Row(Dil.T("Masaüstü bileşenleri"), Dil.T("Sağda hava, müzik ve bugün kartları"), Live(new Toggle(Dil.T("Masaüstü bileşenleri")) { IsOn = s.DesktopWidgets }, v => s.DesktopWidgets = v)));
+            root.Children.Add(Row(Dil.T("Okunmamış rozetleri"), Dil.T("Mesaj uygulamalarının ikonunda kırmızı sayı"), Live(new Toggle(Dil.T("Okunmamış rozetleri")) { IsOn = s.Badges }, v => { s.Badges = v; if (!v) FloatingDock.Badges.Clear(); })));
+            root.Children.Add(Row(Dil.T("Otomatik gizle"), Dil.T("Bir pencere dock'a değince aşağı kayar"), Live(new Toggle(Dil.T("Otomatik gizle")) { IsOn = s.AutoHide }, v => s.AutoHide = v)));
+            root.Children.Add(Row(Dil.T("Sistem tepsisi"), Dil.T("Arka planda çalışan uygulamaların ikonları (⌃ düğmesi)"), Restarting(new Toggle(Dil.T("Sistem tepsisi")) { IsOn = s.TrayButton }, v => s.TrayButton = v)));
             if (Screens.All().Count > 1)
             {
-                root.Children.Add(Row("Tüm ekranlarda göster", "Her monitörün altında ayrı bir dock", Live(new Toggle("Tüm ekranlarda göster") { IsOn = s.DockOnAllScreens }, v => s.DockOnAllScreens = v)));
-                root.Children.Add(Row("Yalnız o ekrandaki pencereler", "Her dock kendi ekranında açık uygulamaları gösterir", Live(new Toggle("Yalnız o ekrandaki pencereler") { IsOn = s.DockAppsPerScreen }, v => s.DockAppsPerScreen = v)));
+                root.Children.Add(Row(Dil.T("Tüm ekranlarda göster"), Dil.T("Her monitörün altında ayrı bir dock"), Live(new Toggle(Dil.T("Tüm ekranlarda göster")) { IsOn = s.DockOnAllScreens }, v => s.DockOnAllScreens = v)));
+                root.Children.Add(Row(Dil.T("Yalnız o ekrandaki pencereler"), Dil.T("Her dock kendi ekranında açık uygulamaları gösterir"), Live(new Toggle(Dil.T("Yalnız o ekrandaki pencereler")) { IsOn = s.DockAppsPerScreen }, v => s.DockAppsPerScreen = v)));
             }
 
             // ---- bildirimler ----
-            root.Children.Add(Group("Bildirimler"));
-            root.Children.Add(Row("Rahatsız etme", "Bildirimler adada gösterilmez, takvim panelinde birikir", Live(new Toggle("Rahatsız etme") { IsOn = s.DoNotDisturb }, v => s.DoNotDisturb = v)));
-            var banners = new Toggle("Windows bildirim balonlarını gizle") { IsOn = s.HideWindowsBanners };
+            root.Children.Add(Group(Dil.T("Bildirimler")));
+            root.Children.Add(Row(Dil.T("Rahatsız etme"), Dil.T("Bildirimler adada gösterilmez, takvim panelinde birikir"), Live(new Toggle(Dil.T("Rahatsız etme")) { IsOn = s.DoNotDisturb }, v => s.DoNotDisturb = v)));
+            var banners = new Toggle(Dil.T("Windows bildirim balonlarını gizle")) { IsOn = s.HideWindowsBanners };
             banners.Changed += v =>
             {
                 if (v) { s.HideWindowsBanners = true; s.Save(); Banners.Apply(); }
                 else Banners.Restore(false);
             };
-            if (!Store.Packaged) root.Children.Add(Row("Windows bildirim balonlarını gizle", "Bildirimler yalnız adada görünür. Dock kapanınca Windows'un balonları geri gelir", banners));
+            if (!Store.Packaged) root.Children.Add(Row(Dil.T("Windows bildirim balonlarını gizle"), Dil.T("Bildirimler yalnız adada görünür. Dock kapanınca Windows'un balonları geri gelir"), banners));
 
             // ---- ada ----
-            root.Children.Add(Group("Ada"));
-            root.Children.Add(Row("Ses ve parlaklık göstergesi", "Değiştirince ekranın üstünde kısa bir çubuk", Live(new Toggle("Ses ve parlaklık göstergesi") { IsOn = s.IslandOsd }, v => s.IslandOsd = v)));
+            root.Children.Add(Group(Dil.T("Ada")));
+            root.Children.Add(Row(Dil.T("Ses ve parlaklık göstergesi"), Dil.T("Değiştirince ekranın üstünde kısa bir çubuk"), Live(new Toggle(Dil.T("Ses ve parlaklık göstergesi")) { IsOn = s.IslandOsd }, v => s.IslandOsd = v)));
             if (Battery.HasBattery)
-                root.Children.Add(Row("Şarj ve pil uyarısı", "Şarja takınca animasyon, %20 ve %10'da uyarı", Live(new Toggle("Şarj ve pil uyarısı") { IsOn = s.IslandBattery }, v => s.IslandBattery = v)));
+                root.Children.Add(Row(Dil.T("Şarj ve pil uyarısı"), Dil.T("Şarja takınca animasyon, %20 ve %10'da uyarı"), Live(new Toggle(Dil.T("Şarj ve pil uyarısı")) { IsOn = s.IslandBattery }, v => s.IslandBattery = v)));
 
             // ---- hava durumu ----
-            root.Children.Add(Group("Hava durumu"));
+            root.Children.Add(Group(Dil.T("Hava durumu")));
             root.Children.Add(BuildCityRow());
-            root.Children.Add(Row("Yağmur uyarısı", "Yağış yaklaşınca adada haber verir", Live(new Toggle("Yağmur uyarısı") { IsOn = s.WeatherRainAlert }, v => s.WeatherRainAlert = v)));
+            root.Children.Add(Row(Dil.T("Yağmur uyarısı"), Dil.T("Yağış yaklaşınca adada haber verir"), Live(new Toggle(Dil.T("Yağmur uyarısı")) { IsOn = s.WeatherRainAlert }, v => s.WeatherRainAlert = v)));
 
             // ---- Windows'un kendi Baslat menusu ---- (Store paketi Windows'un kayit defterine yazamaz)
             if (!Store.Packaged)
             {
-            root.Children.Add(Group("Windows Başlat menüsü"));
+            root.Children.Add(Group(Dil.T("Windows Başlat menüsü")));
             int[] layouts = { 1, 0, 2 };
-            root.Children.Add(Block("Düzen", "Windows Başlat'ında sabitlenenlere mi önerilere mi daha çok yer ayrılsın",
-                Segmented(new[] { "Sabitlenen", "Varsayılan", "Öneri" }, Math.Max(0, Array.IndexOf(layouts, WindowsStart.Layout)), i => WindowsStart.Layout = layouts[i])));
-            root.Children.Add(Row("Konum", "Windows Başlat'ı ekranın neresinde açılsın", Segmented(new[] { "Ortada", "Solda" }, WindowsStart.Centered ? 0 : 1, i => WindowsStart.Centered = i == 0)));
-            root.Children.Add(Row("En çok kullanılan uygulamalar", null, nsMostUsed));
-            root.Children.Add(Row("Son açılan dosyalar", "Önerilen bölümünde. Gezgin'deki son dosyaları ve atlama listelerini de etkiler", nsRecent));
-            root.Children.Add(Row("İpuçları ve uygulama önerileri", null, nsTips));
-            root.Children.Add(Row("Hesap bildirimleri", "Profil simgesindeki Microsoft hesabı uyarıları", nsAccount));
+            root.Children.Add(Block(Dil.T("Düzen"), Dil.T("Windows Başlat'ında sabitlenenlere mi önerilere mi daha çok yer ayrılsın"),
+                Segmented(new[] { Dil.T("Sabitlenen"), Dil.T("Varsayılan"), Dil.T("Öneri") }, Math.Max(0, Array.IndexOf(layouts, WindowsStart.Layout)), i => WindowsStart.Layout = layouts[i])));
+            root.Children.Add(Row(Dil.T("Konum"), Dil.T("Windows Başlat'ı ekranın neresinde açılsın"), Segmented(new[] { Dil.T("Ortada"), Dil.T("Solda") }, WindowsStart.Centered ? 0 : 1, i => WindowsStart.Centered = i == 0)));
+            root.Children.Add(Row(Dil.T("En çok kullanılan uygulamalar"), null, nsMostUsed));
+            root.Children.Add(Row(Dil.T("Son açılan dosyalar"), Dil.T("Önerilen bölümünde. Gezgin'deki son dosyaları ve atlama listelerini de etkiler"), nsRecent));
+            root.Children.Add(Row(Dil.T("İpuçları ve uygulama önerileri"), null, nsTips));
+            root.Children.Add(Row(Dil.T("Hesap bildirimleri"), Dil.T("Profil simgesindeki Microsoft hesabı uyarıları"), nsAccount));
             nsMostUsed.Changed += v => WindowsStart.MostUsedApps = v;
             nsRecent.Changed += v => WindowsStart.RecentFiles = v;
             nsTips.Changed += v => WindowsStart.Recommendations = v;
             nsAccount.Changed += v => WindowsStart.AccountNotifications = v;
             var nsLinks = new StackPanel { Margin = new Thickness(-8, 2, 0, 0) };
-            nsLinks.Children.Add(LinkButton("", "Güç düğmesinin yanındaki klasörler", () => { WindowsStart.OpenSettings("ms-settings:personalization-start-places"); HideFlyout(); }));
-            nsLinks.Children.Add(LinkButton("", "Windows Başlat menüsünü aç", () => { HideFlyout(); WindowsStart.OpenNative(); }));
+            nsLinks.Children.Add(LinkButton("", Dil.T("Güç düğmesinin yanındaki klasörler"), () => { WindowsStart.OpenSettings("ms-settings:personalization-start-places"); HideFlyout(); }));
+            nsLinks.Children.Add(LinkButton("", Dil.T("Windows Başlat menüsünü aç"), () => { HideFlyout(); WindowsStart.OpenNative(); }));
             root.Children.Add(nsLinks);
             }
 
             // ---- sistem ----
-            root.Children.Add(Group("Sistem"));
+            root.Children.Add(Group(Dil.T("Sistem")));
             autoStart.Changed += v => { AutoStart.Set(v); autoStart.IsOn = AutoStart.IsEnabled; };
-            root.Children.Add(Row("Windows açılışında başlat", null, autoStart));
+            root.Children.Add(Row(Dil.T("Windows açılışında başlat"), null, autoStart));
             winKey.Changed += v => SetWinKey?.Invoke(v);
-            root.Children.Add(Row("Windows tuşu bu Başlat menüsünü açsın", null, winKey));
-            if (Store.Packaged) root.Children.Add(Row("Görev çubuğunun yerine geç", "Windows görev çubuğu gizlenir, Winterdeck kapanınca geri gelir", Restarting(new Toggle("Görev çubuğunun yerine geç") { IsOn = s.StoreHideTaskbar }, v => s.StoreHideTaskbar = v)));
+            root.Children.Add(Row(Dil.T("Windows tuşu bu Başlat menüsünü açsın"), null, winKey));
+            if (Store.Packaged) root.Children.Add(Row(Dil.T("Görev çubuğunun yerine geç"), Dil.T("Windows görev çubuğu gizlenir, Winterdeck kapanınca geri gelir"), Restarting(new Toggle(Dil.T("Görev çubuğunun yerine geç")) { IsOn = s.StoreHideTaskbar }, v => s.StoreHideTaskbar = v)));
 
             restartNote.Visibility = Visibility.Collapsed;
             restartNote.Margin = new Thickness(2, 10, 0, 0);
@@ -129,11 +131,11 @@ namespace FloatingDock
 
             root.Children.Add(Divider(12, 6));
             var foot = new Grid { Margin = new Thickness(-6, 0, -6, -6) };
-            foot.Children.Add(LinkButton("", "Windows kişiselleştirme ayarları", () => { Shell("ms-settings:personalization"); HideFlyout(); }));
-            var quit = Clickable(new TextBlock { Text = "Dock'u kapat", FontFamily = Theme.Ui, FontSize = Theme.Body, Foreground = Theme.Brush(Theme.Danger), Margin = new Thickness(12, 7, 12, 7) },
+            foot.Children.Add(LinkButton("", Dil.T("Windows kişiselleştirme ayarları"), () => { Shell("ms-settings:personalization"); HideFlyout(); }));
+            var quit = Clickable(new TextBlock { Text = Dil.T("Dock'u kapat"), FontFamily = Theme.Ui, FontSize = Theme.Body, Foreground = Theme.Brush(Theme.Danger), Margin = new Thickness(12, 7, 12, 7) },
                 () => { HideFlyout(); CloseDock?.Invoke(); });
             quit.HorizontalAlignment = HorizontalAlignment.Right;
-            quit.ToolTip = "Dock kapanır, Windows görev çubuğu geri gelir";
+            quit.ToolTip = Dil.T("Dock kapanır, Windows görev çubuğu geri gelir");
             foot.Children.Add(quit);
             root.Children.Add(foot);
 
@@ -164,8 +166,8 @@ namespace FloatingDock
             city.Background = Brushes.Transparent; city.BorderThickness = new Thickness(0); city.Padding = new Thickness(2, 6, 2, 6);
             city.SelectionBrush = Theme.Brush(Accent);
             city.Text = Settings.Current.WeatherCity;
-            System.Windows.Automation.AutomationProperties.SetName(city, "Şehir");
-            var hint = Text("Şehir, örn. İstanbul", Theme.Body, Theme.TextTertiary);
+            System.Windows.Automation.AutomationProperties.SetName(city, Dil.T("Şehir"));
+            var hint = Text(Dil.T("Şehir, örn. İstanbul"), Theme.Body, Theme.TextTertiary);
             hint.IsHitTestVisible = false; hint.Margin = new Thickness(4, 0, 0, 0);
             void Hint() => hint.Visibility = city.Text.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             city.TextChanged += (s, e) => Hint();
@@ -181,14 +183,14 @@ namespace FloatingDock
             city.GotKeyboardFocus += (s, e) => field.BorderBrush = Theme.Brush(Accent);
             city.LostKeyboardFocus += (s, e) => field.BorderBrush = Theme.Ink(Theme.StrokeDefault);
             g.Children.Add(field);
-            var save = SecondaryButton("Kaydet", () => _ = SaveCity());
+            var save = SecondaryButton(Dil.T("Kaydet"), () => _ = SaveCity());
             save.Margin = new Thickness(8, 0, 0, 0);
             Grid.SetColumn(save, 1);
             g.Children.Add(save);
             sp.Children.Add(g);
-            var auto = LinkButton("", "Konumumu kullan", () => _ = UseAuto());
+            var auto = LinkButton("", Dil.T("Konumumu kullan"), () => _ = UseAuto());
             auto.Margin = new Thickness(-8, 6, 0, 0);
-            auto.ToolTip = "Windows konum servisiyle bulunduğun yerin hava durumu";
+            auto.ToolTip = Dil.T("Windows konum servisiyle bulunduğun yerin hava durumu");
             sp.Children.Add(auto);
             cityStatus.TextWrapping = TextWrapping.Wrap;
             cityStatus.Margin = new Thickness(2, 6, 0, 0);
@@ -201,15 +203,15 @@ namespace FloatingDock
         {
             var s = Settings.Current;
             cityStatus.Text = s.WeatherAuto
-                ? "Konumum: " + (string.IsNullOrEmpty(s.WeatherPlace) ? "aranıyor…" : s.WeatherPlace) + " (Windows konum servisi; yer adı için koordinat bigdatacloud.net'e sorulur) · şehir yazıp kaydedersen ona geçer"
+                ? Dil.F("Konumum: {0} (Windows konum servisi; yer adı için koordinat bigdatacloud.net'e sorulur) · şehir yazıp kaydedersen ona geçer", string.IsNullOrEmpty(s.WeatherPlace) ? Dil.T("aranıyor…") : s.WeatherPlace)
                 : string.IsNullOrWhiteSpace(s.WeatherCity)
-                ? "Kapalı. Şehir girersen ya da konumunu kullanırsan dock'ta hava durumu görünür (open-meteo.com; yalnız şehir adı gönderilir)."
-                : "Konum: " + (string.IsNullOrEmpty(s.WeatherPlace) ? s.WeatherCity : s.WeatherPlace) + " · kapatmak için kutuyu boşaltıp kaydet";
+                ? Dil.T("Kapalı. Şehir girersen ya da konumunu kullanırsan dock'ta hava durumu görünür (open-meteo.com; yalnız şehir adı gönderilir).")
+                : Dil.F("Konum: {0} · kapatmak için kutuyu boşaltıp kaydet", string.IsNullOrEmpty(s.WeatherPlace) ? s.WeatherCity : s.WeatherPlace);
         }
 
         async System.Threading.Tasks.Task UseAuto()
         {
-            cityStatus.Text = "Konum alınıyor…";
+            cityStatus.Text = Dil.T("Konum alınıyor…");
             var err = await Weather.UseAutoAsync();
             if (err != null) cityStatus.Text = err;
             else { city.Text = ""; ShowCityStatus(); }
@@ -217,9 +219,9 @@ namespace FloatingDock
 
         async System.Threading.Tasks.Task SaveCity()
         {
-            cityStatus.Text = "Aranıyor…";
+            cityStatus.Text = Dil.T("Aranıyor…");
             var name = await Weather.SetCityAsync(city.Text);
-            if (name == null) cityStatus.Text = "“" + city.Text.Trim() + "” bulunamadı (ya da internet yok). Başka bir yazımla dene.";
+            if (name == null) cityStatus.Text = Dil.F("“{0}” bulunamadı (ya da internet yok). Başka bir yazımla dene.", city.Text.Trim());
             else ShowCityStatus();
         }
 
@@ -293,15 +295,15 @@ namespace FloatingDock
                 var b = Clickable(ring, () => { if (s.Accent == key) return; s.Accent = key; ApplyAndRestart(); }, 20);
                 b.Margin = new Thickness(0, 0, 4, 0);
                 b.ToolTip = name;
-                System.Windows.Automation.AutomationProperties.SetName(b, name + (on ? ", seçili" : ""));
+                System.Windows.Automation.AutomationProperties.SetName(b, name + (on ? Dil.T(", seçili") : ""));
                 wp.Children.Add(b);
             }
-            Add("auto", Theme.Brush(Theme.AccentColor("auto", s.Palette, Theme.Dark)), "Paletin rengi");
+            Add("auto", Theme.Brush(Theme.AccentColor("auto", s.Palette, Theme.Dark)), Dil.T("Paletin rengi"));
             foreach (var a in Theme.Accents) Add(a.key, Theme.Brush(Theme.Dark ? a.dark : a.light), a.name);
             Add("windows", new LinearGradientBrush(new GradientStopCollection
             {
                 new GradientStop(Color.FromRgb(0x00, 0x78, 0xD4), 0), new GradientStop(Color.FromRgb(0x88, 0x17, 0x98), 0.5), new GradientStop(Color.FromRgb(0xE7, 0x48, 0x56), 1)
-            }, 45), "Windows vurgu rengi");
+            }, 45), Dil.T("Windows vurgu rengi"));
             return wp;
         }
 

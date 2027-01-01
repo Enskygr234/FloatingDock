@@ -22,7 +22,7 @@ namespace FloatingDock
 
     static class Workspaces
     {
-        public static readonly (string name, string glyph)[] Templates = { ("Okul", "\uE7BE"), ("Oyun", "\uE7FC"), ("Kod", "\uE943") };
+        public static readonly (string name, string glyph)[] Templates = { (Dil.T("Okul"), "\uE7BE"), (Dil.T("Oyun"), "\uE7FC"), (Dil.T("Kod"), "\uE943") };
 
         /// <summary>Uygulamalari acar; zaten acik olanlari ikinci kez acmaz. Acilan sayisi.</summary>
         public static async Task<int> Open(Workspace w)
@@ -44,7 +44,7 @@ namespace FloatingDock
             if (Settings.Current.DoNotDisturb != w.Quiet) { Settings.Current.DoNotDisturb = w.Quiet; Settings.Current.Save(); }
             string err = null;
             if (!string.IsNullOrEmpty(w.Wallpaper)) err = await Wallpapers.ApplyAsync(w.Wallpaper, null, Settings.Current.WallpaperFit);
-            Hub.Toast(w.Name + " hazır", err ?? (n > 0 ? n + " uygulama açıldı" : "Uygulamalar zaten açık"), null, w.Glyph);
+            Hub.Toast(Dil.F("{0} hazır", w.Name), err ?? (n > 0 ? Dil.F("{0} uygulama açıldı", n) : Dil.T("Uygulamalar zaten açık")), null, w.Glyph);
             return n;
         }
 

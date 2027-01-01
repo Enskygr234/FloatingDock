@@ -36,9 +36,9 @@ namespace FloatingDock
         {
             if (Program.Demo) return demo ??= new List<BtDevice>
             {
-                new BtDevice { Id = "d1", Name = "Winter Kulaklık", Audio = true, Major = 4, Paired = true },
-                new BtDevice { Id = "d2", Name = "Salon Hoparlörü", Audio = true, Major = 4, Paired = true },
-                new BtDevice { Id = "d3", Name = "Kablosuz Fare", Major = 5, Paired = true, Connected = true, Battery = 72 }
+                new BtDevice { Id = "d1", Name = Dil.T("Winter Kulaklık"), Audio = true, Major = 4, Paired = true },
+                new BtDevice { Id = "d2", Name = Dil.T("Salon Hoparlörü"), Audio = true, Major = 4, Paired = true },
+                new BtDevice { Id = "d3", Name = Dil.T("Kablosuz Fare"), Major = 5, Paired = true, Connected = true, Battery = 72 }
             };
             var found = new Dictionary<string, BtDevice>();
             var audio = await Task.Run(() => { try { return AudioContainers(); } catch (Exception ex) { Program.Log(ex); return new HashSet<Guid>(); } });
@@ -110,7 +110,7 @@ namespace FloatingDock
         public static void StartSearch(Action<BtDevice> add)
         {
             StopSearch();
-            if (Program.Demo) { Task.Delay(1200).ContinueWith(_ => add(new BtDevice { Id = "y1", Name = "Yeni Kulaklık", Major = 4 })); return; }
+            if (Program.Demo) { Task.Delay(1200).ContinueWith(_ => add(new BtDevice { Id = "y1", Name = Dil.T("Yeni Kulaklık"), Major = 4 })); return; }
             foreach (var sel in new[] { BluetoothDevice.GetDeviceSelectorFromPairingState(false), BluetoothLEDevice.GetDeviceSelectorFromPairingState(false) })
                 try
                 {
@@ -130,7 +130,7 @@ namespace FloatingDock
         /// <summary>Esler. ask: ekranda kod gosterilecekse cagrilir (kod, onay gerekiyor mu) ve kullanicinin cevabini bekler. Sonuc: null = oldu, yoksa neden.</summary>
         public static async Task<string> PairAsync(BtDevice b, Func<string, bool, Task<bool>> ask)
         {
-            if (Program.Demo) { if (!await ask("482 913", true)) return "Vazgeçildi"; await Task.Delay(1000); b.Paired = b.Audio = b.Connected = true; demo.Insert(0, b); return null; }
+            if (Program.Demo) { if (!await ask("482 913", true)) return Dil.T("Vazgeçildi"); await Task.Delay(1000); b.Paired = b.Audio = b.Connected = true; demo.Insert(0, b); return null; }
             var c = b.Info.Pairing.Custom;
             Windows.Foundation.TypedEventHandler<DeviceInformationCustomPairing, DevicePairingRequestedEventArgs> h = async (s, e) =>
             {
@@ -151,14 +151,14 @@ namespace FloatingDock
                 switch (r.Status)
                 {
                     case DevicePairingResultStatus.Paired: case DevicePairingResultStatus.AlreadyPaired: return null;
-                    case DevicePairingResultStatus.RejectedByHandler: case DevicePairingResultStatus.PairingCanceled: return "Vazgeçildi";
-                    case DevicePairingResultStatus.NotReadyToPair: case DevicePairingResultStatus.ConnectionRejected: return "Cihaz eşleme modunda değil";
-                    case DevicePairingResultStatus.AuthenticationTimeout: return "Cihaz cevap vermedi";
-                    case DevicePairingResultStatus.NoSupportedProfiles: case DevicePairingResultStatus.AuthenticationNotAllowed: return "Bu cihazı Windows ayarlarından eşle";
-                    default: return "Eşlenemedi, bir daha dene";
+                    case DevicePairingResultStatus.RejectedByHandler: case DevicePairingResultStatus.PairingCanceled: return Dil.T("Vazgeçildi");
+                    case DevicePairingResultStatus.NotReadyToPair: case DevicePairingResultStatus.ConnectionRejected: return Dil.T("Cihaz eşleme modunda değil");
+                    case DevicePairingResultStatus.AuthenticationTimeout: return Dil.T("Cihaz cevap vermedi");
+                    case DevicePairingResultStatus.NoSupportedProfiles: case DevicePairingResultStatus.AuthenticationNotAllowed: return Dil.T("Bu cihazı Windows ayarlarından eşle");
+                    default: return Dil.T("Eşlenemedi, bir daha dene");
                 }
             }
-            catch (Exception ex) { Program.Log(ex); return "Eşlenemedi, bir daha dene"; }
+            catch (Exception ex) { Program.Log(ex); return Dil.T("Eşlenemedi, bir daha dene"); }
             finally { c.PairingRequested -= h; }
         }
 

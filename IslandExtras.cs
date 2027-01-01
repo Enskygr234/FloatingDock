@@ -23,7 +23,7 @@ namespace FloatingDock
             b.MouseEnter += (s, e) => b.Background = Theme.OnDark(52);
             b.MouseLeave += (s, e) => b.Background = Theme.OnDark(30);
             b.MouseLeftButtonUp += (s, e) => { e.Handled = true; click(); };
-            System.Windows.Automation.AutomationProperties.SetName(b, text ?? "Kapat");
+            System.Windows.Automation.AutomationProperties.SetName(b, text ?? Dil.T("Kapat"));
             return b;
         }
 
@@ -36,22 +36,22 @@ namespace FloatingDock
             var g = new Grid { Width = 400, Height = 92, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition());
             shotImg = new Image { Stretch = Stretch.UniformToFill };
-            var thumb = new Border { Width = 118, Height = 68, CornerRadius = new CornerRadius(10), Margin = new Thickness(12, 0, 12, 0), Background = Theme.OnDark(20), Child = shotImg, Cursor = System.Windows.Input.Cursors.Hand, ClipToBounds = true, ToolTip = "Aç" };
+            var thumb = new Border { Width = 118, Height = 68, CornerRadius = new CornerRadius(10), Margin = new Thickness(12, 0, 12, 0), Background = Theme.OnDark(20), Child = shotImg, Cursor = System.Windows.Input.Cursors.Hand, ClipToBounds = true, ToolTip = Dil.T("Aç") };
             thumb.Clip = new RectangleGeometry(new Rect(0, 0, 118, 68), 10, 10);
             thumb.MouseLeftButtonUp += (s, e) => { e.Handled = true; ShotDo(() => Process.Start(new ProcessStartInfo(Shots.Save(shot)) { UseShellExecute = true })); };
             g.Children.Add(thumb);
             var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var t = Text(13.5, Brushes.White); t.FontWeight = Theme.Bold; t.Text = "Ekran görüntüsü"; right.Children.Add(t);
+            var t = Text(13.5, Brushes.White); t.FontWeight = Theme.Bold; t.Text = Dil.T("Ekran görüntüsü"); right.Children.Add(t);
             shotSub = Text(11.5, Dim); shotSub.Margin = new Thickness(0, 1, 0, 8); right.Children.Add(shotSub);
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var save = Chip("\uE74E", "Kaydet", () => ShotDo(() =>
+            var save = Chip("\uE74E", Dil.T("Kaydet"), () => ShotDo(() =>
             {
                 bool had = shot.Path != null; var p = Shots.Save(shot);
                 if (had) Process.Start("explorer.exe", "/select,\"" + p + "\""); else { UpdateShot(); shotUntil = DateTime.Now.AddSeconds(5); }
             }));
             shotSaveText = (TextBlock)((StackPanel)save.Child).Children[1];
             row.Children.Add(save);
-            shotPhone = Chip("\uE8EA", "Telefona", () => ShotDo(() => { _ = PhoneSync.SendFiles(new[] { Shots.Save(shot) }); shot = null; ApplyState(); }));
+            shotPhone = Chip("\uE8EA", Dil.T("Telefona"), () => ShotDo(() => { _ = PhoneSync.SendFiles(new[] { Shots.Save(shot) }); shot = null; ApplyState(); }));
             row.Children.Add(shotPhone);
             row.Children.Add(Chip("\uE711", null, () => { shot = null; ApplyState(); }));
             right.Children.Add(row);
@@ -59,7 +59,7 @@ namespace FloatingDock
             return g;
         }
 
-        void ShotDo(Action a) { if (shot == null) return; try { a(); } catch (Exception ex) { Program.Log(ex); Hub.Toast("Ekran görüntüsü kaydedilemedi", ex.Message, null, "\uE783"); } }
+        void ShotDo(Action a) { if (shot == null) return; try { a(); } catch (Exception ex) { Program.Log(ex); Hub.Toast(Dil.T("Ekran görüntüsü kaydedilemedi"), ex.Message, null, "\uE783"); } }
 
         void OnShot(Shots.Shot s)
         {
@@ -72,8 +72,8 @@ namespace FloatingDock
         void UpdateShot()
         {
             if (shot == null) return;
-            shotSub.Text = shot.Path != null ? "Kaydedildi: Resimler › Screenshots" : shot.Image.PixelWidth + " × " + shot.Image.PixelHeight + " · panoya kopyalandı";
-            shotSaveText.Text = shot.Path != null ? "Klasörde göster" : "Kaydet";
+            shotSub.Text = shot.Path != null ? Dil.T("Kaydedildi: Resimler › Screenshots") : Dil.F("{0} × {1} · panoya kopyalandı", shot.Image.PixelWidth, shot.Image.PixelHeight);
+            shotSaveText.Text = shot.Path != null ? Dil.T("Klasörde göster") : Dil.T("Kaydet");
             shotPhone.Visibility = PhoneSync.Connected ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -85,14 +85,14 @@ namespace FloatingDock
             var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
             recDot = new Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) }; sp.Children.Add(recDot);
             recTime = Text(14, Brushes.White); recTime.FontWeight = Theme.Bold; System.Windows.Documents.Typography.SetNumeralAlignment(recTime, FontNumeralAlignment.Tabular); sp.Children.Add(recTime); g.Children.Add(sp);
-            var stop = recStop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = "Kaydı durdur (Ctrl + Alt + R)", Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
+            var stop = recStop = new ClickBorder(Recorder.Stop) { Width = 40, Height = 26, CornerRadius = new CornerRadius(13), Background = Theme.OnDark(34), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0), Cursor = System.Windows.Input.Cursors.Hand, ToolTip = Dil.T("Kaydı durdur (Ctrl + Alt + R)"), Child = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(2.5), Background = Brushes.White } };
             stop.MouseEnter += (s, e) => stop.Background = Theme.OnDark(62); stop.MouseLeave += (s, e) => stop.Background = Theme.OnDark(34); stop.MouseLeftButtonDown += (s, e) => { e.Handled = true; recPress = DateTime.Now; Recorder.Stop(); }; // parmak kalkinca kapsule tiklanmis sayilmasin
-            System.Windows.Automation.AutomationProperties.SetName(stop, "Kaydı durdur"); g.Children.Add(stop);
+            System.Windows.Automation.AutomationProperties.SetName(stop, Dil.T("Kaydı durdur")); g.Children.Add(stop);
             return g;
         }
         void UpdateRec()
         {
-            if (Recorder.Saving) { recTime.Text = "Kaydediliyor"; recDot.Opacity = .35; recStop.Visibility = Visibility.Collapsed; return; }
+            if (Recorder.Saving) { recTime.Text = Dil.T("Kaydediliyor"); recDot.Opacity = .35; recStop.Visibility = Visibility.Collapsed; return; }
             recStop.Visibility = Visibility.Visible; var t = Recorder.Elapsed; recTime.Text = Recorder.Time(t); recDot.Opacity = !Theme.Motion || (int)t.TotalSeconds % 2 == 0 ? 1 : .35;
         }
 
@@ -126,8 +126,8 @@ namespace FloatingDock
                 if (dropping) return;
                 dropping = true;
                 int n = (e.Data.GetData(DataFormats.FileDrop) as string[])?.Length ?? 0;
-                dropText.Text = ok ? "Telefona göndermek için bırak" : "Telefon bağlı değil";
-                dropSub.Text = ok ? (n > 1 ? n + " dosya · " : "") + (PhoneSync.PhoneName.Length > 0 ? PhoneSync.PhoneName : "Telefon") : "Telefon panelinden bağlayabilirsin";
+                dropText.Text = ok ? Dil.T("Telefona göndermek için bırak") : Dil.T("Telefon bağlı değil");
+                dropSub.Text = ok ? (n > 1 ? Dil.F("{0} dosya · ", n) : "") + (PhoneSync.PhoneName.Length > 0 ? PhoneSync.PhoneName : Dil.T("Telefon")) : Dil.T("Telefon panelinden bağlayabilirsin");
                 dropGlyph.Foreground = ok ? accent : Dim;
                 ApplyState();
             }
@@ -179,10 +179,10 @@ namespace FloatingDock
             bool cam = Privacy.Camera != null, mic = Privacy.Mic != null;
             privDot.Visibility = cam || mic ? Visibility.Visible : Visibility.Collapsed;
             privDot.Fill = new SolidColorBrush(cam ? CamColor : MicColor);
-            privTip = cam || mic ? (cam ? "Kamera: " + Privacy.Camera : "") + (cam && mic ? "\n" : "") + (mic ? "Mikrofon: " + Privacy.Mic : "") : null;
+            privTip = cam || mic ? (cam ? Dil.F("Kamera: {0}", Privacy.Camera) : "") + (cam && mic ? "\n" : "") + (mic ? Dil.F("Mikrofon: {0}", Privacy.Mic) : "") : null;
             pill.ToolTip = privTip ?? (Settings.Current.FaceName.Length > 0 ? Settings.Current.FaceName : null);
-            if (cam && !camWas) Toast("Kamera kullanılıyor · " + Privacy.Camera, CamColor, null, 3);
-            else if (mic && !micWas) Toast("Mikrofon kullanılıyor · " + Privacy.Mic, MicColor, null, 3);
+            if (cam && !camWas) Toast(Dil.F("Kamera kullanılıyor · {0}", Privacy.Camera), CamColor, null, 3);
+            else if (mic && !micWas) Toast(Dil.F("Mikrofon kullanılıyor · {0}", Privacy.Mic), MicColor, null, 3);
             camWas = cam; micWas = mic;
         }
 
@@ -190,7 +190,7 @@ namespace FloatingDock
         void CheckCaps()
         {
             bool caps = (GetKeyState(0x14) & 1) != 0;
-            if (capsWas != null && caps != capsWas && Settings.Current.IslandOsd && !Settings.Current.CalmMode && !fullscreen) Toast(caps ? "Caps Lock açık" : "Caps Lock kapalı", null, caps ? "\uE84A" : "\uE84B", 1.4);
+            if (capsWas != null && caps != capsWas && Settings.Current.IslandOsd && !Settings.Current.CalmMode && !fullscreen) Toast(caps ? Dil.T("Caps Lock açık") : Dil.T("Caps Lock kapalı"), null, caps ? "\uE84A" : "\uE84B", 1.4);
             capsWas = caps;
         }
         [DllImport("user32.dll")] static extern short GetKeyState(int k);
@@ -229,7 +229,7 @@ namespace FloatingDock
         {
             var m = Party ? "party" : NyMode(); if (m == null) return;
             var n = NyNow; var left = new DateTime(n.Month == 12 ? n.Year + 1 : n.Year, 1, 1) - n;
-            if (m == "count") { nySmall.Text = "Yeni yıla"; nyBig.FontSize = 15; nyBig.Text = left.ToString(@"mm\:ss"); nyBig.Foreground = Brushes.White; }
+            if (m == "count") { nySmall.Text = Dil.T("Yeni yıla"); nyBig.FontSize = 15; nyBig.Text = left.ToString(@"mm\:ss"); nyBig.Foreground = Brushes.White; }
             else if (m == "final")
             {
                 int sec = (int)Math.Ceiling(left.TotalSeconds);
@@ -245,7 +245,7 @@ namespace FloatingDock
             else
             {
                 nySmall.Text = Party ? "🎂" : "🎉"; nySmall.FontSize = 18; nySmall.Foreground = Brushes.White;
-                nyBig.FontSize = 18; nyBig.Text = Party ? "İyi ki doğdun!" : "Mutlu yıllar " + n.Year + "!"; nyBig.Foreground = Brushes.White; nyBig.RenderTransform = null;
+                nyBig.FontSize = 18; nyBig.Text = Party ? Dil.T("İyi ki doğdun!") : Dil.F("Mutlu yıllar {0}!", n.Year); nyBig.Foreground = Brushes.White; nyBig.RenderTransform = null;
                 if (tickNo % 2 == 0) Fireworks();
             }
         }
@@ -311,17 +311,17 @@ namespace FloatingDock
             {
                 if (ok) eyes?.Cheer(5000);
                 if (!Settings.Current.InternetNote || Settings.Current.CalmMode || fullscreen || GameMode.Active) return;
-                Toast(ok ? "İnternet geldi" : "İnternet gitti", ok ? Color.FromRgb(0x5E, 0xD6, 0x8C) : Color.FromRgb(0xFF, 0x6B, 0x6B), null, ok ? 3 : 5, ok ? null : () => Open("ms-settings:network-status"));
+                Toast(ok ? Dil.T("İnternet geldi") : Dil.T("İnternet gitti"), ok ? Color.FromRgb(0x5E, 0xD6, 0x8C) : Color.FromRgb(0xFF, 0x6B, 0x6B), null, ok ? 3 : 5, ok ? null : () => Open("ms-settings:network-status"));
             }));
             Downloads.Done += p => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (Settings.Current.DoNotDisturb || Pomodoro.Quiet || fullscreen || GameMode.Active) return;
                 long len = 0; try { len = new System.IO.FileInfo(p).Length; } catch { }
                 var n = System.IO.Path.GetFileName(p); if (n.Length > 30) n = n[..18] + "…" + n[^10..];
-                Toast("İndi: " + n + (len > 0 ? " · " + Downloads.SizeText(len) : ""), null, "\uE896", 7, () => { try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception ex) { Program.Log(ex); } });
+                Toast(Dil.F("İndi: {0}{1}", n, len > 0 ? " · " + Downloads.SizeText(len) : ""), null, "\uE896", 7, () => { try { Process.Start("explorer.exe", "/select,\"" + p + "\""); } catch (Exception ex) { Program.Log(ex); } });
             }));
             Downloads.Start();
-            ColorPicker.Picked += c => Toast(ColorPicker.Hex(c) + " kopyalandı", c, null, 4);
+            ColorPicker.Picked += c => Toast(Dil.F("{0} kopyalandı", ColorPicker.Hex(c)), c, null, 4);
             Hub.CapsuleShown += (text, glyph, secs) => Dispatcher.BeginInvoke(new Action(() => { if (!fullscreen && !GameMode.Active) Toast(text, null, glyph, secs); }));
             if (Environment.GetEnvironmentVariable("FD_COLOR_TEST") == "1") { var ct = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) }; ct.Tick += (s, e) => { ct.Stop(); ColorPicker.Start(); }; ct.Start(); } // CI
             Shots.Taken += s => Dispatcher.BeginInvoke(new Action(() => OnShot(s)));
@@ -332,7 +332,7 @@ namespace FloatingDock
             HeavyApp.Alert += (name, pct) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!Settings.Current.HeavyAlert || Settings.Current.CalmMode || Settings.Current.DoNotDisturb || Pomodoro.Quiet || GameMode.Active || fullscreen) return;
-                Toast(name + " işlemciyi yoruyor · %" + pct, Color.FromRgb(0xFF, 0x7A, 0x55), null, 5, () => { try { Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } });
+                Toast(Dil.F("{0} işlemciyi yoruyor · %{1}", name, pct), Color.FromRgb(0xFF, 0x7A, 0x55), null, 5, () => { try { Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } });
             }));
             Privacy.Changed += () => Dispatcher.BeginInvoke(new Action(OnPrivacy));
         }
@@ -346,7 +346,7 @@ namespace FloatingDock
             if (tickNo % Perf.IslandPerSecond == 0 && !Perf.Away) Downloads.Poll();
             CheckCaps();
             if (!Perf.Away) Life.Tick();
-            if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !Settings.Current.CalmMode && !fullscreen) Toast("Klavye: " + kl.name + " (" + kl.code + ")", null, "\uE765", 1.6);
+            if (KeyboardLang.Poll() is { } kl && Settings.Current.KeyboardNote && !Settings.Current.CalmMode && !fullscreen) Toast(Dil.F("Klavye: {0} ({1})", kl.name, kl.code), null, "\uE765", 1.6);
             if (badgeOn && (DateTime.Now - badgeAt).TotalMinutes > 15) { SetBadge(null); ApplyState(); }
             if (state == "line" && eyes != null && FaceKey(Eyes.Now) != eyesKind) state = ""; // hava ya da gun degisti: yeniden giyinsin
             if (tickNo % 4 == 0 && !Party && !fullscreen && !GameMode.Active && Life.TakeParty()) { partyUntil = DateTime.Now.AddSeconds(15); ApplyState(); }

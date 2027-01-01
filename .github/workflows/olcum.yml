@@ -1,6 +1,9 @@
 name: Olcum
 on:
   workflow_dispatch:
+# testler Turkce arayuzde duruyor: sanal Windows Ingilizce
+env:
+  FD_LANG: tr
 jobs:
   olcum:
     runs-on: windows-latest

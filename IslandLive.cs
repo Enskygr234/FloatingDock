@@ -23,7 +23,7 @@ namespace FloatingDock
 
         static readonly (string kind, string glyph, string name, uint color)[] LiveInfo =
         {
-            ("rec", "\uE7C8", "Ekran kaydı", 0xFF4D4D), ("transfer", "\uE8EA", "Telefon dosyası", 0x5EB4FF), ("timer", "\uE916", "Sayaç", 0xFFB04D), ("dl", "\uE896", "İndirme", 0x5ED68C), ("media", "\uE8D6", "Müzik", 0xC79BFF),
+            ("rec", "\uE7C8", Dil.T("Ekran kaydı"), 0xFF4D4D), ("transfer", "\uE8EA", Dil.T("Telefon dosyası"), 0x5EB4FF), ("timer", "\uE916", Dil.T("Sayaç"), 0xFFB04D), ("dl", "\uE896", Dil.T("İndirme"), 0x5ED68C), ("media", "\uE8D6", Dil.T("Müzik"), 0xC79BFF),
         };
         static string KindOf(string s) => s switch { "rec" => "rec", "timer" or "timerx" or "timermini" => "timer", "transfer" => "transfer", "compact" or "expanded" => "media", "dl" => "dl", _ => null };
 
@@ -44,7 +44,7 @@ namespace FloatingDock
 
         FrameworkElement BuildDownload()
         {
-            var g = new Grid { Width = 340, Height = 58, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Hand, Background = Brushes.Transparent, ToolTip = "İndirilenler klasörünü aç" };
+            var g = new Grid { Width = 340, Height = 58, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Hand, Background = Brushes.Transparent, ToolTip = Dil.T("İndirilenler klasörünü aç") };
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 20, 0) };
             sp.Children.Add(new TextBlock { Text = "\uE896", FontFamily = IconFont, FontSize = 20, Foreground = Tint(0x5ED68C), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) });
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; dlName = Text(13.5, Brushes.White); dlName.FontWeight = Theme.Bold; dlName.MaxWidth = 260; tx.Children.Add(dlName);
@@ -65,7 +65,7 @@ namespace FloatingDock
                 b.Root = new ClickBorder(() => Focus(k)) { Width = Dot, Height = Dot, CornerRadius = new CornerRadius(Dot / 2), Child = face, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed, Cursor = System.Windows.Input.Cursors.Hand, BorderThickness = new Thickness(1), BorderBrush = Theme.OnDark(26), RenderTransformOrigin = new Point(.5, .5) };
                 b.Root.RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), b.At } };
                 b.Root.MouseLeftButtonUp += (s, e) => { e.Handled = true; Focus(k); };
-                System.Windows.Automation.AutomationProperties.SetName(b.Root, "Canlı: " + name); dots[kind] = b; dotLayer.Children.Add(b.Root);
+                System.Windows.Automation.AutomationProperties.SetName(b.Root, Dil.F("Canlı: {0}", name)); dots[kind] = b; dotLayer.Children.Add(b.Root);
             }
             pill.SizeChanged += (s, e) => PlaceDots();
         }
@@ -75,8 +75,8 @@ namespace FloatingDock
         void UpdateDownload()
         {
             if (Downloads.Now is not { } d) return;
-            dlName.Text = d.count > 1 ? d.count + " dosya iniyor" : d.name.Length > 0 ? d.name : "Dosya iniyor";
-            dlSub.Text = Downloads.SizeText(d.size) + " indi" + (d.speed > 20000 ? " · saniyede " + (d.speed >= 1 << 20 ? (d.speed / (1 << 20)).ToString("0.0", new System.Globalization.CultureInfo("tr-TR")) + " MB" : Math.Round(d.speed / 1024) + " KB") : "");
+            dlName.Text = d.count > 1 ? Dil.F("{0} dosya iniyor", d.count) : d.name.Length > 0 ? d.name : Dil.T("Dosya iniyor");
+            dlSub.Text = Dil.F("{0} indi{1}", Downloads.SizeText(d.size), d.speed > 20000 ? Dil.F(" · saniyede {0}", d.speed >= 1 << 20 ? (d.speed / (1 << 20)).ToString("0.0", Dil.Culture) + " MB" : Math.Round(d.speed / 1024) + " KB") : "");
         }
 
         /// <summary>Hangi yuvarlaklar gorunsun, halkalari ne kadar dolsun. Tick'ten.</summary>
@@ -92,7 +92,7 @@ namespace FloatingDock
                 {
                     double p = kind == "timer" && IslandTimer.Mode == IslandTimer.Kind.Countdown ? 1 - IslandTimer.Progress : kind == "transfer" ? Math.Clamp(PhoneSync.Transfer?.progress ?? 0, 0, 1) : 1;
                     if (Math.Abs(p - b.Shown) > .012) { b.Shown = p; b.Ring.Data = Arc(p); }
-                    b.Root.ToolTip = kind switch { "rec" => name + " · " + Recorder.Time(Recorder.Elapsed), "timer" => IslandTimer.Label + " · " + IslandFormat(IslandTimer.Value), "transfer" => name + " · %" + (int)Math.Round(100 * p), "dl" => name + (Downloads.Now is { } d ? " · " + Downloads.SizeText(d.size) : ""), _ => cur?.Title ?? name };
+                    b.Root.ToolTip = kind switch { "rec" => name + " · " + Recorder.Time(Recorder.Elapsed), "timer" => IslandTimer.Label + " · " + IslandFormat(IslandTimer.Value), "transfer" => name + " · " + Dil.Pct((int)Math.Round(100 * p)), "dl" => name + (Downloads.Now is { } d ? " · " + Downloads.SizeText(d.size) : ""), _ => cur?.Title ?? name };
                     var f = Fill(); if (b.Root.Background is not SolidColorBrush sb || sb.Color != f) b.Root.Background = new SolidColorBrush(f);
                 }
                 if (on == (b.Root.Visibility == Visibility.Visible)) continue;

@@ -144,8 +144,8 @@ namespace FloatingDock
             if (touches > 0)
                 Hub.AddNotification(new NotificationEntry
                 {
-                    AppName = "Güvenlik kilidi", Time = DateTime.Now,
-                    Info = new NotificationInfo { AppName = "Güvenlik kilidi", Glyph = "\uE72E", Title = "Kilitliyken dokunuldu: " + touches + " kez", Body = "İlk dokunuş " + touchedAt.ToString("HH:mm") }
+                    AppName = Dil.T("Güvenlik kilidi"), Time = DateTime.Now,
+                    Info = new NotificationInfo { AppName = Dil.T("Güvenlik kilidi"), Glyph = "\uE72E", Title = Dil.F("Kilitliyken dokunuldu: {0} kez", touches), Body = Dil.F("İlk dokunuş {0}", touchedAt.ToString("HH:mm")) }
                 });
             if (photos > 0) Notify(photos);
             Unlocked?.Invoke();
@@ -181,7 +181,7 @@ namespace FloatingDock
             if (Active && session == me) photos += n; else Notify(n); // PIN fotograf kaydedilirken girildi
         }
 
-        static void Notify(int n) => Hub.Toast(n + " fotoğraf çekildi", "Kilitliyken dokunan kişi. Klasörü açmak için tıkla", LockCamera.OpenFolder, "\uE722");
+        static void Notify(int n) => Hub.Toast(Dil.F("{0} fotoğraf çekildi", n), Dil.T("Kilitliyken dokunan kişi. Klasörü açmak için tıkla"), LockCamera.OpenFolder, "\uE722");
 
         static void Touch()
         {
@@ -214,11 +214,11 @@ namespace FloatingDock
         static void Render()
         {
             var now = DateTime.Now;
-            string msg = blocked ? "Çok fazla yanlış deneme. " + Math.Ceiling((waitUntil - now).TotalSeconds) + " sn bekle"
-                : now < armedAt ? "Kilitleniyor, elini çek: " + Math.Ceiling((armedAt - now).TotalSeconds)
-                : alarm ? "Alarm çalıyor. Susturmak için PIN gir"
-                : touched ? "PIN gir: alarma " + Math.Max(0, Math.Ceiling((alarmAt - now).TotalSeconds)) + " sn"
-                : tries > 0 ? "PIN yanlış" : Settings.Current.LockPhoto ? "Dokunma: alarm çalar ve fotoğrafın çekilir" : "Klavyeye ya da fareye dokunma";
+            string msg = blocked ? Dil.F("Çok fazla yanlış deneme. {0} sn bekle", Math.Ceiling((waitUntil - now).TotalSeconds))
+                : now < armedAt ? Dil.F("Kilitleniyor, elini çek: {0}", Math.Ceiling((armedAt - now).TotalSeconds))
+                : alarm ? Dil.T("Alarm çalıyor. Susturmak için PIN gir")
+                : touched ? Dil.F("PIN gir: alarma {0} sn", Math.Max(0, Math.Ceiling((alarmAt - now).TotalSeconds)))
+                : tries > 0 ? Dil.T("PIN yanlış") : Settings.Current.LockPhoto ? Dil.T("Dokunma: alarm çalar ve fotoğrafın çekilir") : Dil.T("Klavyeye ya da fareye dokunma");
             foreach (var w in windows) w.Show(msg, typed.Length, alarm);
         }
 
@@ -381,7 +381,7 @@ namespace FloatingDock
                         : T(c.ToString(), 24, Theme.Regular, Fg);
                     ((FrameworkElement)face).VerticalAlignment = VerticalAlignment.Center;
                     var b = new Border { Width = 72, Height = 60, Margin = new Thickness(5), CornerRadius = new CornerRadius(12), Background = Theme.OnDark(18), Child = face, Cursor = System.Windows.Input.Cursors.Hand };
-                    System.Windows.Automation.AutomationProperties.SetName(b, c == '\b' ? "Sil" : c == '\n' ? "Onayla" : c.ToString());
+                    System.Windows.Automation.AutomationProperties.SetName(b, c == '\b' ? Dil.T("Sil") : c == '\n' ? Dil.T("Onayla") : c.ToString());
                     b.MouseEnter += (a, e) => b.Background = Theme.OnDark(34);
                     b.MouseLeave += (a, e) => b.Background = Theme.OnDark(18);
                     b.MouseLeftButtonDown += (a, e) => { Touch(); Press(c); };
@@ -405,7 +405,7 @@ namespace FloatingDock
             {
                 var n = DateTime.Now;
                 clock.Text = n.ToString("HH:mm");
-                date.Text = n.ToString("d MMMM dddd", new System.Globalization.CultureInfo("tr-TR"));
+                date.Text = n.ToString("d MMMM dddd", Dil.Culture);
                 message.Text = msg;
                 // yavas, sabit renk gecisi: hizli yanip sonme yok
                 back.Color = alarm ? Color.FromArgb(hasImage ? (byte)215 : (byte)255, 0x6E, 0x15, 0x15) : LockBackground.Tint(hasImage);

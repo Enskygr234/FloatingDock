@@ -10,7 +10,7 @@ namespace FloatingDock
     class OwnTheme
     {
         public string Id { get; set; } = "";
-        public string Name { get; set; } = "Temam";
+        public string Name { get; set; } = Dil.T("Temam");
         /// <summary>Renk tonu 0-359, canlilik 0-100.</summary>
         public int H1 { get; set; } = 330;
         public int H2 { get; set; } = 265;
@@ -24,12 +24,12 @@ namespace FloatingDock
         public const int Max = 30, NameMax = 20;
         public static readonly (string key, string name)[] Ornaments =
         {
-            ("none", "Yok"), ("heart", "Kalp"), ("bow", "Kurdele"), ("paw", "Pati"), ("sakura", "Kiraz çiçeği"), ("cloud", "Bulut"), ("candy", "Şeker"), ("berry", "Çilek"),
-            ("meadow", "Papatya"), ("night", "Ay ve yıldız"), ("ocean", "Balık"), ("autumn", "Yaprak"), ("snow", "Kar tanesi"),
+            ("none", Dil.T("Yok")), ("heart", Dil.T("Kalp")), ("bow", Dil.T("Kurdele")), ("paw", Dil.T("Pati")), ("sakura", Dil.T("Kiraz çiçeği")), ("cloud", Dil.T("Bulut")), ("candy", Dil.T("Şeker")), ("berry", Dil.T("Çilek")),
+            ("meadow", Dil.T("Papatya")), ("night", Dil.T("Ay ve yıldız")), ("ocean", Dil.T("Balık")), ("autumn", Dil.T("Yaprak")), ("snow", Dil.T("Kar tanesi")),
         };
         public static readonly (string key, string name)[] Drifts =
         {
-            ("none", "Yok"), ("berry", "Kalp"), ("sakura", "Çiçek yaprağı"), ("cloud", "Bulut"), ("candy", "Şekerleme"), ("meadow", "Papatya yaprağı"), ("night", "Yıldız"), ("ocean", "Baloncuk"), ("autumn", "Sonbahar yaprağı"), ("snow", "Kar"),
+            ("none", Dil.T("Yok")), ("berry", Dil.T("Kalp")), ("sakura", Dil.T("Çiçek yaprağı")), ("cloud", Dil.T("Bulut")), ("candy", Dil.T("Şekerleme")), ("meadow", Dil.T("Papatya yaprağı")), ("night", Dil.T("Yıldız")), ("ocean", Dil.T("Baloncuk")), ("autumn", Dil.T("Sonbahar yaprağı")), ("snow", Dil.T("Kar")),
         };
 
         /// <summary>Tasarlanan ama kaydedilmemis tema ("own:taslak").</summary>
@@ -64,7 +64,7 @@ namespace FloatingDock
 
         public static string HueName(double h) => ((((int)Math.Round(h) % 360) + 360) % 360) switch
         {
-            < 14 => "Kırmızı", < 38 => "Turuncu", < 66 => "Sarı", < 95 => "Fıstık yeşili", < 155 => "Yeşil", < 185 => "Nane", < 210 => "Turkuaz", < 245 => "Mavi", < 275 => "Mor", < 305 => "Eflatun", < 345 => "Pembe", _ => "Kırmızı"
+            < 14 => Dil.T("Kırmızı"), < 38 => Dil.T("Turuncu"), < 66 => Dil.T("Sarı"), < 95 => Dil.T("Fıstık yeşili"), < 155 => Dil.T("Yeşil"), < 185 => Dil.T("Nane"), < 210 => Dil.T("Turkuaz"), < 245 => Dil.T("Mavi"), < 275 => Dil.T("Mor"), < 305 => Dil.T("Eflatun"), < 345 => Dil.T("Pembe"), _ => Dil.T("Kırmızı")
         };
         /// <summary>Arayuzun geri kalani icin en yakin hazir palet ve vurgu.</summary>
         public static (string palette, string accent) Nearest(OwnTheme t)
@@ -78,7 +78,7 @@ namespace FloatingDock
         static string CleanName(string n)
         {
             n = new string((n ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim(); if (n.Length > NameMax) n = n[..NameMax].Trim();
-            return n.Length == 0 ? "Temam" : n;
+            return n.Length == 0 ? Dil.T("Temam") : n;
         }
         static OwnTheme Clean(OwnTheme t) => new OwnTheme
         {

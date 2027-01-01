@@ -20,12 +20,12 @@ namespace FloatingDock
         /// <summary>Sik kullanilanlar: komut, adi, simge.</summary>
         public static readonly (string cmd, string name, string glyph)[] Known =
         {
-            ("cmd", "Komut İstemi", "\uE756"), ("powershell", "PowerShell", "\uE756"), ("notepad", "Not Defteri", "\uE70F"), ("calc", "Hesap Makinesi", "\uE8EF"),
-            ("taskmgr", "Görev Yöneticisi", "\uE9D9"), ("control", "Denetim Masası", "\uE713"), ("ms-settings:", "Ayarlar", "\uE713"), ("explorer", "Dosya Gezgini", "\uEC50"),
-            ("%temp%", "Geçici dosyalar", "\uE8B7"), ("%appdata%", "Uygulama verileri", "\uE8B7"), ("shell:startup", "Başlangıç klasörü", "\uE8B7"), ("shell:downloads", "İndirilenler", "\uE896"),
-            ("mspaint", "Paint", "\uE790"), ("snippingtool", "Ekran Alıntısı Aracı", "\uE8C6"), ("devmgmt.msc", "Aygıt Yöneticisi", "\uE772"), ("diskmgmt.msc", "Disk Yönetimi", "\uEDA2"),
-            ("services.msc", "Hizmetler", "\uE912"), ("ncpa.cpl", "Ağ bağlantıları", "\uE968"), ("appwiz.cpl", "Program kaldır", "\uE74D"), ("msinfo32", "Sistem bilgisi", "\uE946"),
-            ("winver", "Windows sürümü", "\uE946"), ("dxdiag", "DirectX tanılama", "\uE7FC"), ("regedit", "Kayıt Defteri", "\uE943"), ("msconfig", "Sistem Yapılandırması", "\uE912"),
+            ("cmd", Dil.T("Komut İstemi"), "\uE756"), ("powershell", "PowerShell", "\uE756"), ("notepad", Dil.T("Not Defteri"), "\uE70F"), ("calc", Dil.T("Hesap Makinesi"), "\uE8EF"),
+            ("taskmgr", Dil.T("Görev Yöneticisi"), "\uE9D9"), ("control", Dil.T("Denetim Masası"), "\uE713"), ("ms-settings:", Dil.T("Ayarlar"), "\uE713"), ("explorer", Dil.T("Dosya Gezgini"), "\uEC50"),
+            ("%temp%", Dil.T("Geçici dosyalar"), "\uE8B7"), ("%appdata%", Dil.T("Uygulama verileri"), "\uE8B7"), ("shell:startup", Dil.T("Başlangıç klasörü"), "\uE8B7"), ("shell:downloads", Dil.T("İndirilenler"), "\uE896"),
+            ("mspaint", "Paint", "\uE790"), ("snippingtool", Dil.T("Ekran Alıntısı Aracı"), "\uE8C6"), ("devmgmt.msc", Dil.T("Aygıt Yöneticisi"), "\uE772"), ("diskmgmt.msc", Dil.T("Disk Yönetimi"), "\uEDA2"),
+            ("services.msc", Dil.T("Hizmetler"), "\uE912"), ("ncpa.cpl", Dil.T("Ağ bağlantıları"), "\uE968"), ("appwiz.cpl", Dil.T("Program kaldır"), "\uE74D"), ("msinfo32", Dil.T("Sistem bilgisi"), "\uE946"),
+            ("winver", Dil.T("Windows sürümü"), "\uE946"), ("dxdiag", Dil.T("DirectX tanılama"), "\uE7FC"), ("regedit", Dil.T("Kayıt Defteri"), "\uE943"), ("msconfig", Dil.T("Sistem Yapılandırması"), "\uE912"),
         };
 
         public static (string name, string glyph) Describe(string cmd)
@@ -105,7 +105,7 @@ namespace FloatingDock
                     return null;
                 }
                 catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { return null; } // yonetici izni istenince "Hayir" dendi
-                catch (Win32Exception ex) when (ex.NativeErrorCode == 2 || ex.NativeErrorCode == 3) { return "“" + text.Trim() + "” bulunamadı. Adını doğru yazdığına bak ya da Gözat'ı kullan."; }
+                catch (Win32Exception ex) when (ex.NativeErrorCode == 2 || ex.NativeErrorCode == 3) { return Dil.F("“{0}” bulunamadı. Adını doğru yazdığına bak ya da Gözat'ı kullan.", text.Trim()); }
                 catch (Exception ex) { return ex.Message; }
             }
             var err = Try(file, args);
@@ -119,7 +119,7 @@ namespace FloatingDock
     {
         const int Rows = 4;
         readonly TextBox box = new TextBox();
-        readonly TextBlock hint = Text("Program, klasör ya da site yaz", 18, Theme.TextTertiary);
+        readonly TextBlock hint = Text(Dil.T("Program, klasör ya da site yaz"), 18, Theme.TextTertiary);
         readonly TextBlock info = Text("", Theme.Caption, Theme.TextTertiary);
         readonly StackPanel list = new StackPanel { Height = Rows * 40 };
         readonly WrapPanel favs = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -133,13 +133,13 @@ namespace FloatingDock
             Width = 460;
             var root = new StackPanel();
             var head = new Grid { Margin = new Thickness(2, 0, 0, 10) };
-            head.Children.Add(SectionTitle("Çalıştır"));
-            var set = IconButton("\uE713", "Çalıştır ayarları", () => { HideFlyout(); PersonalizationCenter.Open("calistir"); }, 30, 13);
+            head.Children.Add(SectionTitle(Dil.T("Çalıştır")));
+            var set = IconButton("\uE713", Dil.T("Çalıştır ayarları"), () => { HideFlyout(); PersonalizationCenter.Open("calistir"); }, 30, 13);
             set.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(set);
             root.Children.Add(head);
 
             box.FontSize = 18; box.FontFamily = Theme.Ui; box.Foreground = Theme.Fg(); box.CaretBrush = Theme.Fg(); box.Background = Brushes.Transparent; box.BorderThickness = new Thickness(0);
-            System.Windows.Automation.AutomationProperties.SetName(box, "Çalıştırılacak program, klasör ya da site");
+            System.Windows.Automation.AutomationProperties.SetName(box, Dil.T("Çalıştırılacak program, klasör ya da site"));
             box.TextChanged += (s, e) => { hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; if (!filling) { sel = -1; warned = null; Say(null); Render(); } };
             hint.IsHitTestVisible = false; hint.Margin = new Thickness(3, 0, 0, 0);
             var g = new Grid(); g.Children.Add(box); g.Children.Add(hint);
@@ -151,9 +151,9 @@ namespace FloatingDock
 
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
             void Put(Border b) { b.Margin = new Thickness(8, 0, 0, 0); foot.Children.Add(b); }
-            Put(SecondaryButton("Gözat…", Browse));
-            Put(SecondaryButton("Yönetici olarak", () => Go(true)));
-            Put(PrimaryButton("Çalıştır", () => Go(false)));
+            Put(SecondaryButton(Dil.T("Gözat…"), Browse));
+            Put(SecondaryButton(Dil.T("Yönetici olarak"), () => Go(true)));
+            Put(PrimaryButton(Dil.T("Çalıştır"), () => Go(false)));
             root.Children.Add(foot);
             SetBody(root);
 
@@ -186,7 +186,7 @@ namespace FloatingDock
                 var t = Text(name ?? cmd, Theme.Caption, Theme.TextPrimary); t.MaxWidth = 150; sp.Children.Add(t);
                 var b = Clickable(sp, () => { Fill(cmd); Go(false); }, 16, Theme.SurfaceIdle);
                 b.Margin = new Thickness(0, 0, 6, 6); b.ToolTip = cmd;
-                System.Windows.Automation.AutomationProperties.SetName(b, "Aç: " + (name ?? cmd));
+                System.Windows.Automation.AutomationProperties.SetName(b, Dil.F("Aç: {0}", name ?? cmd));
                 favs.Children.Add(b);
             }
             favs.Visibility = favs.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -200,7 +200,7 @@ namespace FloatingDock
 
         void Say(string error)
         {
-            info.Text = error ?? "Enter: çalıştır  ·  Ctrl+Shift+Enter: yönetici olarak";
+            info.Text = error ?? Dil.T("Enter: çalıştır  ·  Ctrl+Shift+Enter: yönetici olarak");
             info.Foreground = error == null ? Theme.Fg(Theme.TextTertiary) : new SolidColorBrush(Theme.Dark ? Color.FromRgb(0xFF, 0xA3, 0x94) : Color.FromRgb(0xB3, 0x38, 0x2B));
         }
 
@@ -232,7 +232,7 @@ namespace FloatingDock
             if (name != null) { var n = Text(name, Theme.Caption, Theme.TextTertiary); n.Margin = new Thickness(12, 0, 0, 0); Grid.SetColumn(n, 2); g.Children.Add(n); }
             var b = Clickable(g, () => { Fill(cmd); Go(false); }, Theme.RadiusMd, on ? Theme.SurfaceSelected : (byte)0);
             b.Margin = new Thickness(0, 0, 0, 4); b.Height = 36;
-            System.Windows.Automation.AutomationProperties.SetName(b, "Çalıştır: " + cmd);
+            System.Windows.Automation.AutomationProperties.SetName(b, Dil.F("Çalıştır: {0}", cmd));
             return b;
         }
 
@@ -243,7 +243,7 @@ namespace FloatingDock
             if (RunCommands.LooksRisky(cmd) && warned != cmd)
             {
                 warned = cmd;
-                Say("Dikkat: bu komut internetten kod indirip çalıştırabilir. Bir site “buraya yapıştır” dediyse çalıştırma, dolandırıcılıktır. Ne yaptığını biliyorsan bir daha bas.");
+                Say(Dil.T("Dikkat: bu komut internetten kod indirip çalıştırabilir. Bir site “buraya yapıştır” dediyse çalıştırma, dolandırıcılıktır. Ne yaptığını biliyorsan bir daha bas."));
                 Keyboard.Focus(box); return;
             }
             var err = RunCommands.Start(cmd, admin);
@@ -256,7 +256,7 @@ namespace FloatingDock
         {
             browsing = true;
             HideFlyout();
-            var d = new OpenFileDialog { Title = "Gözat", Filter = "Programlar|*.exe;*.lnk;*.bat;*.cmd;*.msc;*.cpl|Bütün dosyalar|*.*" };
+            var d = new OpenFileDialog { Title = Dil.T("Gözat"), Filter = Dil.T("Programlar|*.exe;*.lnk;*.bat;*.cmd;*.msc;*.cpl|Bütün dosyalar|*.*") };
             bool ok = d.ShowDialog() == true;
             if (ok) { Fill(d.FileName.Contains(' ') ? "\"" + d.FileName + "\"" : d.FileName); sel = -1; warned = null; Say(null); Render(); }
             DockWindow.OpenRun(true);

@@ -13,6 +13,10 @@ namespace FloatingDock
         static readonly string Dir = Store.DataDir;
         static readonly string FilePath = Path.Combine(Dir, "settings.json");
 
+        /// <summary>v2.3 arayuz dili: "auto" (Windows Turkceyse Turkce, degilse Ingilizce) | "tr" | "en".</summary>
+        public string Language { get; set; } = "auto";
+        /// <summary>Karsilama ekraninda dil degisti: yeniden baslayinca karsilama bastan gelsin.</summary>
+        public bool WelcomeAgain { get; set; }
         /// <summary>"system" | "dark" | "light"</summary>
         public string Theme { get; set; } = "system";
         /// <summary>"frost" (buz mavisi) | "windows" (Windows vurgu rengi)</summary>

@@ -3,6 +3,9 @@ name: Hizli deneme
 on:
   push:
     branches: ["surum-2.3"]
+# testler Turkce arayuzde duruyor: sanal Windows Ingilizce
+env:
+  FD_LANG: tr
 jobs:
   hizli:
     runs-on: windows-latest

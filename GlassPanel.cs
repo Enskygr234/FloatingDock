@@ -55,7 +55,7 @@ namespace FloatingDock
         readonly TextBlock clock = Txt("", 13.5, true), side = Txt("", 13, false, 0xA5), song = Txt("", 13, false, 0xA5), mPlay = Glyph("\uE768", 15);
         readonly Border songHit; readonly UniformGrid keys = new UniformGrid { Rows = 1, Height = 40, Margin = new Thickness(0, 0, 0, 7), Visibility = Visibility.Collapsed };
         readonly Tile wifi, bt, dnd, focus;
-        readonly Bar vol = new Bar("Ses"), bri = new Bar("Parlaklık");
+        readonly Bar vol = new Bar(Dil.T("Ses")), bri = new Bar(Dil.T("Parlaklık"));
         readonly UniformGrid power = new UniformGrid { Rows = 1, Height = 36, Margin = new Thickness(-3, 4, -3, 4), Visibility = Visibility.Collapsed }; string sure; DateTime sureAt;
         readonly DispatcherTimer poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }, briWait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         Radio wifiRadio, btRadio; bool radios, busy;
@@ -97,7 +97,7 @@ namespace FloatingDock
             public void Set(bool on, string text)
             {
                 this.on = on; sub.Text = text; face.ToolTip = text == name ? null : name + ": " + text; Paint();
-                System.Windows.Automation.AutomationProperties.SetName(face, name + (on ? ", açık" : ", kapalı"));
+                System.Windows.Automation.AutomationProperties.SetName(face, name + (on ? Dil.T(", açık") : Dil.T(", kapalı")));
             }
             void Paint() { face.Background = on ? over ? OnHover : On : over ? OffHover : Off; icon.Foreground = sub.Foreground = on ? Ink : Soft; if (dots != null) dots.Foreground = on ? Ink : Soft; }
         }
@@ -132,18 +132,18 @@ namespace FloatingDock
             // ust satir: kapsulun kendisi gibi durur
             var head = new Grid { Height = 42, Margin = new Thickness(4, 0, 4, 0) }; head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) }); head.ColumnDefinitions.Add(new ColumnDefinition()); head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
             clock.Margin = new Thickness(5, 0, 0, 0); head.Children.Add(clock); side.HorizontalAlignment = HorizontalAlignment.Right; side.Margin = new Thickness(0, 0, 5, 0); Grid.SetColumn(side, 2); head.Children.Add(side);
-            song.HorizontalAlignment = HorizontalAlignment.Center; songHit = Btn(song, () => keys.Visibility = keys.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible, "Müzik düğmeleri", 10, Brushes.Transparent, Off); songHit.Height = 30; songHit.Padding = new Thickness(10, 0, 10, 0); songHit.HorizontalAlignment = HorizontalAlignment.Center; Grid.SetColumn(songHit, 1); head.Children.Add(songHit); body.Children.Add(head);
-            foreach (var (g, n, act) in new (TextBlock, string, Action)[] { (Glyph("\uE892", 14), "Önceki", () => Hub.Media.Prev()), (mPlay, "Oynat / duraklat", () => Hub.Media.PlayPause()), (Glyph("\uE893", 14), "Sonraki", () => Hub.Media.Next()) })
+            song.HorizontalAlignment = HorizontalAlignment.Center; songHit = Btn(song, () => keys.Visibility = keys.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible, Dil.T("Müzik düğmeleri"), 10, Brushes.Transparent, Off); songHit.Height = 30; songHit.Padding = new Thickness(10, 0, 10, 0); songHit.HorizontalAlignment = HorizontalAlignment.Center; Grid.SetColumn(songHit, 1); head.Children.Add(songHit); body.Children.Add(head);
+            foreach (var (g, n, act) in new (TextBlock, string, Action)[] { (Glyph("\uE892", 14), Dil.T("Önceki"), () => Hub.Media.Prev()), (mPlay, Dil.T("Oynat / duraklat"), () => Hub.Media.PlayPause()), (Glyph("\uE893", 14), Dil.T("Sonraki"), () => Hub.Media.Next()) })
                 keys.Children.Add(Btn(g, act, n, 12, Brushes.Transparent, Off));
             body.Children.Add(keys);
 
             var tiles = new UniformGrid { Rows = 1, Margin = new Thickness(-5, 2, -5, 8) };
-            wifi = new Tile("\uE701", "Wi-Fi", () => _ = Flip(true), () => Away(() => Hub.OpenQuick?.Invoke(false)), "Wi-Fi ağları");
-            bt = new Tile("\uE702", "Bluetooth", () => _ = Flip(false), () => Away(() => Hub.OpenQuick?.Invoke(true)), "Bluetooth cihazları");
-            dnd = new Tile("\uE708", "Rahatsız etme", () => { Settings.Current.DoNotDisturb = !Settings.Current.DoNotDisturb; Settings.Current.Save(); Quick(); }, null, null);
-            focus = new Tile("\uE916", "Odak", () =>
+            wifi = new Tile("\uE701", "Wi-Fi", () => _ = Flip(true), () => Away(() => Hub.OpenQuick?.Invoke(false)), Dil.T("Wi-Fi ağları"));
+            bt = new Tile("\uE702", "Bluetooth", () => _ = Flip(false), () => Away(() => Hub.OpenQuick?.Invoke(true)), Dil.T("Bluetooth cihazları"));
+            dnd = new Tile("\uE708", Dil.T("Rahatsız etme"), () => { Settings.Current.DoNotDisturb = !Settings.Current.DoNotDisturb; Settings.Current.Save(); Quick(); }, null, null);
+            focus = new Tile("\uE916", Dil.T("Odak"), () =>
             {
-                if (Pomodoro.On) IslandTimer.Stop(); else if (IslandTimer.Active) { Hub.Toast("Çalışan bir zamanlayıcı var", "Önce onu bitir, sonra odak modunu başlat", null, "\uE916"); return; } else Pomodoro.Start();
+                if (Pomodoro.On) IslandTimer.Stop(); else if (IslandTimer.Active) { Hub.Toast(Dil.T("Çalışan bir zamanlayıcı var"), Dil.T("Önce onu bitir, sonra odak modunu başlat"), null, "\uE916"); return; } else Pomodoro.Start();
                 Quick();
             }, null, null);
             foreach (var t in new[] { wifi, bt, dnd, focus }) tiles.Children.Add(t.Root); body.Children.Add(tiles);
@@ -154,12 +154,12 @@ namespace FloatingDock
             var foot = new DockPanel { Margin = new Thickness(-5, 0, -5, 0), LastChildFill = false };
             foreach (var (g, n, act) in new (string, string, Action)[]
             {
-                ("\uE8C6", "Ekran alıntısı", () => Away(() => Go("ms-screenclip:"))), ("\uE714", "Ekran kaydı", () => Away(Recorder.Toggle)), ("\uE70B", "Hızlı not", () => Away(() => DockManager.Main?.BarOpen("notes", null, true))),
-                ("\uE72E", "Kilitle", () => Away(SecurityLock.LockOrSetup)), ("\uE8EA", "Telefon", () => Away(() => Hub.OpenPhonePanel?.Invoke())),
-                ("\uE7E8", "Güç", () => { sure = null; power.Visibility = power.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; Power(); }),
+                ("\uE8C6", Dil.T("Ekran alıntısı"), () => Away(() => Go("ms-screenclip:"))), ("\uE714", Dil.T("Ekran kaydı"), () => Away(Recorder.Toggle)), ("\uE70B", Dil.T("Hızlı not"), () => Away(() => DockManager.Main?.BarOpen("notes", null, true))),
+                ("\uE72E", Dil.T("Kilitle"), () => Away(SecurityLock.LockOrSetup)), ("\uE8EA", Dil.T("Telefon"), () => Away(() => Hub.OpenPhonePanel?.Invoke())),
+                ("\uE7E8", Dil.T("Güç"), () => { sure = null; power.Visibility = power.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; Power(); }),
             })
             {
-                var i = Glyph(g, 17); i.Foreground = Soft; var b = Btn(i, act, n, 11, Brushes.Transparent, Off); b.Width = 44; b.Height = 38; b.ToolTip = n; if (n == "Güç") DockPanel.SetDock(b, Dock.Right); foot.Children.Add(b);
+                var i = Glyph(g, 17); i.Foreground = Soft; var b = Btn(i, act, n, 11, Brushes.Transparent, Off); b.Width = 44; b.Height = 38; b.ToolTip = n; if (n == Dil.T("Güç")) DockPanel.SetDock(b, Dock.Right); foot.Children.Add(b);
             }
             body.Children.Add(power); body.Children.Add(foot);
 
@@ -197,8 +197,8 @@ namespace FloatingDock
         void VolIcon(double v, bool mute) => vol.Icon = mute || v < .005 ? "\uE74F" : v < .34 ? "\uE993" : v < .67 ? "\uE994" : "\uE995";
         void Quick()
         {
-            var n = DateTime.Now; clock.Text = n.ToString("HH:mm"); side.Text = Battery.HasBattery ? (Battery.Charging ? "⚡" : "") + "%" + Battery.Percent : n.ToString("d MMM", new CultureInfo("tr-TR"));
-            dnd.Set(Settings.Current.DoNotDisturb, "Sessiz"); focus.Set(Pomodoro.On, Pomodoro.On ? Pomodoro.Label : "Odak");
+            var n = DateTime.Now; clock.Text = n.ToString("HH:mm"); side.Text = Battery.HasBattery ? (Battery.Charging ? "⚡" : "") + Dil.Pct(Battery.Percent) : n.ToString("d MMM", Dil.Culture);
+            dnd.Set(Settings.Current.DoNotDisturb, Dil.T("Sessiz")); focus.Set(Pomodoro.On, Pomodoro.On ? Pomodoro.Label : Dil.T("Odak"));
             if (!vol.Dragging) { if (Program.Demo) { if (vol.Value == 0) vol.Value = .62; VolIcon(vol.Value, false); } else if (Audio.TryRead(out var v, out var mu)) { vol.Value = v; VolIcon(v, mu); } }
             if (sure != null && (n - sureAt).TotalSeconds > 4) { sure = null; Power(); }
         }
@@ -213,9 +213,9 @@ namespace FloatingDock
                 if (!radios && !Program.Demo) { if (await Radio.RequestAccessAsync() == RadioAccessStatus.Allowed) { var l = await Radio.GetRadiosAsync(); wifiRadio = l.FirstOrDefault(r => r.Kind == RadioKind.WiFi); btRadio = l.FirstOrDefault(r => r.Kind == RadioKind.Bluetooth); } radios = true; }
                 bool wOn = Program.Demo || wifiRadio?.State == RadioState.On, bOn = Program.Demo || btRadio?.State == RadioState.On;
                 string net = null; if (wOn) { var l = await Task.Run(Wlan.List); net = l.FirstOrDefault(q => q.Connected)?.Ssid; }
-                wifi.Set(wOn, !Program.Demo && wifiRadio == null ? "Yok" : !wOn ? "Wi-Fi" : net ?? "Wi-Fi");
+                wifi.Set(wOn, !Program.Demo && wifiRadio == null ? Dil.T("Yok") : !wOn ? "Wi-Fi" : net ?? "Wi-Fi");
                 string dev = null; if (bOn) { try { dev = (await Bt.PairedAsync()).Where(q => q.Connected).OrderByDescending(q => q.Audio).FirstOrDefault()?.Name; } catch (Exception ex) { Program.Log(ex); } }
-                bt.Set(bOn, !Program.Demo && btRadio == null ? "Yok" : dev ?? "Bluetooth");
+                bt.Set(bOn, !Program.Demo && btRadio == null ? Dil.T("Yok") : dev ?? "Bluetooth");
             }
             catch (Exception ex) { Program.Log(ex); }
             finally { busy = false; }
@@ -225,7 +225,7 @@ namespace FloatingDock
         {
             if (Program.Demo) return;
             var r = isWifi ? wifiRadio : btRadio; bool ok = false, on = r?.State != RadioState.On;
-            (isWifi ? wifi : bt).Set(on, on ? "Açılıyor…" : "Kapanıyor…");
+            (isWifi ? wifi : bt).Set(on, on ? Dil.T("Açılıyor…") : Dil.T("Kapanıyor…"));
             try { ok = r != null && await r.SetStateAsync(on ? RadioState.On : RadioState.Off) == RadioAccessStatus.Allowed; } catch (Exception ex) { Program.Log(ex); }
             if (!ok) { Away(() => Go(isWifi ? "ms-settings:network-wifi" : "ms-settings:bluetooth")); return; } // izin yoksa Windows ayarlari
             await Task.Delay(900); await Slow();
@@ -241,15 +241,15 @@ namespace FloatingDock
         void Power()
         {
             power.Children.Clear();
-            foreach (var (key, name) in new[] { ("sleep", "Uyku"), ("restart", "Yeniden başlat"), ("off", "Kapat") })
+            foreach (var (key, name) in new[] { ("sleep", Dil.T("Uyku")), ("restart", Dil.T("Yeniden başlat")), ("off", Dil.T("Kapat", "Shut down")) })
             {
-                var k = key; bool ask = sure == k; var t = Txt(ask ? "Emin misin?" : name, 12, ask); t.HorizontalAlignment = HorizontalAlignment.Center; if (ask) t.Foreground = Ink;
+                var k = key; bool ask = sure == k; var t = Txt(ask ? Dil.T("Emin misin?") : name, 12, ask); t.HorizontalAlignment = HorizontalAlignment.Center; if (ask) t.Foreground = Ink;
                 var b = Btn(t, () =>
                 {
                     if (sure != k) { sure = k; sureAt = DateTime.Now; Power(); return; }
                     sure = null; if (Program.Demo) { Power(); return; }
                     Away(() => { if (k == "sleep") SetSuspendState(false, false, false); else Process.Start(new ProcessStartInfo("shutdown.exe", k == "off" ? "/s /t 0" : "/r /t 0") { UseShellExecute = false, CreateNoWindow = true }); });
-                }, ask ? name + ", emin misin" : name, 11, ask ? On : Off, ask ? OnHover : OffHover); b.Margin = new Thickness(3, 0, 3, 0); power.Children.Add(b);
+                }, ask ? Dil.F("{0}, emin misin", name) : name, 11, ask ? On : Off, ask ? OnHover : OffHover); b.Margin = new Thickness(3, 0, 3, 0); power.Children.Add(b);
             }
         }
         [DllImport("powrprof.dll", SetLastError = true)] static extern bool SetSuspendState(bool hibernate, bool force, bool disableWake);

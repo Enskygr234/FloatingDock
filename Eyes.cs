@@ -17,14 +17,14 @@ namespace FloatingDock
     {
         public static readonly (string key, string name, Color color)[] Palette =
         {
-            ("ice", "Buz mavisi", Color.FromRgb(0x8F, 0xD8, 0xFF)), ("green", "Yeşil", Color.FromRgb(0x6E, 0xE7, 0x8B)), ("violet", "Mor", Color.FromRgb(0xB7, 0x9C, 0xFF)),
-            ("pink", "Pembe", Color.FromRgb(0xFF, 0x8F, 0xC7)), ("red", "Kırmızı", Color.FromRgb(0xFF, 0x5C, 0x5C)), ("amber", "Turuncu", Color.FromRgb(0xFF, 0xB0, 0x4A)),
-            ("yellow", "Sarı", Color.FromRgb(0xFF, 0xE3, 0x6B)), ("white", "Beyaz", Color.FromRgb(0xF4, 0xF7, 0xFA))
+            ("ice", Dil.T("Buz mavisi"), Color.FromRgb(0x8F, 0xD8, 0xFF)), ("green", Dil.T("Yeşil"), Color.FromRgb(0x6E, 0xE7, 0x8B)), ("violet", Dil.T("Mor"), Color.FromRgb(0xB7, 0x9C, 0xFF)),
+            ("pink", Dil.T("Pembe"), Color.FromRgb(0xFF, 0x8F, 0xC7)), ("red", Dil.T("Kırmızı"), Color.FromRgb(0xFF, 0x5C, 0x5C)), ("amber", Dil.T("Turuncu"), Color.FromRgb(0xFF, 0xB0, 0x4A)),
+            ("yellow", Dil.T("Sarı"), Color.FromRgb(0xFF, 0xE3, 0x6B)), ("white", Dil.T("Beyaz"), Color.FromRgb(0xF4, 0xF7, 0xFA))
         };
-        public static readonly (string key, string name)[] Styles = { ("robot", "Robot"), ("cat", "Kedi"), ("heart", "Kalp"), ("pixel", "Piksel") };
+        public static readonly (string key, string name)[] Styles = { ("robot", "Robot"), ("cat", Dil.T("Kedi")), ("heart", Dil.T("Kalp")), ("pixel", Dil.T("Piksel")) };
         /// <summary>Ayarlardaki ornek satiri icin.</summary>
-        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", "Keyifli"), ("surprised", "Şaşkın"), ("hot", "Terli"), ("sleepy", "Uykulu"), ("angry", "Kızgın"), ("focus", "Odakta"), ("sad", "Üzgün") };
-        public static readonly (string wear, string name)[] Outfits = { ("rain", "Yağmur"), ("cold", "Kar, soğuk"), ("sun", "Sıcak"), ("party", "Doğum günü") };
+        public static readonly (string mood, string name)[] Moods = { ("normal", "Normal"), ("happy", Dil.T("Keyifli")), ("surprised", Dil.T("Şaşkın")), ("hot", Dil.T("Terli")), ("sleepy", Dil.T("Uykulu")), ("angry", Dil.T("Kızgın")), ("focus", Dil.T("Odakta")), ("sad", Dil.T("Üzgün")) };
+        public static readonly (string wear, string name)[] Outfits = { ("rain", Dil.T("Yağmur")), ("cold", Dil.T("Kar, soğuk")), ("sun", Dil.T("Sıcak")), ("party", Dil.T("Doğum günü")) };
 
         /// <summary>Suratin giydigi tema: kapsul stili (ayar kapaliysa klasik).</summary>
         public static string ThemeKey => Settings.Current.FaceTheme && Now != "line" && Now != "eye" && OwnThemes.Is(CapsuleStyle.Now) ? CapsuleStyle.Now : Settings.Current.FaceTheme && Now != "line" && Now != "eye" && CapsuleStyle.Now is "sakura" or "snow" or "neon" or "night" or "newyear" or "aurora" or "ocean" or "sunset" or "autumn" or "terminal" or "cloud" or "candy" or "berry" or "meadow" or "galaxy" or "gold" or "lava" or "coffee" or "rainbow" or "pixel" or "pulse" or "glow" or "orbit" ? CapsuleStyle.Now : "classic";

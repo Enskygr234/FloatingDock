@@ -16,7 +16,7 @@ namespace FloatingDock
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         static extern bool SystemParametersInfo(uint action, uint size, StringBuilder path, uint flags);
 
-        public static string Name(string id) => id == "" ? "Düz" : id == "desktop" ? "Masaüstüm" : Wallpapers.NameOf(id);
+        public static string Name(string id) => id == "" ? Dil.T("Düz") : id == "desktop" ? Dil.T("Masaüstüm") : Wallpapers.NameOf(id);
 
         static BitmapSource Read(string id, int w, int h)
         {

@@ -14,7 +14,7 @@ namespace FloatingDock
     /// <summary>Saat dugmesinin actigi panel: buyuk saat + aylik takvim.</summary>
     class CalendarFlyout : Flyout
     {
-        static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+        static CultureInfo Tr => Dil.Culture;
         readonly TextBlock bigTime = Text("", Theme.Hero, Theme.TextPrimary, FontWeight.FromOpenTypeWeight(350)), seconds = Text("", 20, Theme.TextTertiary, FontWeight.FromOpenTypeWeight(350));
         readonly TextBlock longDate = Text("", Theme.Body, Theme.TextSecondary), monthTitle = Text("", Theme.Subtitle, Theme.TextPrimary, FontWeights.SemiBold);
         readonly UniformGrid days = new UniformGrid { Columns = 7, Rows = 6 };
@@ -28,8 +28,8 @@ namespace FloatingDock
 
             // ---- bildirim gecmisi ----
             var nh = new Grid { Margin = new Thickness(2, 0, 0, 6) };
-            nh.Children.Add(SectionTitle("Bildirimler"));
-            clearBtn = Clickable(new TextBlock { Text = "Tümünü temizle", FontFamily = Theme.Ui, FontSize = Theme.Caption + 0.5, Foreground = Theme.Brush(Theme.Accent), Margin = new Thickness(8, 4, 8, 5) },
+            nh.Children.Add(SectionTitle(Dil.T("Bildirimler")));
+            clearBtn = Clickable(new TextBlock { Text = Dil.T("Tümünü temizle"), FontFamily = Theme.Ui, FontSize = Theme.Caption + 0.5, Foreground = Theme.Brush(Theme.Accent), Margin = new Thickness(8, 4, 8, 5) },
                 () => Hub.ClearHistory(), Theme.RadiusSm);
             clearBtn.HorizontalAlignment = HorizontalAlignment.Right;
             nh.Children.Add(clearBtn);
@@ -65,7 +65,7 @@ namespace FloatingDock
             {
                 // ayrinti paneli (dock baglar); yoksa yalniz yenile
                 if (OpenWeather != null) { HideFlyout(); OpenWeather(); }
-                else { wDesc.Text = "Yenileniyor…"; _ = Weather.RefreshAsync(); }
+                else { wDesc.Text = Dil.T("Yenileniyor…"); _ = Weather.RefreshAsync(); }
             }, Theme.RadiusLg);
             weatherNow.HorizontalAlignment = HorizontalAlignment.Right;
             weatherNow.VerticalAlignment = VerticalAlignment.Center;
@@ -92,17 +92,17 @@ namespace FloatingDock
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var titleBtn = Clickable(new Border { Padding = new Thickness(8, 5, 8, 5), Child = monthTitle }, () => Go(DateTime.Today));
             titleBtn.HorizontalAlignment = HorizontalAlignment.Left;
-            titleBtn.ToolTip = "Bugüne dön";
+            titleBtn.ToolTip = Dil.T("Bugüne dön");
             head.Children.Add(titleBtn);
-            var prev = IconButton("", "Önceki ay", () => Go(month.AddMonths(-1)), 32, 12);
-            var next = IconButton("", "Sonraki ay", () => Go(month.AddMonths(1)), 32, 12);
+            var prev = IconButton("", Dil.T("Önceki ay"), () => Go(month.AddMonths(-1)), 32, 12);
+            var next = IconButton("", Dil.T("Sonraki ay"), () => Go(month.AddMonths(1)), 32, 12);
             Grid.SetColumn(prev, 1); Grid.SetColumn(next, 2);
             head.Children.Add(prev); head.Children.Add(next);
             root.Children.Add(head);
 
             // gun adlari
             var names = new UniformGrid { Columns = 7, Margin = new Thickness(0, 0, 0, 4) };
-            foreach (var n in new[] { "Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz" })
+            foreach (var n in new[] { Dil.T("Pt"), Dil.T("Sa"), Dil.T("Ça"), Dil.T("Pe"), Dil.T("Cu"), Dil.T("Ct"), Dil.T("Pz") })
             {
                 var t = Text(n, Theme.Caption, Theme.TextTertiary, FontWeights.SemiBold);
                 t.HorizontalAlignment = HorizontalAlignment.Center;
@@ -113,7 +113,7 @@ namespace FloatingDock
             days.MouseWheel += (s, e) => { e.Handled = true; Go(month.AddMonths(e.Delta > 0 ? -1 : 1)); };
 
             // alt
-            var fb = LinkButton("", "Tarih ve saat ayarları", () => { try { Process.Start(new ProcessStartInfo("ms-settings:dateandtime") { UseShellExecute = true }); } catch { } HideFlyout(); });
+            var fb = LinkButton("", Dil.T("Tarih ve saat ayarları"), () => { try { Process.Start(new ProcessStartInfo("ms-settings:dateandtime") { UseShellExecute = true }); } catch { } HideFlyout(); });
             fb.Margin = new Thickness(-6, 10, 0, -6);
             root.Children.Add(fb);
 
@@ -162,7 +162,7 @@ namespace FloatingDock
                 wIcon.Child = null;
                 wTemp.Text = "";
                 wTemp.Visibility = Visibility.Collapsed;
-                wDesc.Text = Weather.LastError != null ? "Hava durumu alınamadı" : "Hava durumu yükleniyor…";
+                wDesc.Text = Weather.LastError != null ? Dil.T("Hava durumu alınamadı") : Dil.T("Hava durumu yükleniyor…");
                 wPlace.Text = Settings.Current.WeatherCity;
                 return;
             }
@@ -172,8 +172,7 @@ namespace FloatingDock
             wDesc.Text = Weather.Describe(d.Code);
             wPlace.Text = d.Place;
             var nc = Weather.NowcastText(d);
-            weatherNow.ToolTip = $"{d.Place}: {Weather.Describe(d.Code)}, hissedilen {Weather.Temp(d.Feels)}, rüzgâr {Math.Round(d.Wind)} km/sa" +
-                                 (nc != null ? "\n" + nc : "") + $"\n{d.Fetched:HH:mm} itibarıyla · ayrıntılar için tıkla";
+            weatherNow.ToolTip = Dil.F("{0}: {1}, hissedilen {2}, rüzgâr {3} km/sa{4}\n{5:HH:mm} itibarıyla · ayrıntılar için tıkla", d.Place, Weather.Describe(d.Code), Weather.Temp(d.Feels), Math.Round(d.Wind), nc != null ? "\n" + nc : "", d.Fetched);
 
             // saatlik: simdi + 2 saat arayla 5 nokta daha
             hourly.Children.Clear();
@@ -183,12 +182,12 @@ namespace FloatingDock
             {
                 var h = next[i];
                 var col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                var n = Text(i == 0 ? "Şimdi" : h.Time.ToString("HH:mm", Tr), Theme.Caption - 0.5, Theme.TextTertiary, FontWeights.SemiBold);
+                var n = Text(i == 0 ? Dil.T("Şimdi") : h.Time.ToString("HH:mm", Tr), Theme.Caption - 0.5, Theme.TextTertiary, FontWeights.SemiBold);
                 n.HorizontalAlignment = HorizontalAlignment.Center;
                 col.Children.Add(n);
                 var hi = Weather.Icon(h.Code, h.IsDay, 20, Theme.Fg(Theme.TextSecondary));
                 hi.Margin = new Thickness(0, 4, 0, 3);
-                hi.ToolTip = Weather.Describe(h.Code) + (h.RainChance > 0 ? " · yağış %" + h.RainChance : "");
+                hi.ToolTip = Weather.Describe(h.Code) + (h.RainChance > 0 ? Dil.F(" · yağış %{0}", h.RainChance) : "");
                 col.Children.Add(hi);
                 var t0 = Text(Weather.Temp(h.Temp), Theme.Caption + 0.5, Theme.TextPrimary);
                 t0.HorizontalAlignment = HorizontalAlignment.Center;
@@ -200,7 +199,7 @@ namespace FloatingDock
             foreach (var day in d.Days.Take(5))
             {
                 var col = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-                var name = day.Date.Date == d.Now.Date ? "Bugün" : day.Date.ToString("ddd", Tr);
+                var name = day.Date.Date == d.Now.Date ? Dil.T("Bugün") : day.Date.ToString("ddd", Tr);
                 var n = Text(name, Theme.Caption, Theme.TextTertiary, FontWeights.SemiBold);
                 n.HorizontalAlignment = HorizontalAlignment.Center;
                 col.Children.Add(n);
@@ -226,11 +225,11 @@ namespace FloatingDock
         UIElement BuildTimer()
         {
             var sp = new StackPanel();
-            var title = SectionTitle("Zamanlayıcı");
+            var title = SectionTitle(Dil.T("Zamanlayıcı"));
             ((FrameworkElement)title).Margin = new Thickness(2, 0, 0, 8);
             sp.Children.Add(title);
 
-            foreach (var (label, min) in new[] { ("1 dk", 1), ("5 dk", 5), ("10 dk", 10), ("25 dk", 25), ("Kronometre", 0) })
+            foreach (var (label, min) in new[] { (Dil.T("1 dk"), 1), (Dil.T("5 dk"), 5), (Dil.T("10 dk"), 10), (Dil.T("25 dk"), 25), (Dil.T("Kronometre"), 0) })
             {
                 int m = min;
                 var chip = Clickable(new TextBlock { Text = label, FontFamily = Theme.Ui, FontSize = Theme.Caption + 0.5, Foreground = Theme.Fg(), Margin = new Thickness(10, 5, 10, 6) },
@@ -238,12 +237,12 @@ namespace FloatingDock
                     Theme.RadiusSm, (byte)(Theme.SurfaceIdle + 4), (byte)(Theme.SurfaceHover + 6));
                 chip.BorderBrush = Theme.Ink(Theme.StrokeSubtle);
                 chip.Margin = new Thickness(0, 0, 6, 0);
-                chip.ToolTip = m == 0 ? "Kronometreyi başlat (adada görünür)" : label + " geri sayım başlat (adada görünür)";
+                chip.ToolTip = m == 0 ? Dil.T("Kronometreyi başlat (adada görünür)") : Dil.F("{0} geri sayım başlat (adada görünür)", label);
                 timerChips.Children.Add(chip);
             }
             var pomo = Clickable(new TextBlock { Text = "Pomodoro", FontFamily = Theme.Ui, FontSize = Theme.Caption + 0.5, Foreground = Theme.Fg(), Margin = new Thickness(10, 5, 10, 6) }, Pomodoro.Start, Theme.RadiusSm, (byte)(Theme.SurfaceIdle + 4), (byte)(Theme.SurfaceHover + 6));
             pomo.BorderBrush = Theme.Ink(Theme.StrokeSubtle); pomo.Margin = new Thickness(0, 6, 6, 0); pomo.HorizontalAlignment = HorizontalAlignment.Left;
-            pomo.ToolTip = "Odak ve mola turları. Surat gözlük takıp seninle çalışır";
+            pomo.ToolTip = Dil.T("Odak ve mola turları. Surat gözlük takıp seninle çalışır");
             timerChips.IsVisibleChanged += (s, e) => pomo.Visibility = timerChips.Visibility;
             sp.Children.Add(timerChips); sp.Children.Add(pomo);
 
@@ -260,9 +259,9 @@ namespace FloatingDock
             tx.Children.Add(timerLabel);
             Grid.SetColumn(tx, 1); timerRunning.Children.Add(tx);
             var btns = new StackPanel { Orientation = Orientation.Horizontal };
-            timerPause = IconButton("", "Duraklat", IslandTimer.TogglePause, 32, 13);
+            timerPause = IconButton("", Dil.T("Duraklat"), IslandTimer.TogglePause, 32, 13);
             btns.Children.Add(timerPause);
-            btns.Children.Add(IconButton("", "Durdur", IslandTimer.Stop, 32, 13));
+            btns.Children.Add(IconButton("", Dil.T("Durdur"), IslandTimer.Stop, 32, 13));
             Grid.SetColumn(btns, 2); timerRunning.Children.Add(btns);
             sp.Children.Add(timerRunning);
             return sp;
@@ -276,14 +275,14 @@ namespace FloatingDock
             if (!on) return;
             bool p = IslandTimer.Paused;
             ((TextBlock)((Border)timerPause.Child).Child).Text = p ? "" : "";
-            timerPause.ToolTip = p ? "Devam et" : "Duraklat";
+            timerPause.ToolTip = p ? Dil.T("Devam et") : Dil.T("Duraklat");
             RenderTimerValue();
         }
 
         void RenderTimerValue()
         {
             timerValue.Text = IslandTimer.Format(IslandTimer.Value);
-            timerLabel.Text = IslandTimer.Label + (IslandTimer.Paused ? " · duraklatıldı" : "");
+            timerLabel.Text = IslandTimer.Label + (IslandTimer.Paused ? Dil.T(" · duraklatıldı") : "");
         }
 
         readonly StackPanel noteList = new StackPanel();
@@ -296,7 +295,7 @@ namespace FloatingDock
             clearBtn.Visibility = h.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (h.Count == 0)
             {
-                var e = Text(Settings.Current.DoNotDisturb ? "Yeni bildirim yok · Rahatsız etme açık" : "Yeni bildirim yok", Theme.Body, Theme.TextTertiary);
+                var e = Text(Settings.Current.DoNotDisturb ? Dil.T("Yeni bildirim yok · Rahatsız etme açık") : Dil.T("Yeni bildirim yok"), Theme.Body, Theme.TextTertiary);
                 e.Margin = new Thickness(2, 2, 0, 4);
                 noteList.Children.Add(e);
                 return;
@@ -331,7 +330,7 @@ namespace FloatingDock
                 }
                 Grid.SetColumn(tp, 1); g.Children.Add(tp);
                 var entry = n;
-                var x = IconButton("", "Bildirimi kapat", () => Hub.Remove(entry), 28, 10);
+                var x = IconButton("", Dil.T("Bildirimi kapat"), () => Hub.Remove(entry), 28, 10);
                 x.VerticalAlignment = VerticalAlignment.Top;
                 Grid.SetColumn(x, 2); g.Children.Add(x);
                 var card = Card(g, 0);

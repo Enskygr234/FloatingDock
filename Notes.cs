@@ -46,7 +46,7 @@ namespace FloatingDock
                 Directory.CreateDirectory(Store.DataDir);
                 File.WriteAllText(FilePath + ".yeni", JsonSerializer.Serialize(Items)); File.Move(FilePath + ".yeni", FilePath, true);
             }
-            catch (Exception ex) { Program.Log(ex); Hub.Toast("Not kaydedilemedi", "Diskte yer var mı, bir bak", null, "\uE783"); }
+            catch (Exception ex) { Program.Log(ex); Hub.Toast(Dil.T("Not kaydedilemedi"), Dil.T("Diskte yer var mı, bir bak"), null, "\uE783"); }
         }
 
         public static bool Full => Items.Count >= MaxNotes;
@@ -64,10 +64,10 @@ namespace FloatingDock
         /// <summary>Ekran goruntusu icin ornekler (diske yazilmaz).</summary>
         public static void Demo() => items = new List<QuickNote>
         {
-            new QuickNote { Text = "Matematik ödevi: sayfa 42, ilk 10 soru", Color = 1, Time = DateTime.Now.AddMinutes(-4) },
-            new QuickNote { Text = "Ablama fotoğrafları at", Color = 5, Time = DateTime.Now.AddMinutes(-38) },
-            new QuickNote { Text = "Süt, ekmek, yumurta\nÇilek (varsa)", Color = 3, Time = DateTime.Now.AddHours(-3) },
-            new QuickNote { Text = "Kütüphane kitabını geri ver", Color = 2, Done = true, Time = DateTime.Now.AddDays(-1) },
+            new QuickNote { Text = Dil.T("Matematik ödevi: sayfa 42, ilk 10 soru"), Color = 1, Time = DateTime.Now.AddMinutes(-4) },
+            new QuickNote { Text = Dil.T("Ablama fotoğrafları at"), Color = 5, Time = DateTime.Now.AddMinutes(-38) },
+            new QuickNote { Text = Dil.T("Süt, ekmek, yumurta\nÇilek (varsa)"), Color = 3, Time = DateTime.Now.AddHours(-3) },
+            new QuickNote { Text = Dil.T("Kütüphane kitabını geri ver"), Color = 2, Done = true, Time = DateTime.Now.AddDays(-1) },
         };
     }
 
@@ -75,7 +75,7 @@ namespace FloatingDock
     class NotesFlyout : Flyout
     {
         readonly TextBox box = new TextBox();
-        readonly TextBlock hint = Text("Aklındakini yaz, Enter'a bas", Theme.Body, Theme.TextTertiary);
+        readonly TextBlock hint = Text(Dil.T("Aklındakini yaz, Enter'a bas"), Theme.Body, Theme.TextTertiary);
         readonly StackPanel list = new StackPanel(), foot = new StackPanel();
         QuickNote editing;
 
@@ -83,10 +83,10 @@ namespace FloatingDock
         {
             Width = 380;
             var root = new StackPanel();
-            var head = new StackPanel { Margin = new Thickness(2, 0, 0, 10) }; head.Children.Add(SectionTitle("Hızlı notlar")); root.Children.Add(head);
+            var head = new StackPanel { Margin = new Thickness(2, 0, 0, 10) }; head.Children.Add(SectionTitle(Dil.T("Hızlı notlar"))); root.Children.Add(head);
             box.FontSize = Theme.Body; box.FontFamily = Theme.Ui; box.Foreground = Theme.Fg(); box.CaretBrush = Theme.Fg(); box.Background = Brushes.Transparent; box.BorderThickness = new Thickness(0);
             box.TextWrapping = TextWrapping.Wrap; box.MaxHeight = 120; box.MaxLength = Notes.MaxText; box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-            System.Windows.Automation.AutomationProperties.SetName(box, "Yeni not");
+            System.Windows.Automation.AutomationProperties.SetName(box, Dil.T("Yeni not"));
             box.TextChanged += (s, e) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             box.PreviewKeyDown += (s, e) =>
             {
@@ -98,7 +98,7 @@ namespace FloatingDock
             hint.IsHitTestVisible = false; hint.Margin = new Thickness(3, 0, 0, 0);
             var g = new Grid { MinHeight = 24 }; g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             box.VerticalAlignment = hint.VerticalAlignment = VerticalAlignment.Center; g.Children.Add(box); g.Children.Add(hint);
-            var ok = IconButton("\uE73E", "Kaydet (Enter)", Commit, 30, 13); Grid.SetColumn(ok, 1); ok.VerticalAlignment = VerticalAlignment.Top; g.Children.Add(ok);
+            var ok = IconButton("\uE73E", Dil.T("Kaydet (Enter)"), Commit, 30, 13); Grid.SetColumn(ok, 1); ok.VerticalAlignment = VerticalAlignment.Top; g.Children.Add(ok);
             root.Children.Add(new Border { CornerRadius = new CornerRadius(Theme.RadiusMd), Background = Theme.Brush(Theme.Field), Padding = new Thickness(10, 6, 6, 6), Margin = new Thickness(0, 0, 0, 10), Child = g });
             root.Children.Add(foot);
             root.Children.Add(new ScrollViewer { Content = list, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, PanningMode = PanningMode.VerticalOnly, Focusable = false });
@@ -116,7 +116,7 @@ namespace FloatingDock
         {
             if (box.Text.Trim().Length == 0) return;
             if (editing != null && Notes.Items.Contains(editing)) Notes.Edit(editing, box.Text);
-            else if (!Notes.Add(box.Text)) { Line("En çok " + Notes.MaxNotes + " not olur. Önce birkaçını sil", null, null); return; }
+            else if (!Notes.Add(box.Text)) { Line(Dil.F("En çok {0} not olur. Önce birkaçını sil", Notes.MaxNotes), null, null); return; }
             editing = null; box.Text = ""; Notes.Forget(); Render(); Keyboard.Focus(box);
         }
 
@@ -132,12 +132,12 @@ namespace FloatingDock
         void Render()
         {
             foot.Children.Clear();
-            if (editing != null) Line("Notu düzenliyorsun", "Vazgeç", () => { editing = null; box.Text = ""; Render(); });
-            else if (Notes.Removed != null) Line("Not silindi", "Geri al", () => { Notes.Undo(); Render(); });
+            if (editing != null) Line(Dil.T("Notu düzenliyorsun"), Dil.T("Vazgeç"), () => { editing = null; box.Text = ""; Render(); });
+            else if (Notes.Removed != null) Line(Dil.T("Not silindi"), Dil.T("Geri al"), () => { Notes.Undo(); Render(); });
             list.Children.Clear();
             foreach (var n in Notes.Items.OrderBy(n => n.Done)) list.Children.Add(Item(n));
             if (list.Children.Count > 0) return;
-            var t = Text("Henüz not yok. Yukarıya yaz, Enter'a bas. Alt satır için Shift + Enter.", Theme.Body, Theme.TextTertiary);
+            var t = Text(Dil.T("Henüz not yok. Yukarıya yaz, Enter'a bas. Alt satır için Shift + Enter."), Theme.Body, Theme.TextTertiary);
             t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(4, 6, 4, 10); list.Children.Add(t);
         }
 
@@ -150,18 +150,18 @@ namespace FloatingDock
             {
                 var b = IconButton(glyph, tip, a, 30, 14); b.VerticalAlignment = VerticalAlignment.Top; if (b.Child is Border { Child: TextBlock tb }) tb.Foreground = pen; Grid.SetColumn(b, col); g.Children.Add(b); return b;
             }
-            Btn(n.Done ? "\uE73D" : "\uE739", n.Done ? "Yapılmadı yap" : "Yapıldı", () => { Notes.Toggle(n); Render(); }, 0);
+            Btn(n.Done ? "\uE73D" : "\uE739", n.Done ? Dil.T("Yapılmadı yap") : Dil.T("Yapıldı"), () => { Notes.Toggle(n); Render(); }, 0);
             var sp = new StackPanel { Margin = new Thickness(6, 4, 6, 2) };
             var t = Text(n.Text, Theme.Body); t.Foreground = pen; t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.CharacterEllipsis; t.MaxHeight = 116; if (n.Done) t.TextDecorations = TextDecorations.Strikethrough;
             var w = Text(Hub.Ago(n.Time), Theme.Caption); w.Foreground = pen; w.Opacity = 0.75; w.Margin = new Thickness(0, 3, 0, 0);
             sp.Children.Add(t); sp.Children.Add(w); Grid.SetColumn(sp, 1); g.Children.Add(sp);
             var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top }; Grid.SetColumn(acts, 2); g.Children.Add(acts);
             void Act(string glyph, string tip, Action a) { var b = Btn(glyph, tip, a, 2); g.Children.Remove(b); acts.Children.Add(b); }
-            if (PhoneSync.Connected) Act("\uE8EA", "Telefonun panosuna gönder", () => { if (PhoneSync.Send(new JsonObject { ["t"] = "clip", ["text"] = n.Text })) Hub.Toast("Not telefona gönderildi", "Telefonda yapıştırabilirsin"); });
-            Act("\uE74D", "Sil", () => { if (editing == n) { editing = null; box.Text = ""; } Notes.Remove(n); Render(); });
+            if (PhoneSync.Connected) Act("\uE8EA", Dil.T("Telefonun panosuna gönder"), () => { if (PhoneSync.Send(new JsonObject { ["t"] = "clip", ["text"] = n.Text })) Hub.Toast(Dil.T("Not telefona gönderildi"), Dil.T("Telefonda yapıştırabilirsin")); });
+            Act("\uE74D", Dil.T("Sil"), () => { if (editing == n) { editing = null; box.Text = ""; } Notes.Remove(n); Render(); });
             var card = Clickable(g, () => { if (editing == null && box.Text.Trim().Length > 0) Notes.Add(box.Text); /* yarim yazi kaybolmasin */ Notes.Forget(); editing = n; box.Text = n.Text; Render(); Keyboard.Focus(box); box.CaretIndex = box.Text.Length; }, Theme.RadiusLg);
             var wrap = new Border { CornerRadius = new CornerRadius(Theme.RadiusLg), Background = Theme.Brush(fill), Margin = new Thickness(0, 0, 0, 7), Child = card, Opacity = n.Done ? 0.6 : 1 };
-            System.Windows.Automation.AutomationProperties.SetName(card, "Notu düzenle: " + (n.Text.Length > 60 ? n.Text[..60] : n.Text));
+            System.Windows.Automation.AutomationProperties.SetName(card, Dil.F("Notu düzenle: {0}", n.Text.Length > 60 ? n.Text[..60] : n.Text));
             return wrap;
         }
     }

@@ -459,8 +459,9 @@ namespace FloatingDock
         bool on;
         public event Action<bool> Changed;
 
-        public Toggle(string name = "Aç / kapat")
+        public Toggle(string name = null)
         {
+            name ??= Dil.T("Aç / kapat");
             Cursor = Cursors.Hand;
             VerticalAlignment = VerticalAlignment.Center;
             Focusable = true;
@@ -515,8 +516,9 @@ namespace FloatingDock
         bool drag;
         public event Action<double> ValueChanged;
 
-        public GlowSlider(string name = "Ses düzeyi")
+        public GlowSlider(string name = null)
         {
+            name ??= Dil.T("Ses düzeyi");
             Height = 28;
             Background = Brushes.Transparent;
             Cursor = Cursors.Hand;

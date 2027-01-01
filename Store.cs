@@ -81,11 +81,11 @@ namespace FloatingDock
                 var t = Flyout.Text(s, size, head ? Theme.TextPrimary : Theme.TextSecondary, head ? Theme.Heavy : Theme.Regular);
                 t.TextWrapping = TextWrapping.Wrap; t.TextAlignment = TextAlignment.Center; t.Margin = new Thickness(0, 0, 0, 10); sp.Children.Add(t);
             }
-            Line("Görev çubuğunun yerine geçeyim mi?", 24, true);
-            Line("Evet dersen Windows görev çubuğu gizlenir ve Windows tuşu benim Başlat menümü açar. Beni kapatınca ikisi de eski hâline döner.", 15, false);
-            Line("Hayır dersen görev çubuğun yerinde kalır, ben onun üstünde dururum. Bunu sonra ayarlardan değiştirebilirsin.", 15, false);
-            var yes = Flyout.PrimaryButton("Evet, yerine geç", () => { hide = true; w.Close(); });
-            var no = Flyout.SecondaryButton("Hayır, kalsın", () => w.Close()); no.Margin = new Thickness(0, 0, 10, 0);
+            Line(Dil.T("Görev çubuğunun yerine geçeyim mi?"), 24, true);
+            Line(Dil.T("Evet dersen Windows görev çubuğu gizlenir ve Windows tuşu benim Başlat menümü açar. Beni kapatınca ikisi de eski hâline döner."), 15, false);
+            Line(Dil.T("Hayır dersen görev çubuğun yerinde kalır, ben onun üstünde dururum. Bunu sonra ayarlardan değiştirebilirsin."), 15, false);
+            var yes = Flyout.PrimaryButton(Dil.T("Evet, yerine geç"), () => { hide = true; w.Close(); });
+            var no = Flyout.SecondaryButton(Dil.T("Hayır, kalsın"), () => w.Close()); no.Margin = new Thickness(0, 0, 10, 0);
             sp.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0), Children = { no, yes } });
             w.Content = new Border { CornerRadius = new CornerRadius(30), Background = Theme.Brush(Theme.Background), Margin = new Thickness(20), Child = sp, Effect = Theme.ClayShadow(36, 10) };
             w.ShowDialog();

@@ -20,7 +20,7 @@ namespace FloatingDock
         public int Height => Bounds.bottom - Bounds.top;
         public double CenterX => (Bounds.left + Bounds.right) / 2.0;
         public bool Contains(int x, int y) => x >= Bounds.left && x < Bounds.right && y >= Bounds.top && y < Bounds.bottom;
-        public override string ToString() => Device + " " + Bounds.left + "," + Bounds.top + " " + Width + "x" + Height + " @" + Scale + (Primary ? " (birincil)" : "");
+        public override string ToString() => Device + " " + Bounds.left + "," + Bounds.top + " " + Width + "x" + Height + " @" + Scale + (Primary ? Dil.T(" (birincil)") : "");
     }
 
     /// <summary>Monitorleri listeler ve pencereleri fiziksel pikselle yerlestirir (karisik DPI'da WPF Left/Top'a guvenmeden).</summary>

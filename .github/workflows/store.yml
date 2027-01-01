@@ -70,8 +70,9 @@ jobs:
           $veri = "$env:LOCALAPPDATA\Packages\$($pk.PackageFamilyName)\LocalState"
           function PaketAc { Start-Process "shell:AppsFolder\$($pk.PackageFamilyName)!App" }
           PaketAc; Start-Sleep -Seconds 12; Shot "1-soru"
-          Sonuc "once soruyor, cubuk yerinde" ((Cubuk) -and (Bul "Evet, yerine ge$([char]0xE7)")) ""
-          $b = Bas "Evet, yerine ge$([char]0xE7)"; Start-Sleep -Seconds 12; Shot "2-dock"
+          Sonuc "once soruyor, cubuk yerinde" ((Cubuk) -and ((Bul "Yes, replace it") -or (Bul "Evet, yerine ge$([char]0xE7)"))) ""
+          $b = (Bas "Yes, replace it") -or (Bas "Evet, yerine ge$([char]0xE7)"); # paket FD_LANG gormez, sanal Windows Ingilizce
+          Start-Sleep -Seconds 12; Shot "2-dock"
           Sonuc "onaydan sonra cubuk gizli" ($b -and -not (Cubuk)) "dock=$((Docklar).Count)"
           Sonuc "ayarlar paketin kendi klasorunde" ((Test-Path "$veri\settings.json") -and -not (Test-Path "$env:LOCALAPPDATA\FloatingDock\settings.json")) $veri
           # kapatinca geri gelir (nobetci)

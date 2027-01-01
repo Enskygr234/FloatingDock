@@ -238,9 +238,9 @@ namespace FloatingDock
             };
             MouseLeftButtonDown += Grab; MouseMove += Drag; MouseLeftButtonUp += (s, e) => Drop(); LostMouseCapture += (s, e) => Drop();
             var sitItem = new MenuItem(); sitItem.Click += (s, e) => { Settings.Current.PetSit = !Sit; walking = false; thinkAt = DateTime.Now.AddSeconds(1); Settings.Current.Save(); };
-            var hide = new MenuItem { Header = "Yukarıda kalsın" }; hide.Click += (s, e) => { Settings.Current.Pet = false; Settings.Current.Save(); };
+            var hide = new MenuItem { Header = Dil.T("Yukarıda kalsın") }; hide.Click += (s, e) => { Settings.Current.Pet = false; Settings.Current.Save(); };
             ContextMenu = new ContextMenu { Items = { sitItem, hide } };
-            ContextMenu.Opened += (s, e) => { sitItem.Header = Sit ? "Gezsin" : "Otursun"; };
+            ContextMenu.Opened += (s, e) => { sitItem.Header = Sit ? Dil.T("Gezsin") : Dil.T("Otursun"); };
             timer.Tick += (s, e) => { try { Tick(); } catch (Exception ex) { Program.Log(ex); Reset(); } };
             Closed += (s, e) => timer.Stop();
             Dress(); Rate(false); timer.Start();

@@ -16,15 +16,15 @@ namespace FloatingDock
     {
         public static readonly (string key, string name, string desc)[] All =
         {
-            ("plain", "Sade", "Süssüz, düz renk"),
-            ("sakura", "Sakura", "Pembe, kiraz çiçekli"),
-            ("cloud", "Bulut", "Gök mavisi, yumuşak bulutlar"),
-            ("candy", "Şeker", "Pembe mor, renkli şekerler"),
-            ("berry", "Çilek", "Çilekli, tatlı kırmızı"),
-            ("meadow", "Papatya", "Yeşil çayır, papatyalar"),
-            ("night", "Yıldızlı Gece", "Ay ve yıldızlar"),
-            ("ocean", "Okyanus", "Balık ve baloncuklar"),
-            ("autumn", "Sonbahar", "Sıcak tonlar, yapraklar"),
+            ("plain", Dil.T("Sade"), Dil.T("Süssüz, düz renk")),
+            ("sakura", "Sakura", Dil.T("Pembe, kiraz çiçekli")),
+            ("cloud", Dil.T("Bulut"), Dil.T("Gök mavisi, yumuşak bulutlar")),
+            ("candy", Dil.T("Şeker"), Dil.T("Pembe mor, renkli şekerler")),
+            ("berry", Dil.T("Çilek"), Dil.T("Çilekli, tatlı kırmızı")),
+            ("meadow", Dil.T("Papatya"), Dil.T("Yeşil çayır, papatyalar")),
+            ("night", Dil.T("Yıldızlı Gece"), Dil.T("Ay ve yıldızlar")),
+            ("ocean", Dil.T("Okyanus"), Dil.T("Balık ve baloncuklar")),
+            ("autumn", Dil.T("Sonbahar"), Dil.T("Sıcak tonlar, yapraklar")),
         };
 
         public static string Now => Known(Settings.Current.DockLook);

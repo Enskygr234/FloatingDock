@@ -60,7 +60,7 @@ namespace FloatingDock
         readonly Dictionary<string, ImageSource> iconCache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, Theme.Pastel> pastelCache = new Dictionary<string, Theme.Pastel>(StringComparer.OrdinalIgnoreCase);
         string lastSig = "";
-        static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+        static CultureInfo Tr => Dil.Culture;
         readonly PreviewWindow preview;
         StackPanel row;
         // buyume (magnification) animasyonu icin ikonlar
@@ -252,7 +252,7 @@ namespace FloatingDock
             };
             row.MouseLeave += (s, e) => { ResetMagnify(); preview.HoverOther(); };
             row.MouseEnter += (s, e) => Drift(8);
-            row.Children.Add(MakeItem(WinterLogo.Create(Math.Round(TileSize * 0.46), Theme.Fg()), "Başlat", () => Toggle(StartFly, null), 0));
+            row.Children.Add(MakeItem(WinterLogo.Create(Math.Round(TileSize * 0.46), Theme.Fg()), Dil.T("Başlat"), () => Toggle(StartFly, null), 0));
             row.Children.Add(MakeSep());
             appsPanel = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(appsPanel);
@@ -322,11 +322,11 @@ namespace FloatingDock
             sp.Children.Add(mediaArt); sp.Children.Add(tx);
             mediaTint = new Border { CornerRadius = new CornerRadius(TileRadius), IsHitTestVisible = false };
             Grid open = null;
-            open = Zone(sp, "Oynatıcıyı aç", () => Toggle(playerFly, open), 6);
+            open = Zone(sp, Dil.T("Oynatıcıyı aç"), () => Toggle(playerFly, open), 6);
             open.Children.Insert(0, mediaTint);
             part.Children.Add(open);
             mediaPlay = Glyph("\uE769", 16);
-            part.Children.Add(Zone(new Grid { Width = 28, Children = { mediaPlay } }, "Duraklat / oynat", () => Hub.Media.PlayPause(), 6));
+            part.Children.Add(Zone(new Grid { Width = 28, Children = { mediaPlay } }, Dil.T("Duraklat / oynat"), () => Hub.Media.PlayPause(), 6));
             return part;
         }
 
@@ -405,30 +405,30 @@ namespace FloatingDock
                 if (s.TrayButton)
                 {
                     Grid tray = null;
-                    tray = Zone(Glyph("\uE70E", 11), "Arka plan uygulamaları", () => Toggle(trayFly, tray), 9);
+                    tray = Zone(Glyph("\uE70E", 11), Dil.T("Arka plan uygulamaları"), () => Toggle(trayFly, tray), 9);
                     part.Children.Add(tray);
                 }
                 if (s.DockClips && s.ClipHistory)
                 {
                     Grid clips = null;
-                    clips = Zone(Glyph("\uE77F", 16), "Pano geçmişi", () => Toggle(clipFly, clips), 9);
+                    clips = Zone(Glyph("\uE77F", 16), Dil.T("Pano geçmişi"), () => Toggle(clipFly, clips), 9);
                     part.Children.Add(clips);
                 }
                 if (s.DockNotes)
                 {
                     Grid notes = null;
-                    notes = Zone(Glyph("\uE70B", 16), "Hızlı notlar", () => Toggle(notesFly, notes), 9);
+                    notes = Zone(Glyph("\uE70B", 16), Dil.T("Hızlı notlar"), () => Toggle(notesFly, notes), 9);
                     part.Children.Add(notes);
                 }
                 if (s.DockFocus)
                 {
                     focusGlyph = Glyph("\uE916", 16);
-                    part.Children.Add(focusZone = Zone(focusGlyph, "Odak modu", FocusClick, 9)); ShowFocus();
+                    part.Children.Add(focusZone = Zone(focusGlyph, Dil.T("Odak modu"), FocusClick, 9)); ShowFocus();
                 }
                 if (s.DockRecord)
                 {
                     recGlyph = Glyph("\uE714", 16);
-                    part.Children.Add(recZone = Zone(recGlyph, "Ekran kaydı", Recorder.Toggle, 9)); ShowRec();
+                    part.Children.Add(recZone = Zone(recGlyph, Dil.T("Ekran kaydı"), Recorder.Toggle, 9)); ShowRec();
                 }
                 if (s.DockPhone && PhoneSync.Paired)
                 {
@@ -437,17 +437,17 @@ namespace FloatingDock
                     phoneIcon = Glyph("\uE8EA", 16);
                     ph.Children.Add(phoneIcon); ph.Children.Add(phoneText);
                     Grid phone = null;
-                    phone = Zone(ph, "Telefon", () => Toggle(phoneFly, phone), 9);
+                    phone = Zone(ph, Dil.T("Telefon"), () => Toggle(phoneFly, phone), 9);
                     part.Children.Add(phone);
                     ShowPhone();
                 }
-                if (s.LockButton) part.Children.Add(Zone(Glyph("\uE72E", 15), "Güvenlik kilidi", SecurityLock.LockOrSetup, 9));
+                if (s.LockButton) part.Children.Add(Zone(Glyph("\uE72E", 15), Dil.T("Güvenlik kilidi"), SecurityLock.LockOrSetup, 9));
                 var icons = new StackPanel { Orientation = Orientation.Horizontal };
                 icons.Children.Add(Glyph("\uE701", 16));
                 volGlyph = Glyph("\uE767", 16); volGlyph.Margin = new Thickness(10, 0, 0, 0);
                 icons.Children.Add(volGlyph);
                 Grid qs = null;
-                qs = Zone(icons, "Hızlı ayarlar: Wi-Fi, ses, pil", () => Toggle(control, qs), 9);
+                qs = Zone(icons, Dil.T("Hızlı ayarlar: Wi-Fi, ses, pil"), () => Toggle(control, qs), 9);
                 part.Children.Add(qs);
             }
             if (s.DockClock)
@@ -462,7 +462,7 @@ namespace FloatingDock
                 var sp = new StackPanel { Orientation = Orientation.Horizontal };
                 sp.Children.Add(tx); sp.Children.Add(unreadBadge);
                 Grid clock = null;
-                clock = Zone(sp, "Takvim ve bildirimler", () => Toggle(calendar, clock), 9);
+                clock = Zone(sp, Dil.T("Takvim ve bildirimler"), () => Toggle(calendar, clock), 9);
                 part.Children.Add(clock);
             }
             return part;
@@ -473,15 +473,15 @@ namespace FloatingDock
         {
             if (recGlyph == null) return; bool on = Recorder.On || Recorder.Waiting;
             recGlyph.Foreground = on ? new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)) : Theme.Fg(); recGlyph.Text = on ? "\uE71A" : "\uE714";
-            var tip = on ? "Kaydı durdur" : "Ekran kaydı"; recZone.ToolTip = NameTip(tip, false); System.Windows.Automation.AutomationProperties.SetName(recZone, tip);
+            var tip = on ? Dil.T("Kaydı durdur") : Dil.T("Ekran kaydı"); recZone.ToolTip = NameTip(tip, false); System.Windows.Automation.AutomationProperties.SetName(recZone, tip);
         }
 
         TextBlock focusGlyph; Grid focusZone; Action focusHandler;
 
         static void FocusClick()
         {
-            if (Pomodoro.On) { IslandTimer.Stop(); Hub.Capsule("Odak bitti", "\uE916", 3); }
-            else if (IslandTimer.Active) Hub.Toast("Çalışan bir zamanlayıcı var", "Önce onu bitir, sonra odak modunu başlat", null, "\uE916"); // kullanicinin sayacini ezme
+            if (Pomodoro.On) { IslandTimer.Stop(); Hub.Capsule(Dil.T("Odak bitti"), "\uE916", 3); }
+            else if (IslandTimer.Active) Hub.Toast(Dil.T("Çalışan bir zamanlayıcı var"), Dil.T("Önce onu bitir, sonra odak modunu başlat"), null, "\uE916"); // kullanicinin sayacini ezme
             else Pomodoro.Start();
         }
 
@@ -490,7 +490,7 @@ namespace FloatingDock
         {
             if (focusGlyph == null) return;
             focusGlyph.Foreground = Pomodoro.On ? Theme.Brush(Theme.Accent) : Theme.Fg();
-            var tip = Pomodoro.On ? "Odak modunu bitir" : "Odak modunu başlat (" + Settings.Current.PomoWork + " dk)";
+            var tip = Pomodoro.On ? Dil.T("Odak modunu bitir") : Dil.F("Odak modunu başlat ({0} dk)", Settings.Current.PomoWork);
             focusZone.ToolTip = NameTip(tip, false); System.Windows.Automation.AutomationProperties.SetName(focusZone, tip);
         }
 
@@ -501,7 +501,7 @@ namespace FloatingDock
         {
             if (phoneText == null) return;
             bool on = PhoneSync.Connected;
-            phoneText.Text = on && PhoneSync.Battery >= 0 ? "%" + PhoneSync.Battery : "";
+            phoneText.Text = on && PhoneSync.Battery >= 0 ? Dil.Pct(PhoneSync.Battery) : "";
             phoneText.Visibility = phoneText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             phoneIcon.Opacity = on ? 1 : 0.45;
             FitLater();
@@ -627,9 +627,9 @@ namespace FloatingDock
         {
             var m = new ContextMenu();
             void Add(string text, Action a) { var i = new MenuItem { Header = text }; i.Click += (s, e) => a(); m.Items.Add(i); }
-            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
-            Add("Windows Başlat ayarları…", () => WindowsStart.OpenSettings());
-            Add("Winter Başlat menüsünü özelleştir…", () => PersonalizationCenter.Open("baslat"));
+            Add(Dil.T("Windows Başlat menüsünü aç"), () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
+            Add(Dil.T("Windows Başlat ayarları…"), () => WindowsStart.OpenSettings());
+            Add(Dil.T("Winter Başlat menüsünü özelleştir…"), () => PersonalizationCenter.Open("baslat"));
             return m;
         }
 
@@ -640,35 +640,35 @@ namespace FloatingDock
             var upd = new MenuItem { Visibility = Visibility.Collapsed };
             upd.Click += (s, e) => PersonalizationCenter.Open("guncelle");
             m.Items.Add(upd);
-            m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = "Winterdeck " + Updater.Latest + " sürümüne güncelle…"; };
-            Add("Winterdeck ayarları…", () => Toggle(settingsFly, null));
-            Add("Winter Kişiselleştirme Merkezi…", () => PersonalizationCenter.Open("dock"));
-            Add("Güvenlik kilidi", SecurityLock.LockOrSetup);
-            Add("Telefon…", () => Toggle(phoneFly, null));
-            var ws = new MenuItem { Header = "Çalışma alanları" };
+            m.Opened += (s, e) => { upd.Visibility = Updater.Ready ? Visibility.Visible : Visibility.Collapsed; upd.Header = Dil.F("Winterdeck {0} sürümüne güncelle…", Updater.Latest); };
+            Add(Dil.T("Winterdeck ayarları…"), () => Toggle(settingsFly, null));
+            Add(Dil.T("Winter Kişiselleştirme Merkezi…"), () => PersonalizationCenter.Open("dock"));
+            Add(Dil.T("Güvenlik kilidi"), SecurityLock.LockOrSetup);
+            Add(Dil.T("Telefon…"), () => Toggle(phoneFly, null));
+            var ws = new MenuItem { Header = Dil.T("Çalışma alanları") };
             m.Opened += (s, e) =>
             {
                 ws.Items.Clear();
                 foreach (var w in Settings.Current.Workspaces) { var it = new MenuItem { Header = w.Name }; var k = w; it.Click += (a, b) => _ = Workspaces.Open(k); ws.Items.Add(it); }
                 if (ws.Items.Count > 0) ws.Items.Add(new Separator());
-                var ed = new MenuItem { Header = "Düzenle…" }; ed.Click += (a, b) => PersonalizationCenter.Open("alan"); ws.Items.Add(ed);
+                var ed = new MenuItem { Header = Dil.T("Düzenle…") }; ed.Click += (a, b) => PersonalizationCenter.Open("alan"); ws.Items.Add(ed);
             };
-            ws.Items.Add(new MenuItem { Header = "Düzenle…" });
+            ws.Items.Add(new MenuItem { Header = Dil.T("Düzenle…") });
             m.Items.Add(ws);
             m.Items.Add(new Separator());
-            Add("Görev Yöneticisi", () => Launch("taskmgr.exe"));
-            Add("Dosya Gezgini", () => Launch("explorer.exe"));
-            Add("Kişiselleştirme ayarları", () => Launch("ms-settings:personalization"));
-            Add("Windows Başlat menüsünü aç", () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
+            Add(Dil.T("Görev Yöneticisi"), () => Launch("taskmgr.exe"));
+            Add(Dil.T("Dosya Gezgini"), () => Launch("explorer.exe"));
+            Add(Dil.T("Kişiselleştirme ayarları"), () => Launch("ms-settings:personalization"));
+            Add(Dil.T("Windows Başlat menüsünü aç"), () => { start.HideFlyout(); grow.HideFlyout(); WindowsStart.OpenNative(); });
             m.Items.Add(new Separator());
-            var auto = new MenuItem { Header = "Windows açılışında başlat", IsCheckable = true, IsChecked = AutoStart.IsEnabled };
+            var auto = new MenuItem { Header = Dil.T("Windows açılışında başlat"), IsCheckable = true, IsChecked = AutoStart.IsEnabled };
             auto.Click += (s, e) => { AutoStart.Set(auto.IsChecked); auto.IsChecked = AutoStart.IsEnabled; };
             m.Items.Add(auto);
-            var wk = new MenuItem { Header = "Windows tuşu bu Başlat menüsünü açsın", IsCheckable = true, IsChecked = WinKeyHook.Enabled };
+            var wk = new MenuItem { Header = Dil.T("Windows tuşu bu Başlat menüsünü açsın"), IsCheckable = true, IsChecked = WinKeyHook.Enabled };
             wk.Click += (s, e) => SetWinKey(wk.IsChecked);
             m.Items.Add(wk);
             m.Items.Add(new Separator());
-            Add("Dock'u kapat (eski görev çubuğuna dön)", () => DockManager.Main.Close());
+            Add(Dil.T("Dock'u kapat (eski görev çubuğuna dön)"), () => DockManager.Main.Close());
             return m;
         }
 
@@ -1010,27 +1010,27 @@ namespace FloatingDock
             bool isPinned = e.Pinned;
             var wins = e.Windows.ToList();
             void Add(string text, Action a) { var i = new MenuItem { Header = text }; i.Click += (s, ev) => a(); m.Items.Add(i); }
-            Add(wins.Count > 0 ? "Yeni pencere" : "Aç", () => Launch(launch));
-            Add(isPinned ? "Dock'tan kaldır" : "Dock'a sabitle", () => SetPinned(key, launch, extra, !isPinned));
+            Add(wins.Count > 0 ? Dil.T("Yeni pencere") : Dil.T("Aç"), () => Launch(launch));
+            Add(isPinned ? Dil.T("Dock'tan kaldır") : Dil.T("Dock'a sabitle"), () => SetPinned(key, launch, extra, !isPinned));
             if (IsMediaApp(key, Hub.CurrentMedia))
             {
                 m.Items.Add(new Separator());
-                Add("Şimdi çalan…", () => Toggle(playerFly, null));
-                Add(Hub.CurrentMedia?.Playing == true ? "Duraklat" : "Oynat", () => Hub.Media.PlayPause());
-                Add("Sonraki şarkı", () => Hub.Media.Next());
+                Add(Dil.T("Şimdi çalan…"), () => Toggle(playerFly, null));
+                Add(Hub.CurrentMedia?.Playing == true ? Dil.T("Duraklat") : Dil.T("Oynat"), () => Hub.Media.PlayPause());
+                Add(Dil.T("Sonraki şarkı"), () => Hub.Media.Next());
             }
-            if (e.Badge != null) Add("Rozeti temizle", () => { Badges.Seen(key, wins.Select(Badges.WindowAumid)); lastSig = ""; });
+            if (e.Badge != null) Add(Dil.T("Rozeti temizle"), () => { Badges.Seen(key, wins.Select(Badges.WindowAumid)); lastSig = ""; });
             if (wins.Count > 0)
             {
                 // Windows'un kendi yaslama ozelligi: pencereyi one getir, sonra kisayolu gonder
                 var target = wins.Contains(Native.GetForegroundWindow()) ? Native.GetForegroundWindow() : wins[0];
                 m.Items.Add(new Separator());
-                if (Glass.IsWin11) Add("Yaslama düzenleri…", () => SnapWith(target, 0x5A));   // Win+Z
-                Add("Sola yasla", () => SnapWith(target, 0x25));                                 // Win+Sol
-                Add("Sağa yasla", () => SnapWith(target, 0x27));                                 // Win+Sag
-                Add(Native.IsZoomed(target) ? "Önceki boyutuna getir" : "Ekranı kapla", () => { Activate(target); Native.ShowWindow(target, Native.IsZoomed(target) ? 9 : 3); });
+                if (Glass.IsWin11) Add(Dil.T("Yaslama düzenleri…"), () => SnapWith(target, 0x5A));   // Win+Z
+                Add(Dil.T("Sola yasla"), () => SnapWith(target, 0x25));                                 // Win+Sol
+                Add(Dil.T("Sağa yasla"), () => SnapWith(target, 0x27));                                 // Win+Sag
+                Add(Native.IsZoomed(target) ? Dil.T("Önceki boyutuna getir") : Dil.T("Ekranı kapla"), () => { Activate(target); Native.ShowWindow(target, Native.IsZoomed(target) ? 9 : 3); });
                 m.Items.Add(new Separator());
-                Add(wins.Count == 1 ? "Pencereyi kapat" : "Tüm pencereleri kapat (" + wins.Count + ")",
+                Add(wins.Count == 1 ? Dil.T("Pencereyi kapat") : Dil.F("Tüm pencereleri kapat ({0})", wins.Count),
                     () => { foreach (var h in wins) Native.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); });
             }
             return m;
@@ -1269,7 +1269,7 @@ namespace FloatingDock
                 if (e.Playing) icon.Children.Add(PlayingView());
                 if (!pastelCache.TryGetValue(e.IconPath, out var pastel)) { pastel = Theme.PastelOf(src); if (src != null) pastelCache[e.IconPath] = pastel; }
                 Color? fill = Settings.Current.DockTiles == "white" ? Theme.Raised : Settings.Current.DockTiles == "pastel" ? Theme.DockTile(pastel) : null;
-                var item = MakeItem(icon, e.Badge != null ? e.Name + " (" + e.Badge + " okunmamış)" : e.Name, () => OnAppClick(key), ind, key, e.Windows.Count > 0, fill, windows: e.Windows.Count);
+                var item = MakeItem(icon, e.Badge != null ? Dil.F("{0} ({1} okunmamış)", e.Name, e.Badge) : e.Name, () => OnAppClick(key), ind, key, e.Windows.Count > 0, fill, windows: e.Windows.Count);
                 if (IsMediaApp(key, media))
                 {
                     // calan uygulamanin (Spotify) ikonunda fare tekerlegi: yalniz onun sesi
@@ -1328,7 +1328,7 @@ namespace FloatingDock
             if (e == null) return;
             // bu ekranda penceresi yok ama baska ekranda acik: yeni kopya baslatmak yerine oradakini one getir
             if (e.Windows.Count == 0 && e.Elsewhere.Count > 0) { Activate(e.Elsewhere[0]); lastSig = ""; return; }
-            if (e.Windows.Count == 0) { Bounce(key); if (LinkGone(e.LaunchPath)) Hub.Toast("Uygulama bulunamadı", e.Name + " silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin.", null, "\uE783"); else Launch(e.LaunchPath); return; }
+            if (e.Windows.Count == 0) { Bounce(key); if (LinkGone(e.LaunchPath)) Hub.Toast(Dil.T("Uygulama bulunamadı"), Dil.F("{0} silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin.", e.Name), null, "\uE783"); else Launch(e.LaunchPath); return; }
             var fg = Native.GetForegroundWindow();
             int idx = e.Windows.IndexOf(fg);
             if (idx >= 0)
@@ -1370,7 +1370,7 @@ namespace FloatingDock
             {
                 Program.Log(ex);
                 bool gone = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 2 or 3 or 1155 or -2147024894 } || !Packaged.Is(path) && path.Contains(':') && !path.StartsWith("ms-") && !File.Exists(path) && !Directory.Exists(path);
-                Hub.Toast(gone ? "Uygulama bulunamadı" : "Uygulama açılamadı", gone ? "Silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin." : ex.Message, null, "\uE783");
+                Hub.Toast(gone ? Dil.T("Uygulama bulunamadı") : Dil.T("Uygulama açılamadı"), gone ? Dil.T("Silinmiş ya da taşınmış olabilir. Simgesine sağ tıklayıp dock'tan kaldırabilirsin.") : ex.Message, null, "\uE783");
             }
         }
 
@@ -1385,7 +1385,7 @@ namespace FloatingDock
 
         static UIElement LetterView(string name, double size)
         {
-            var t = Flyout.Text(string.IsNullOrWhiteSpace(name) ? "?" : name.Trim().Substring(0, 1).ToUpper(new CultureInfo("tr-TR")), size * 0.52, null, FontWeights.SemiBold);
+            var t = Flyout.Text(string.IsNullOrWhiteSpace(name) ? "?" : name.Trim().Substring(0, 1).ToUpper(Dil.Culture), size * 0.52, null, FontWeights.SemiBold);
             t.HorizontalAlignment = HorizontalAlignment.Center;
             return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.24), Background = Theme.Ink(Theme.SurfaceHover), Child = t };
         }

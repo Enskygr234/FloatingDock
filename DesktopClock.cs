@@ -20,18 +20,18 @@ namespace FloatingDock
     sealed class DesktopClock : Window
     {
         public static readonly (string key, string name)[] Styles =
-            { ("", "Yok"), ("dag", "Manzaranın içinde"), ("buyuk", "Büyük"), ("yigin", "Üst üste"), ("elyazi", "El yazısı"), ("yazi", "Yazıyla"), ("duvar", "Duvar saati") };
+            { ("", Dil.T("Yok")), ("dag", Dil.T("Manzaranın içinde")), ("buyuk", Dil.T("Büyük")), ("yigin", Dil.T("Üst üste")), ("elyazi", Dil.T("El yazısı")), ("yazi", Dil.T("Yazıyla")), ("duvar", Dil.T("Duvar saati")) };
         public static readonly (string key, string name)[] Places =
-            { ("ust", "Üstte"), ("orta", "Ortada"), ("solust", "Sol üst"), ("sagust", "Sağ üst"), ("solalt", "Sol alt"), ("sagalt", "Sağ alt") };
+            { ("ust", Dil.T("Üstte")), ("orta", Dil.T("Ortada", "Center")), ("solust", Dil.T("Sol üst")), ("sagust", Dil.T("Sağ üst")), ("solalt", Dil.T("Sol alt")), ("sagalt", Dil.T("Sağ alt")) };
         /// <summary>Rakamlarin dokusu. "cam": arkadaki resim icinden bulanik gorunur, kenari isik alir.</summary>
         public static readonly (string key, string name)[] Inks =
-            { ("beyaz", "Beyaz"), ("cam", "Cam"), ("cizgi", "Çizgi"), ("altin", "Altın"), ("vurgu", "Vurgu"), ("koyu", "Koyu") };
+            { ("beyaz", Dil.T("Beyaz")), ("cam", Dil.T("Cam")), ("cizgi", Dil.T("Çizgi")), ("altin", Dil.T("Altın")), ("vurgu", Dil.T("Vurgu")), ("koyu", Dil.T("Koyu")) };
         /// <summary>Duvar kagidi: yatay orta, rakamlarin tabani (resme oranla).</summary>
         static readonly (string id, double x, double y)[] Depth =
             { ("dag-evi", .475, .555), ("gol-evi", .36, .54), ("samanyolu", .36, .635), ("bulut-denizi", .60, .437), ("pembe-bulutlar", .42, .462), ("sakura-dali", .47, .545) };
         public static bool HasDepth(string id) => Depth.Any(d => d.id == id);
         public static string Now => Styles.Any(s => s.key == Settings.Current.DeskClock) ? Settings.Current.DeskClock : "";
-        static readonly CultureInfo Tr = new CultureInfo("tr-TR");
+        static CultureInfo Tr => Dil.Culture;
         static DesktopClock one;
 
         public static void Sync(DockWindow main)
@@ -162,7 +162,7 @@ namespace FloatingDock
                 case "elyazi": return new[] { (Line(t, Hand, 122, 0), 1.0, false), (Line(date, Hand, 27, 64), .95, true) };
                 case "yazi":
                     {
-                        var (a, b) = Words(n.Hour, n.Minute); double y = 74; var l = new System.Collections.Generic.List<(Geometry, double, bool)> { (Line("Saat", Serif, 27, 0), .9, true), (Line(a, Serif, 74, y), 1.0, false) };
+                        var (a, b) = Words(n.Hour, n.Minute); double y = 74; var l = new System.Collections.Generic.List<(Geometry, double, bool)> { (Line(Dil.T("Saat", "It is"), Serif, 27, 0), .9, true), (Line(a, Serif, 74, y), 1.0, false) };
                         if (b.Length > 0) l.Add((Line(b, Serif, 74, y += 80), 1.0, false)); l.Add((Line(date, Serif, 22, y + 50), .9, true)); return l.ToArray();
                     }
                 default: return new[] { (Line(t, Semi, 156, 0), 1.0, false), (Line(date, Semi, 26, 46), .95, true) };
@@ -219,8 +219,19 @@ namespace FloatingDock
         /// <summary>14:07 -> "ikiyi", "yedi geçiyor"; 14:45 -> "üçe", "çeyrek var".</summary>
         public static (string a, string b) Words(int h, int m)
         {
+            if (Dil.En) return WordsEn(h, m);
             h %= 12; if (m == 0) return ("tam " + Plain[h], ""); if (m == 30) return (h == 0 ? "yarım" : Plain[h] + " buçuk", "");
             return m < 30 ? (Past[h], Num(m) + " geçiyor") : (To[(h + 1) % 12], Num(60 - m) + " var");
+        }
+
+        static readonly string[] PlainEn = { "twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven" },
+            TeensEn = { "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen" };
+        static string NumEn(int m) => m == 15 ? "quarter" : m < 10 ? PlainEn[m] : m < 20 ? TeensEn[m - 10] : m == 20 ? "twenty" : "twenty " + PlainEn[m - 20];
+        /// <summary>14:07 -> "seven past", "two"; 14:45 -> "quarter to", "three".</summary>
+        static (string a, string b) WordsEn(int h, int m)
+        {
+            h %= 12; if (m == 0) return (PlainEn[h], "o'clock"); if (m == 30) return ("half past", PlainEn[h]);
+            return m < 30 ? (NumEn(m) + " past", PlainEn[h]) : (NumEn(60 - m) + " to", PlainEn[(h + 1) % 12]);
         }
 
         /// <summary>Ahsap cerceveli eski duvar saati.</summary>

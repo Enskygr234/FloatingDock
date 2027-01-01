@@ -83,8 +83,8 @@ namespace FloatingDock
 
         static readonly Dictionary<string, string> names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["System"] = "Windows", ["Memory Compression"] = "Windows bellek sıkıştırma", ["Registry"] = "Windows", ["MsMpEng.exe"] = "Windows Defender",
-            ["dwm.exe"] = "Windows masaüstü", ["explorer.exe"] = "Dosya Gezgini", ["svchost.exe"] = "Windows hizmetleri", ["TiWorker.exe"] = "Windows Update", ["SearchIndexer.exe"] = "Windows Arama"
+            ["System"] = "Windows", ["Memory Compression"] = Dil.T("Windows bellek sıkıştırma"), ["Registry"] = "Windows", ["MsMpEng.exe"] = "Windows Defender",
+            ["dwm.exe"] = Dil.T("Windows masaüstü"), ["explorer.exe"] = Dil.T("Dosya Gezgini"), ["svchost.exe"] = Dil.T("Windows hizmetleri"), ["TiWorker.exe"] = "Windows Update", ["SearchIndexer.exe"] = Dil.T("Windows Arama")
         };
 
         static string Friendly(string exe, int pid)

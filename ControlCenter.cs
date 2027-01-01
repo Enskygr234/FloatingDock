@@ -26,7 +26,7 @@ namespace FloatingDock
         readonly QuickTile wifiTile, soundTile, btTile, dndTile;
         readonly TextBlock wifiTileSub = TileLabel(), soundTileSub = TileLabel(), btSub = TileLabel("Bluetooth");
         readonly TextBlock wifiTileIcon = Icon(GWifi, 16), soundTileIcon = Icon(GVol3, 16), btIcon = Icon(GBluetooth, 16);
-        readonly GlowSlider bright = new GlowSlider("Parlaklık");
+        readonly GlowSlider bright = new GlowSlider(Dil.T("Parlaklık"));
         readonly TextBlock brightText = Text("", Theme.Body, Theme.TextSecondary);
         readonly Grid brightRow = new Grid { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
         readonly DispatcherTimer brightApply = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -68,16 +68,16 @@ namespace FloatingDock
             var tiles = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, -4, -4, 0) };
             wifiTile = new QuickTile(wifiTileIcon, wifiTileSub, "Wi-Fi", WifiTile);
             btTile = new QuickTile(btIcon, btSub, "Bluetooth", BluetoothTile);
-            dndTile = new QuickTile(Icon(GQuiet, 16), TileLabel("Rahatsız etme"), "Rahatsız etme", () =>
+            dndTile = new QuickTile(Icon(GQuiet, 16), TileLabel(Dil.T("Rahatsız etme")), Dil.T("Rahatsız etme"), () =>
             {
                 Settings.Current.DoNotDisturb = !Settings.Current.DoNotDisturb; Settings.Current.Save(); dndTile.Set(Settings.Current.DoNotDisturb);
             });
-            soundTile = new QuickTile(soundTileIcon, soundTileSub, "Sessize al", () => { Audio.Muted = !Audio.Muted; SyncAudio(); });
-            var night = new QuickTile(Icon(GNight, 16), TileLabel("Gece ışığı"), "Gece ışığı ayarları", () => { Launch("ms-settings:nightlight"); HideFlyout(); });
-            var appSet = new QuickTile(Icon(GApps, 16), TileLabel("Ayarlar"), "Winterdeck ayarları", () => { HideFlyout(); OpenSettings?.Invoke(); });
-            var snip = new QuickTile(Icon("\uE8C6", 16), TileLabel("Ekran alıntısı"), "Ekran alıntısı (Win+Shift+S)", () => { HideFlyout(); Later(() => Launch("ms-screenclip:")); });
-            var cast = new QuickTile(Icon("\uEC15", 16), TileLabel("Yansıt"), "Kablosuz ekrana yansıt (Win+K)", () => { HideFlyout(); Later(() => Keys(0x5B, 0x4B)); });
-            var access = new QuickTile(Icon("\uE776", 16), TileLabel("Erişilebilirlik"), "Erişilebilirlik ayarları", () => { Launch("ms-settings:easeofaccess"); HideFlyout(); });
+            soundTile = new QuickTile(soundTileIcon, soundTileSub, Dil.T("Sessize al"), () => { Audio.Muted = !Audio.Muted; SyncAudio(); });
+            var night = new QuickTile(Icon(GNight, 16), TileLabel(Dil.T("Gece ışığı")), Dil.T("Gece ışığı ayarları"), () => { Launch("ms-settings:nightlight"); HideFlyout(); });
+            var appSet = new QuickTile(Icon(GApps, 16), TileLabel(Dil.T("Ayarlar")), Dil.T("Winterdeck ayarları"), () => { HideFlyout(); OpenSettings?.Invoke(); });
+            var snip = new QuickTile(Icon("\uE8C6", 16), TileLabel(Dil.T("Ekran alıntısı")), Dil.T("Ekran alıntısı (Win+Shift+S)"), () => { HideFlyout(); Later(() => Launch("ms-screenclip:")); });
+            var cast = new QuickTile(Icon("\uEC15", 16), TileLabel(Dil.T("Yansıt")), Dil.T("Kablosuz ekrana yansıt (Win+K)"), () => { HideFlyout(); Later(() => Keys(0x5B, 0x4B)); });
+            var access = new QuickTile(Icon("\uE776", 16), TileLabel(Dil.T("Erişilebilirlik")), Dil.T("Erişilebilirlik ayarları"), () => { Launch("ms-settings:easeofaccess"); HideFlyout(); });
             foreach (var t in new[] { wifiTile, btTile, dndTile, soundTile, night, snip, cast, access, appSet }) tiles.Children.Add(t.Root);
             root.Children.Add(tiles);
 
@@ -87,8 +87,8 @@ namespace FloatingDock
             volRow.ColumnDefinitions.Add(new ColumnDefinition());
             volRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
             var muteBtn = Clickable(new Border { Width = 34, Height = 34, Child = volIcon }, () => { Audio.Muted = !Audio.Muted; SyncAudio(); });
-            muteBtn.ToolTip = "Sessize al / aç";
-            System.Windows.Automation.AutomationProperties.SetName(muteBtn, "Sessize al");
+            muteBtn.ToolTip = Dil.T("Sessize al / aç");
+            System.Windows.Automation.AutomationProperties.SetName(muteBtn, Dil.T("Sessize al"));
             volRow.Children.Add(muteBtn);
             volume.Margin = new Thickness(8, 0, 8, 0);
             Grid.SetColumn(volume, 1); volRow.Children.Add(volume);
@@ -109,7 +109,7 @@ namespace FloatingDock
             Grid.SetColumn(bright, 1); brightRow.Children.Add(bright);
             brightText.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(brightText, 2); brightRow.Children.Add(brightText);
-            bright.ValueChanged += v => { brightText.Text = "%" + (int)Math.Round(v * 100); brightApply.Stop(); brightApply.Start(); };
+            bright.ValueChanged += v => { brightText.Text = Dil.Pct((int)Math.Round(v * 100)); brightApply.Stop(); brightApply.Start(); };
             brightApply.Tick += (s, e) => { brightApply.Stop(); int v = (int)Math.Round(bright.Value * 100); Task.Run(() => Brightness.Set(v)); };
             root.Children.Add(brightRow);
 
@@ -126,17 +126,17 @@ namespace FloatingDock
             foreach (var el in new FrameworkElement[] { mediaArt, mt })
             {
                 el.Cursor = System.Windows.Input.Cursors.Hand;
-                el.ToolTip = "Oynatıcıyı aç";
+                el.ToolTip = Dil.T("Oynatıcıyı aç");
                 el.MouseLeftButtonUp += (s, e) => { e.Handled = true; HideFlyout(); Hub.OpenPlayer?.Invoke(); };
             }
             var mb = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            mb.Children.Add(IconButton(GPrev, "Önceki", () => Hub.Media.Prev(), 32, 12));
+            mb.Children.Add(IconButton(GPrev, Dil.T("Önceki"), () => Hub.Media.Prev(), 32, 12));
             var play = Clickable(new Border { Width = 36, Height = 36, Child = mediaPlayIcon }, () => Hub.Media.PlayPause(), 18);
-            play.ToolTip = "Oynat / duraklat";
-            System.Windows.Automation.AutomationProperties.SetName(play, "Oynat / duraklat");
+            play.ToolTip = Dil.T("Oynat / duraklat");
+            System.Windows.Automation.AutomationProperties.SetName(play, Dil.T("Oynat / duraklat"));
             play.Margin = new Thickness(2, 0, 2, 0);
             mb.Children.Add(play);
-            mb.Children.Add(IconButton(GNext, "Sonraki", () => Hub.Media.Next(), 32, 12));
+            mb.Children.Add(IconButton(GNext, Dil.T("Sonraki"), () => Hub.Media.Next(), 32, 12));
             Grid.SetColumn(mb, 2); mg.Children.Add(mb);
             mediaCard = Card(mg, 0);
             mediaCard.Margin = new Thickness(0, 12, 0, 0);
@@ -151,15 +151,15 @@ namespace FloatingDock
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var ht = new StackPanel { Orientation = Orientation.Horizontal };
-            ht.Children.Add(SectionTitle("Wi-Fi ağları"));
+            ht.Children.Add(SectionTitle(Dil.T("Wi-Fi ağları")));
             listStatus.Margin = new Thickness(10, 0, 0, 0);
             ht.Children.Add(listStatus);
             head.Children.Add(ht);
             refreshIcon.RenderTransformOrigin = new Point(0.5, 0.5);
             refreshIcon.RenderTransform = new RotateTransform();
             var refresh = Clickable(new Border { Width = 32, Height = 32, Child = refreshIcon }, () => _ = ScanAsync());
-            refresh.ToolTip = "Yeniden tara";
-            System.Windows.Automation.AutomationProperties.SetName(refresh, "Yeniden tara");
+            refresh.ToolTip = Dil.T("Yeniden tara");
+            System.Windows.Automation.AutomationProperties.SetName(refresh, Dil.T("Yeniden tara"));
             refresh.Margin = new Thickness(0, 0, 8, 0);
             Grid.SetColumn(refresh, 1); head.Children.Add(refresh);
             Grid.SetColumn(wifiToggle, 2); head.Children.Add(wifiToggle);
@@ -183,18 +183,18 @@ namespace FloatingDock
             var foot = new Grid { Margin = new Thickness(-6, 10, -6, -6) };
             foot.ColumnDefinitions.Add(new ColumnDefinition());
             foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var linkBtn = LinkButton(GSettings, "Ağ ve internet ayarları", () => { Launch("ms-settings:network"); HideFlyout(); });
+            var linkBtn = LinkButton(GSettings, Dil.T("Ağ ve internet ayarları"), () => { Launch("ms-settings:network"); HideFlyout(); });
             foot.Children.Add(wifiLink = linkBtn);
-            foot.Children.Add(btLink = LinkButton(GSettings, "Bluetooth ayarları", () => { Launch("ms-settings:bluetooth"); HideFlyout(); }));
+            foot.Children.Add(btLink = LinkButton(GSettings, Dil.T("Bluetooth ayarları"), () => { Launch("ms-settings:bluetooth"); HideFlyout(); }));
             btLink.Visibility = Visibility.Collapsed;
             var right = new StackPanel { Orientation = Orientation.Horizontal };
             var bp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 7, 10, 7) };
             bp.Children.Add(batteryIcon); batteryText.Margin = new Thickness(6, 0, 0, 0); bp.Children.Add(batteryText);
             batteryBtn = Clickable(bp, () => { Launch("ms-settings:batterysaver"); HideFlyout(); });
-            batteryBtn.ToolTip = "Pil ayarları";
+            batteryBtn.ToolTip = Dil.T("Pil ayarları");
             batteryBtn.Visibility = Visibility.Collapsed;
             right.Children.Add(batteryBtn);
-            right.Children.Add(IconButton("\uE7F5", "Ses ayarları", () => { Launch("ms-settings:sound"); HideFlyout(); }));
+            right.Children.Add(IconButton("\uE7F5", Dil.T("Ses ayarları"), () => { Launch("ms-settings:sound"); HideFlyout(); }));
             Grid.SetColumn(right, 1); foot.Children.Add(right);
             root.Children.Add(foot);
 
@@ -258,7 +258,7 @@ namespace FloatingDock
             if (v < 0) { brightRow.Visibility = Visibility.Collapsed; return; }
             brightRow.Visibility = Visibility.Visible;
             if (!bright.Dragging) bright.Value = v / 100.0;
-            brightText.Text = "%" + v;
+            brightText.Text = Dil.Pct(v);
         }
 
         void UpdateBattery()
@@ -266,7 +266,7 @@ namespace FloatingDock
             if (!Battery.HasBattery) { batteryBtn.Visibility = Visibility.Collapsed; return; }
             int p = Battery.Percent;
             batteryBtn.Visibility = Visibility.Visible;
-            batteryText.Text = "%" + p;
+            batteryText.Text = Dil.Pct(p);
             // Segoe Fluent pil ikonlari: EBA0 (bos) .. EBAA (dolu); sarj: EBAB..EBB5
             int step = Math.Clamp((int)Math.Round(p / 10.0), 0, 10);
             batteryIcon.Text = ((char)((Battery.Charging ? 0xEBAB : 0xEBA0) + step)).ToString();
@@ -328,7 +328,7 @@ namespace FloatingDock
             bool muted = Audio.Muted;
             if (v < 0)
             {
-                soundTileSub.Text = "Ses yok"; volText.Text = "—"; volume.IsEnabled = false;
+                soundTileSub.Text = Dil.T("Ses yok"); volText.Text = "—"; volume.IsEnabled = false;
                 SetTileActive(soundTile, false);
                 return;
             }
@@ -336,8 +336,8 @@ namespace FloatingDock
             int pct = (int)Math.Round(v * 100);
             string g = muted || pct == 0 ? GMute : pct < 34 ? GVol1 : pct < 67 ? GVol2 : GVol3;
             volIcon.Text = g; soundTileIcon.Text = g;
-            volText.Text = "%" + pct;
-            soundTileSub.Text = muted ? "Sessiz" : "Ses açık";
+            volText.Text = Dil.Pct(pct);
+            soundTileSub.Text = muted ? Dil.T("Sessiz") : Dil.T("Ses açık");
             volume.Opacity = muted ? 0.45 : 1;
             SetTileActive(soundTile, !muted);
         }
@@ -354,13 +354,13 @@ namespace FloatingDock
                 if (apps.Count == 0) return;
                 var hg = new Grid();
                 hg.ColumnDefinitions.Add(new ColumnDefinition()); hg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                hg.Children.Add(Text("Uygulama sesleri", Theme.Caption, Theme.TextSecondary, FontWeights.SemiBold));
+                hg.Children.Add(Text(Dil.T("Uygulama sesleri"), Theme.Caption, Theme.TextSecondary, FontWeights.SemiBold));
                 var chev = Icon(Settings.Current.MixerOpen ? "\uE70E" : "\uE70D", 10, Theme.TextTertiary);
                 var cnt = new StackPanel { Orientation = Orientation.Horizontal };
-                cnt.Children.Add(Text(apps.Count + " uygulama  ", Theme.Caption, Theme.TextTertiary)); cnt.Children.Add(chev);
+                cnt.Children.Add(Text(Dil.F("{0} uygulama  ", apps.Count), Theme.Caption, Theme.TextTertiary)); cnt.Children.Add(chev);
                 Grid.SetColumn(cnt, 1); hg.Children.Add(cnt);
                 var head = Clickable(new Border { Padding = new Thickness(10, 6, 10, 6), Child = hg }, () => { Settings.Current.MixerOpen = !Settings.Current.MixerOpen; Settings.Current.SaveQuiet(); mixSig = null; RefreshMixer(); });
-                System.Windows.Automation.AutomationProperties.SetName(head, "Uygulama sesleri, " + apps.Count + " uygulama");
+                System.Windows.Automation.AutomationProperties.SetName(head, Dil.F("Uygulama sesleri, {0} uygulama", apps.Count));
                 head.Margin = new Thickness(34, 0, 0, 0);
                 mixer.Children.Add(head);
                 if (!Settings.Current.MixerOpen) return;
@@ -378,13 +378,13 @@ namespace FloatingDock
                     ic.Children.Add(img); ic.Children.Add(muteMark);
                     if (a.Exe != null) _ = SetIcon(img, a.Exe); else ic.Children.Insert(0, Icon(GVol2, 14, Theme.TextSecondary));
                     var btn = Clickable(ic, () => { bool m = !(Audio.Apps().FirstOrDefault(x => x.Process == proc)?.Muted ?? false); Audio.SetAppMute(proc, m); mixSig = sig; UpdateMixer(); });
-                    btn.ToolTip = name + ": sessize al / aç";
-                    System.Windows.Automation.AutomationProperties.SetName(btn, name + " sessize al");
+                    btn.ToolTip = Dil.F("{0}: sessize al / aç", name);
+                    System.Windows.Automation.AutomationProperties.SetName(btn, Dil.F("{0} sessize al", name));
                     row.Children.Add(btn);
                     var label = Text(name, Theme.Caption, Theme.TextSecondary); label.Margin = new Thickness(6, 0, 4, 0); label.ToolTip = name;
                     Grid.SetColumn(label, 1); row.Children.Add(label);
-                    var sl = new GlowSlider(name + " ses düzeyi") { Margin = new Thickness(4, 0, 8, 0) };
-                    sl.ValueChanged += v => { Audio.SetAppVolume(proc, (float)v); if (mixRows.TryGetValue(proc, out var r)) { r.pct.Text = "%" + (int)Math.Round(v * 100); r.icon.Visibility = Visibility.Collapsed; } };
+                    var sl = new GlowSlider(Dil.F("{0} ses düzeyi", name)) { Margin = new Thickness(4, 0, 8, 0) };
+                    sl.ValueChanged += v => { Audio.SetAppVolume(proc, (float)v); if (mixRows.TryGetValue(proc, out var r)) { r.pct.Text = Dil.Pct((int)Math.Round(v * 100)); r.icon.Visibility = Visibility.Collapsed; } };
                     Grid.SetColumn(sl, 2); row.Children.Add(sl);
                     var pct = Text("", Theme.Caption, Theme.TextSecondary); pct.HorizontalAlignment = HorizontalAlignment.Right;
                     Grid.SetColumn(pct, 3); row.Children.Add(pct);
@@ -401,7 +401,7 @@ namespace FloatingDock
             {
                 if (!mixRows.TryGetValue(a.Process, out var r)) continue;
                 if (!r.slider.Dragging) r.slider.Value = a.Volume;
-                r.pct.Text = "%" + (int)Math.Round(a.Volume * 100);
+                r.pct.Text = Dil.Pct((int)Math.Round(a.Volume * 100));
                 r.icon.Visibility = a.Muted ? Visibility.Visible : Visibility.Collapsed;
                 r.slider.Opacity = a.Muted ? 0.45 : 1;
             }
@@ -444,15 +444,15 @@ namespace FloatingDock
             }
             catch { }
             if (!ok) { Launch("ms-settings:network-wifi"); return; } // izin yoksa Windows ayarlarini ac
-            if (on) { listStatus.Text = "açılıyor…"; await Task.Delay(2500); await ScanAsync(); }
+            if (on) { listStatus.Text = Dil.T("açılıyor…"); await Task.Delay(2500); await ScanAsync(); }
         }
 
         void UpdateWifiTile()
         {
             wifiToggle.IsOn = wifiOn && hasWifi;
             var cur = nets.FirstOrDefault(n => n.Connected);
-            if (!hasWifi) wifiTileSub.Text = "Wi-Fi yok";
-            else if (!wifiOn) wifiTileSub.Text = "Wi-Fi kapalı";
+            if (!hasWifi) wifiTileSub.Text = Dil.T("Wi-Fi yok");
+            else if (!wifiOn) wifiTileSub.Text = Dil.T("Wi-Fi kapalı");
             else wifiTileSub.Text = cur?.Ssid ?? "Wi-Fi";
             wifiTileIcon.Text = cur != null ? SignalGlyph(cur.Signal) : GWifi;
             wifiTileIcon.Opacity = wifiOn ? 1 : 0.5;
@@ -485,7 +485,7 @@ namespace FloatingDock
             var rt = (RotateTransform)refreshIcon.RenderTransform;
             if (on) rt.BeginAnimation(RotateTransform.AngleProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
             else rt.BeginAnimation(RotateTransform.AngleProperty, null);
-            listStatus.Text = on ? "taranıyor…" : "";
+            listStatus.Text = on ? Dil.T("taranıyor…") : "";
         }
 
         static string SignalGlyph(int s) => s >= 75 ? GWifi : s >= 50 ? GWifi3 : s >= 25 ? GWifi2 : GWifi1;
@@ -494,9 +494,9 @@ namespace FloatingDock
         {
             Fit();
             netList.Children.Clear();
-            if (!hasWifi) { netList.Children.Add(Empty("Bu bilgisayarda Wi-Fi adaptörü bulunamadı.")); return; }
-            if (!wifiOn) { netList.Children.Add(Empty("Wi-Fi kapalı. Açmak için anahtarı kullan.")); return; }
-            if (nets.Count == 0) { netList.Children.Add(Empty("Ağ aranıyor…")); return; }
+            if (!hasWifi) { netList.Children.Add(Empty(Dil.T("Bu bilgisayarda Wi-Fi adaptörü bulunamadı."))); return; }
+            if (!wifiOn) { netList.Children.Add(Empty(Dil.T("Wi-Fi kapalı. Açmak için anahtarı kullan."))); return; }
+            if (nets.Count == 0) { netList.Children.Add(Empty(Dil.T("Ağ aranıyor…"))); return; }
             foreach (var n in nets) netList.Children.Add(Row(n));
         }
 
@@ -531,11 +531,11 @@ namespace FloatingDock
 
             var txt = new StackPanel { Margin = new Thickness(6, 0, 0, 0) };
             txt.Children.Add(Text(n.Ssid, Theme.BodyLarge, Theme.TextPrimary, n.Connected ? FontWeights.SemiBold : FontWeights.Normal));
-            string sub = n.Connected ? "Bağlı" + (n.Secured ? ", güvenli" : "")
-                       : busySsid == n.Ssid ? "Bağlanıyor…"
+            string sub = n.Connected ? Dil.F("Bağlı{0}", n.Secured ? Dil.T(", güvenli") : "")
+                       : busySsid == n.Ssid ? Dil.T("Bağlanıyor…")
                        : errorSsid == n.Ssid ? errorText
-                       : n.HasProfile ? "Kayıtlı" + (n.Secured ? ", güvenli" : "")
-                       : n.Secured ? "Güvenli" : "Açık ağ";
+                       : n.HasProfile ? Dil.F("Kayıtlı{0}", n.Secured ? Dil.T(", güvenli") : "")
+                       : n.Secured ? Dil.T("Güvenli") : Dil.T("Açık ağ");
             var subTb = Text(sub, Theme.Caption, Theme.TextSecondary);
             if (errorSsid == n.Ssid && !n.Connected) subTb.Foreground = Theme.Brush(Theme.Danger);
             if (n.Connected) subTb.Foreground = Theme.Brush(Theme.Success);
@@ -549,7 +549,7 @@ namespace FloatingDock
             }
             else
             {
-                var pct = Text("%" + n.Signal, Theme.Caption, Theme.TextTertiary);
+                var pct = Text(Dil.Pct(n.Signal), Theme.Caption, Theme.TextTertiary);
                 Grid.SetColumn(pct, 2); g.Children.Add(pct);
             }
             stack.Children.Add(g);
@@ -583,16 +583,16 @@ namespace FloatingDock
             if (n.Connected)
             {
                 var b = new WrapPanel();
-                b.Children.Add(SecondaryButton("Bağlantıyı kes", () => { Wlan.Disconnect(); expanded = null; _ = Later(1200); }));
+                b.Children.Add(SecondaryButton(Dil.T("Bağlantıyı kes"), () => { Wlan.Disconnect(); expanded = null; _ = Later(1200); }));
                 p.Children.Add(b);
                 return p;
             }
             if (!n.Supported)
             {
-                var t = Text("Bu ağ kurumsal oturum açma istiyor; Windows ayarlarından bağlan.", Theme.Caption + 0.5, Theme.TextSecondary);
+                var t = Text(Dil.T("Bu ağ kurumsal oturum açma istiyor; Windows ayarlarından bağlan."), Theme.Caption + 0.5, Theme.TextSecondary);
                 t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 0, 8);
                 p.Children.Add(t);
-                p.Children.Add(SecondaryButton("Ayarları aç", () => { Launch("ms-settings:network-wifi"); HideFlyout(); }));
+                p.Children.Add(SecondaryButton(Dil.T("Ayarları aç"), () => { Launch("ms-settings:network-wifi"); HideFlyout(); }));
                 return p;
             }
             bool needPw = n.Secured && !n.HasProfile;
@@ -609,8 +609,8 @@ namespace FloatingDock
                     Padding = new Thickness(2, 6, 2, 6),
                     SelectionBrush = Theme.Brush(Accent)
                 };
-                System.Windows.Automation.AutomationProperties.SetName(pwBox, "Ağ güvenlik anahtarı");
-                var hint = Text("Ağ güvenlik anahtarı", Theme.Body, Theme.TextTertiary);
+                System.Windows.Automation.AutomationProperties.SetName(pwBox, Dil.T("Ağ güvenlik anahtarı"));
+                var hint = Text(Dil.T("Ağ güvenlik anahtarı"), Theme.Body, Theme.TextTertiary);
                 hint.IsHitTestVisible = false;
                 hint.Margin = new Thickness(4, 0, 0, 0);
                 pwBox.PasswordChanged += (s, e) => hint.Visibility = pwBox.Password.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -619,13 +619,13 @@ namespace FloatingDock
                 box.Children.Add(pwBox); box.Children.Add(hint);
                 // goz: yazdigini goster. Yazilar iki kutuda ayni kalir, baglanan hep PasswordBox'i okur
                 var seen = new TextBox { FontSize = Theme.BodyLarge, FontFamily = UiFont, Foreground = Theme.Fg(), CaretBrush = Theme.Fg(), Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(2, 6, 2, 6), SelectionBrush = Theme.Brush(Accent), Visibility = Visibility.Collapsed };
-                System.Windows.Automation.AutomationProperties.SetName(seen, "Ağ güvenlik anahtarı, görünür");
+                System.Windows.Automation.AutomationProperties.SetName(seen, Dil.T("Ağ güvenlik anahtarı, görünür"));
                 var pb = pwBox;
                 seen.TextChanged += (s, e) => { if (pb.Password != seen.Text) pb.Password = seen.Text; };
                 seen.KeyDown += (s, e) => { if (e.Key == Key.Enter) DoConnect(n); };
                 box.ColumnDefinitions.Add(new ColumnDefinition()); box.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 box.Children.Add(seen);
-                var eye = IconButton("\uE7B3", "Şifreyi göster", () =>
+                var eye = IconButton("\uE7B3", Dil.T("Şifreyi göster"), () =>
                 {
                     bool show = seen.Visibility != Visibility.Visible;
                     if (show) seen.Text = pb.Password;
@@ -650,10 +650,10 @@ namespace FloatingDock
                 p.Children.Add(field);
             }
             var btns = new WrapPanel();
-            btns.Children.Add(PrimaryButton("Bağlan", () => DoConnect(n)));
+            btns.Children.Add(PrimaryButton(Dil.T("Bağlan"), () => DoConnect(n)));
             if (n.HasProfile)
             {
-                var f = SecondaryButton("Unut", () => { Wlan.Forget(n); expanded = null; _ = Later(600); });
+                var f = SecondaryButton(Dil.T("Unut"), () => { Wlan.Forget(n); expanded = null; _ = Later(600); });
                 f.Margin = new Thickness(8, 0, 0, 0);
                 btns.Children.Add(f);
             }
@@ -673,7 +673,7 @@ namespace FloatingDock
             string pw = pwBox?.Password;
             if (n.Secured && !n.HasProfile && (pw == null || pw.Length < 8))
             {
-                errorSsid = n.Ssid; errorText = "Şifre en az 8 karakter olmalı";
+                errorSsid = n.Ssid; errorText = Dil.T("Şifre en az 8 karakter olmalı");
                 RenderList(); FocusPassword();
                 return;
             }
@@ -685,7 +685,7 @@ namespace FloatingDock
             if (!ok)
             {
                 errorSsid = n.Ssid; if (!n.HasProfile) retry = (n.Ssid, pw);
-                errorText = n.HasProfile ? "Bağlanılamadı" : "Bağlanılamadı — şifre yanlış olabilir";
+                errorText = n.HasProfile ? Dil.T("Bağlanılamadı") : Dil.T("Bağlanılamadı — şifre yanlış olabilir");
                 expanded = n.HasProfile ? null : n.Ssid;
             }
             nets = await Task.Run(Wlan.List);

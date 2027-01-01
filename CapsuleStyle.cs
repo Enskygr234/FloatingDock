@@ -17,34 +17,34 @@ namespace FloatingDock
     {
         static readonly (string key, string name, string desc)[] all =
         {
-            ("classic", "Klasik", "Sade, koyu kapsül"), ("snow", "Kar Cam", "Açık, buzlu cam"), ("rings", "Halkalı", "Değerler dolan halkalarla"),
-            ("pulse", "Nabız", "Saat ve şarkı, altından vuran ışık müzikle nefes alır"),
-            ("glow", "Kutup Işığı", "Koyu kapsül, kenarında dönen renkler"),
-            ("orbit", "Yörünge", "Kenarında ışık kuyruklu yıldız gibi dolanır"),
-            ("neon", "Neon Çizgi", "Işıyan mavi mor kenar"), ("clock", "Saat Ortada", "Büyük saat, bilgiler iki yanda"),
-            ("sakura", "Sakura", "Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür"),
-            ("cloud", "Bulut", "Gök mavisi, minik bulutlu"),
-            ("candy", "Şeker", "Pembe mor, renkli şekerler"),
-            ("berry", "Çilek", "Çilekli tatlı pembe"),
-            ("meadow", "Papatya", "Yeşil çayır, papatyalar"),
-            ("night", "Yıldızlı Gece", "Lacivert gökyüzü, ay ve parlayan yıldızlar"),
-            ("aurora", "Kuzey Işıkları", "Yeşilden mora akan gece göğü, yıldızlar kırpışır"),
-            ("ocean", "Okyanus", "Derin mavi su, baloncuklar yukarı çıkar"),
-            ("sunset", "Gün Batımı", "Turuncudan mora, batan güneşle"),
-            ("autumn", "Sonbahar", "Sıcak kahve tonları, yapraklar dökülür"),
-            ("terminal", "Terminal", "Siyah ekran, yeşil yazı, akan 0 ve 1'ler"),
-            ("galaxy", "Galaksi", "Mor uzay, halkalı gezegen"),
-            ("gold", "Altın", "Siyah üstüne altın, elmaslı"),
-            ("lava", "Lav", "Közden turuncu, kıvılcımlar yükselir"),
-            ("coffee", "Kahve", "Sütlü kahve, buharı tüten fincan"),
-            ("rainbow", "Gökkuşağı", "Pastel renkler, gökkuşaklı"),
-            ("pixel", "Piksel", "Eski oyunlar gibi, piksel kalpli"),
-            ("newyear", "Yılbaşı", "Kırmızı, süslü, kar yağar. 1 Aralık – 10 Ocak arası"),
+            ("classic", Dil.T("Klasik"), Dil.T("Sade, koyu kapsül")), ("snow", Dil.T("Kar Cam"), Dil.T("Açık, buzlu cam")), ("rings", Dil.T("Halkalı"), Dil.T("Değerler dolan halkalarla")),
+            ("pulse", Dil.T("Nabız"), Dil.T("Saat ve şarkı, altından vuran ışık müzikle nefes alır")),
+            ("glow", Dil.T("Kutup Işığı"), Dil.T("Koyu kapsül, kenarında dönen renkler")),
+            ("orbit", Dil.T("Yörünge"), Dil.T("Kenarında ışık kuyruklu yıldız gibi dolanır")),
+            ("neon", Dil.T("Neon Çizgi"), Dil.T("Işıyan mavi mor kenar")), ("clock", Dil.T("Saat Ortada"), Dil.T("Büyük saat, bilgiler iki yanda")),
+            ("sakura", "Sakura", Dil.T("Pembe kiraz çiçekleri, üstüne gelince yaprak süzülür")),
+            ("cloud", Dil.T("Bulut"), Dil.T("Gök mavisi, minik bulutlu")),
+            ("candy", Dil.T("Şeker"), Dil.T("Pembe mor, renkli şekerler")),
+            ("berry", Dil.T("Çilek"), Dil.T("Çilekli tatlı pembe")),
+            ("meadow", Dil.T("Papatya"), Dil.T("Yeşil çayır, papatyalar")),
+            ("night", Dil.T("Yıldızlı Gece"), Dil.T("Lacivert gökyüzü, ay ve parlayan yıldızlar")),
+            ("aurora", Dil.T("Kuzey Işıkları"), Dil.T("Yeşilden mora akan gece göğü, yıldızlar kırpışır")),
+            ("ocean", Dil.T("Okyanus"), Dil.T("Derin mavi su, baloncuklar yukarı çıkar")),
+            ("sunset", Dil.T("Gün Batımı"), Dil.T("Turuncudan mora, batan güneşle")),
+            ("autumn", Dil.T("Sonbahar"), Dil.T("Sıcak kahve tonları, yapraklar dökülür")),
+            ("terminal", "Terminal", Dil.T("Siyah ekran, yeşil yazı, akan 0 ve 1'ler")),
+            ("galaxy", Dil.T("Galaksi"), Dil.T("Mor uzay, halkalı gezegen")),
+            ("gold", Dil.T("Altın"), Dil.T("Siyah üstüne altın, elmaslı")),
+            ("lava", Dil.T("Lav"), Dil.T("Közden turuncu, kıvılcımlar yükselir")),
+            ("coffee", Dil.T("Kahve"), Dil.T("Sütlü kahve, buharı tüten fincan")),
+            ("rainbow", Dil.T("Gökkuşağı"), Dil.T("Pastel renkler, gökkuşaklı")),
+            ("pixel", Dil.T("Piksel"), Dil.T("Eski oyunlar gibi, piksel kalpli")),
+            ("newyear", Dil.T("Yılbaşı"), Dil.T("Kırmızı, süslü, kar yağar. 1 Aralık – 10 Ocak arası")),
         };
 
         /// <summary>Yilbasi stili gecici: 1 Aralik - 10 Ocak.</summary>
         public static bool NewYearSeason { get { var d = DateTime.Now; return d.Month == 12 || (d.Month == 1 && d.Day <= 10); } }
-        public static (string key, string name, string desc)[] All => Settings.Current.OwnThemes.Select(t => ("own:" + t.Id, t.Name, "Kendi teman")).Concat(all.Where(a => a.key != "newyear" || NewYearSeason)).ToArray();
+        public static (string key, string name, string desc)[] All => Settings.Current.OwnThemes.Select(t => ("own:" + t.Id, t.Name, Dil.T("Kendi teman"))).Concat(all.Where(a => a.key != "newyear" || NewYearSeason)).ToArray();
 
         /// <summary>Yilbasi bitince kullanicinin onceki stiline doner.</summary>
         public static string Now
@@ -228,7 +228,7 @@ namespace FloatingDock
             int n = 0;
             foreach (var m in items)
             {
-                var c = WaveBrush(st) ?? B(m.label == "RAM" ? 0xB59BFFu : m.label == "Telefon" ? 0x7FE0B5u : 0x8FD3FFu);
+                var c = WaveBrush(st) ?? B(m.label == "RAM" ? 0xB59BFFu : m.label == Dil.T("Telefon") ? 0x7FE0B5u : 0x8FD3FFu);
                 var r = Ring(m.pct, m.hot ? hot : c, m.label, m.value, ink, dim, m.hot ? hot : ink, track);
                 ((FrameworkElement)r.Children[1]).MinWidth = 32; r.Background = Brushes.Transparent; r.ToolTip = m.tip; ToolTipService.SetPlacement(r, System.Windows.Controls.Primitives.PlacementMode.Bottom); ToolTipService.SetVerticalOffset(r, 14); ToolTipService.SetInitialShowDelay(r, 900); r.Margin = new Thickness(n++ == 0 ? 0 : 12, 0, 0, 0); row.Children.Add(r);
             }
@@ -368,7 +368,7 @@ namespace FloatingDock
                 bool first = i == 0;
                 if (st == "rings" && RingOf(p, out double pct, out uint color))
                 {
-                    var r = Ring(pct, p.hot ? hot : B(color), p.key == "cpu" ? (p.value.EndsWith("°", StringComparison.Ordinal) ? "CPU ısı" : "CPU") : p.label, p.value, ink, dim, p.hot ? hot : ink);
+                    var r = Ring(pct, p.hot ? hot : B(color), p.key == "cpu" ? (p.value.EndsWith("°", StringComparison.Ordinal) ? Dil.T("CPU ısı") : "CPU") : p.label, p.value, ink, dim, p.hot ? hot : ink);
                     r.Margin = new Thickness(first ? -6 : 16, 0, 0, 0); row.Children.Add(r); ringBefore = true;
                     continue;
                 }

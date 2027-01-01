@@ -198,17 +198,17 @@ namespace FloatingDock
                 {
                     Title = string.IsNullOrWhiteSpace(b.Title) ? b.Info : b.Title,
                     Body = string.IsNullOrWhiteSpace(b.Title) ? "" : b.Info,
-                    AppName = b.NotifyIcon?.Title?.Split('\n')[0] ?? "Bildirim",
+                    AppName = b.NotifyIcon?.Title?.Split('\n')[0] ?? Dil.T("Bildirim"),
                     Image = b.NotifyIcon?.Icon ?? b.Icon,
                     OnClick = () => { try { b.Click(); } catch { } }
                 });
             }));
             // hava durumu: yagis yaklasiyor (rahatsiz etme acikken yalniz gecmise yazilir)
             Weather.RainAlert += (title, text) => Dispatcher.BeginInvoke(new Action(() =>
-                Enqueue(new NotificationInfo { Title = title, Body = text, AppName = "Hava durumu", Glyph = "" })));
+                Enqueue(new NotificationInfo { Title = title, Body = text, AppName = Dil.T("Hava durumu"), Glyph = "" })));
             // dock'taki Spotify ikonunda tekerlek: yalniz o uygulamanin sesi
             Hub.AppVolumeShown += (app, v) => Dispatcher.BeginInvoke(new Action(() =>
-                ShowOsd(v <= 0.001f ? "" : "", v, app + " %" + (int)Math.Round(v * 100))));
+                ShowOsd(v <= 0.001f ? "" : "", v, app + " " + Dil.Pct((int)Math.Round(v * 100)))));
             Hub.PhoneNote += n => Dispatcher.BeginInvoke(new Action(() => Enqueue(n)));
             Hub.NoteDismissed += () => Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -234,7 +234,7 @@ namespace FloatingDock
                 }
                 var label = Pomodoro.LastLabel;
                 try { System.Media.SystemSounds.Exclamation.Play(); } catch { }
-                ShowLocal(new NotificationInfo { Title = "Süre doldu", Body = label, AppName = "Zamanlayıcı", Glyph = "" }, 10);
+                ShowLocal(new NotificationInfo { Title = Dil.T("Süre doldu"), Body = label, AppName = Dil.T("Zamanlayıcı"), Glyph = "" }, 10);
             };
 
             PhoneSync.Changed += () => Dispatcher.BeginInvoke(new Action(OnPhone));
@@ -270,21 +270,21 @@ namespace FloatingDock
             pill.LostMouseCapture += (s, e) => EndDrag();
             pill.MouseLeftButtonUp += (s, e) => { if (!Settings.Current.GlassPanel || dragging || (DateTime.Now - recPress).TotalMilliseconds < 1500 || state is not ("status" or "statusx")) return; e.Handled = true; OpenPanel(); };
             var menu = new System.Windows.Controls.ContextMenu();
-            var center = new MenuItem { Header = "Adayı ortaya al" };
+            var center = new MenuItem { Header = Dil.T("Adayı ortaya al") };
             center.Click += (s, e) => { Settings.Current.IslandX = 0.5; Settings.Current.SaveQuiet(); Place(); };
             menu.Items.Add(center);
-            var opts = new MenuItem { Header = "Üst kapsül ayarları…" };
+            var opts = new MenuItem { Header = Dil.T("Üst kapsül ayarları…") };
             opts.Click += (s, e) => PersonalizationCenter.Open("ust");
-            var panel = new MenuItem { Header = "Denetim ekranı" }; panel.Click += (s, e) => Dispatcher.BeginInvoke(new Action(OpenPanel), DispatcherPriority.ApplicationIdle); menu.Items.Add(panel);
+            var panel = new MenuItem { Header = Dil.T("Denetim ekranı") }; panel.Click += (s, e) => Dispatcher.BeginInvoke(new Action(OpenPanel), DispatcherPriority.ApplicationIdle); menu.Items.Add(panel);
             var pomo = new MenuItem();
             pomo.Click += (s, e) => { if (Pomodoro.On) IslandTimer.Stop(); else Pomodoro.Start(); };
-            menu.Opened += (s, e) => pomo.Header = Pomodoro.On ? "Pomodoro'yu bitir" : "Pomodoro başlat (" + Settings.Current.PomoWork + " dk)";
-            var colorItem = new MenuItem { Header = "Renk seçici" };
+            menu.Opened += (s, e) => pomo.Header = Pomodoro.On ? Dil.T("Pomodoro'yu bitir") : Dil.F("Pomodoro başlat ({0} dk)", Settings.Current.PomoWork);
+            var colorItem = new MenuItem { Header = Dil.T("Renk seçici") };
             colorItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(ColorPicker.Start), DispatcherPriority.ApplicationIdle); // menu kapansin, goruntuye girmesin
             var petItem = new MenuItem(); petItem.Click += (s, e) => { Settings.Current.Pet = !Settings.Current.Pet; Settings.Current.Save(); };
-            var recItem = new MenuItem(); recItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(Recorder.Toggle), DispatcherPriority.ApplicationIdle); menu.Opened += (s, e) => recItem.Header = Recorder.Busy ? "Ekran kaydını durdur" : "Ekran kaydı";
-            menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? "Surat yukarıda kalsın" : "Suratı dock'a sal";
-            var calm = new MenuItem { Header = "Sakin mod", IsCheckable = true, ToolTip = "Küçük haberler susar; mesajlar, alarm ve kamera uyarısı kalır" };
+            var recItem = new MenuItem(); recItem.Click += (s, e) => Dispatcher.BeginInvoke(new Action(Recorder.Toggle), DispatcherPriority.ApplicationIdle); menu.Opened += (s, e) => recItem.Header = Recorder.Busy ? Dil.T("Ekran kaydını durdur") : Dil.T("Ekran kaydı");
+            menu.Opened += (s, e) => petItem.Header = Settings.Current.Pet ? Dil.T("Surat yukarıda kalsın") : Dil.T("Suratı dock'a sal");
+            var calm = new MenuItem { Header = Dil.T("Sakin mod"), IsCheckable = true, ToolTip = Dil.T("Küçük haberler susar; mesajlar, alarm ve kamera uyarısı kalır") };
             calm.Click += (s, e) => { Settings.Current.CalmMode = calm.IsChecked; Settings.Current.Save(); };
             menu.Opened += (s, e) => calm.IsChecked = Settings.Current.CalmMode;
             menu.Items.Insert(0, calm); menu.Items.Insert(0, petItem); menu.Items.Insert(0, pomo); menu.Items.Insert(1, recItem); menu.Items.Insert(2, colorItem); menu.Items.Insert(5, new Separator());
@@ -358,14 +358,14 @@ namespace FloatingDock
             if (t != null)
             {
                 trName.Text = t.Value.name; trGlyph.Text = t.Value.incoming ? "\uE896" : "\uE898";
-                trPct.Text = "%" + (int)Math.Round(100 * Math.Clamp(t.Value.progress, 0, 1));
+                trPct.Text = Dil.Pct((int)Math.Round(100 * Math.Clamp(t.Value.progress, 0, 1)));
                 trFill.Width = TrackW * Math.Clamp(t.Value.progress, 0, 1);
             }
             bool ch = PhoneSync.Connected && PhoneSync.Charging;
             if (phoneSeen && ch && !phoneCharging && PhoneSync.Battery >= 0 && Settings.Current.TopSmart && !Settings.Current.DoNotDisturb && !Settings.Current.CalmMode)
             {
                 ShowBattery(PhoneSync.Battery, true, 4);
-                batTitle.Text = "Telefon şarj oluyor";
+                batTitle.Text = Dil.T("Telefon şarj oluyor");
             }
             if (PhoneSync.Connected && PhoneSync.Battery >= 0) { phoneSeen = true; phoneCharging = ch; } else if (!PhoneSync.Connected) phoneSeen = false;
             ApplyState();
@@ -402,12 +402,12 @@ namespace FloatingDock
         void UpdateStrip()
         {
             var l = new List<(string label, double pct, string value, bool hot, string tip)>();
-            var heavy = HeavyApp.Name == null ? "Yoran uygulama yok, bilgisayar rahat" : "En çok yoran: " + HeavyApp.Name + "  %" + HeavyApp.Percent;
-            l.Add(("CPU", Sensors.Cpu, "%" + Sensors.Cpu, Sensors.Cpu >= 90, heavy));
-            l.Add(("RAM", Sensors.Ram, "%" + Sensors.Ram, Sensors.Ram >= 92, "Bellek: " + Sensors.RamUsedGb.ToString("0.0") + " / " + Math.Round(Sensors.RamTotalGb) + " GB"));
-            if (Sensors.CpuTemp is { } t) l.Add(("CPU ısı", t, Deg(t), IsHot, "Kaynak: " + Sensors.Source));
-            if (Sensors.GpuTemp is { } g) l.Add(("GPU ısı", g, Deg(g), g >= Settings.Current.TopHot, "Ekran kartı sıcaklığı"));
-            if (PhoneSync.Connected && PhoneSync.Battery >= 0) l.Add(("Telefon", PhoneSync.Battery, "%" + PhoneSync.Battery, PhoneSync.Battery <= 15 && !PhoneSync.Charging, PhoneSync.Charging ? "Telefon şarj oluyor" : "Telefonun pili"));
+            var heavy = HeavyApp.Name == null ? Dil.T("Yoran uygulama yok, bilgisayar rahat") : Dil.F("En çok yoran: {0}  %{1}", HeavyApp.Name, HeavyApp.Percent);
+            l.Add(("CPU", Sensors.Cpu, Dil.Pct(Sensors.Cpu), Sensors.Cpu >= 90, heavy));
+            l.Add(("RAM", Sensors.Ram, Dil.Pct(Sensors.Ram), Sensors.Ram >= 92, Dil.F("Bellek: {0} / {1} GB", Sensors.RamUsedGb.ToString("0.0"), Math.Round(Sensors.RamTotalGb))));
+            if (Sensors.CpuTemp is { } t) l.Add((Dil.T("CPU ısı"), t, Deg(t), IsHot, Dil.F("Kaynak: {0}", Sensors.Source)));
+            if (Sensors.GpuTemp is { } g) l.Add((Dil.T("GPU ısı"), g, Deg(g), g >= Settings.Current.TopHot, Dil.T("Ekran kartı sıcaklığı")));
+            if (PhoneSync.Connected && PhoneSync.Battery >= 0) l.Add((Dil.T("Telefon"), PhoneSync.Battery, Dil.Pct(PhoneSync.Battery), PhoneSync.Battery <= 15 && !PhoneSync.Charging, PhoneSync.Charging ? Dil.T("Telefon şarj oluyor") : Dil.T("Telefonun pili")));
             var sig = CapsuleStyle.Now + string.Join("|", l); if (sig == stripSig) return;
             stripSig = sig; CapsuleStyle.Meters(meters, CapsuleStyle.Now, l); stripTask.Foreground = stripSet.Foreground = CapsuleStyle.InkOf(CapsuleStyle.Now);
             if (stripCount != l.Count) { stripCount = l.Count; if (state == "statusx") state = ""; } // genislik yeniden hesaplansin
@@ -436,17 +436,17 @@ namespace FloatingDock
                         double? t = Sensors.CpuTemp ?? (sample ? 54 : null);
                         bool temp = s.TopTemp && t != null;
                         if (temp) l.Add((k, "CPU", Deg(t), t >= s.TopHot));
-                        if (s.TopCpu) l.Add((k, temp ? "" : "CPU", "%" + Sensors.Cpu, false));
+                        if (s.TopCpu) l.Add((k, temp ? "" : "CPU", Dil.Pct(Sensors.Cpu), false));
                         break;
-                    case "ram": if (s.TopRam) l.Add((k, "RAM", "%" + Sensors.Ram, false)); break;
+                    case "ram": if (s.TopRam) l.Add((k, "RAM", Dil.Pct(Sensors.Ram), false)); break;
                     case "gpu":
                         double? g = Sensors.GpuTemp ?? (sample ? 48 : null);
                         if (s.TopGpu && g != null) l.Add((k, "GPU", Deg(g), g >= s.TopHot)); break;
                     case "net": if (s.TopNet) l.Add((k, "↓", Sensors.Speed(Sensors.NetDown), false)); break;
                     case "weather":
-                        if (s.TopWeather && (sample || Weather.Current != null)) l.Add((k, "Hava", Weather.Current != null ? Weather.Temp(Weather.Current.Temp) : "12°", false)); break;
+                        if (s.TopWeather && (sample || Weather.Current != null)) l.Add((k, Dil.T("Hava"), Weather.Current != null ? Weather.Temp(Weather.Current.Temp) : "12°", false)); break;
                     case "phone":
-                        if (s.TopPhone && (sample || PhoneSync.Connected && PhoneSync.Battery >= 0)) l.Add((k, "Telefon", "%" + (PhoneSync.Connected && PhoneSync.Battery >= 0 ? PhoneSync.Battery : 76), false)); break;
+                        if (s.TopPhone && (sample || PhoneSync.Connected && PhoneSync.Battery >= 0)) l.Add((k, Dil.T("Telefon"), Dil.Pct((PhoneSync.Connected && PhoneSync.Battery >= 0 ? PhoneSync.Battery : 76)), false)); break;
                     case "clock": if (s.TopClock) l.Add((k, "", DateTime.Now.ToString("HH:mm"), false)); break;
                     case "text": if (!string.IsNullOrWhiteSpace(s.TopText)) l.Add((k, "", s.TopText.Trim(), false)); break;
                 }
@@ -503,9 +503,9 @@ namespace FloatingDock
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Height = StripH - 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(13, 0, 6, 0) };
             sp.Children.Add(meters);
             var tm = IconButton("\uE9D9", 14, () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe") { UseShellExecute = true }); } catch { } }, out stripTask);
-            tm.ToolTip = "Görev Yöneticisi"; tm.Margin = new Thickness(8, 0, 0, 0); tm.Width = 30; tm.VerticalAlignment = VerticalAlignment.Center; sp.Children.Add(tm);
+            tm.ToolTip = Dil.T("Görev Yöneticisi"); tm.Margin = new Thickness(8, 0, 0, 0); tm.Width = 30; tm.VerticalAlignment = VerticalAlignment.Center; sp.Children.Add(tm);
             var st = IconButton("\uE713", 14, () => PersonalizationCenter.Open("ust"), out stripSet);
-            st.ToolTip = "Kapsül ayarları"; st.Margin = new Thickness(0); st.Width = 30; st.VerticalAlignment = VerticalAlignment.Center; sp.Children.Add(st);
+            st.ToolTip = Dil.T("Kapsül ayarları"); st.Margin = new Thickness(0); st.Width = 30; st.VerticalAlignment = VerticalAlignment.Center; sp.Children.Add(st);
             return sp;
         }
 
@@ -663,7 +663,7 @@ namespace FloatingDock
             foreach (var el in new FrameworkElement[] { eArt, eTitle, eArtist, eSource })
             {
                 el.Cursor = System.Windows.Input.Cursors.Hand;
-                el.ToolTip = "Oynatıcıyı aç";
+                el.ToolTip = Dil.T("Oynatıcıyı aç");
                 el.MouseLeftButtonUp += (s, e) => { e.Handled = true; Hub.OpenPlayer?.Invoke(); };
             }
             return g;
@@ -684,7 +684,7 @@ namespace FloatingDock
 
             var right = new StackPanel { Margin = new Thickness(14, 0, 22, 0), VerticalAlignment = VerticalAlignment.Center };
             var head = new DockPanel();
-            nNow = Text(11, Dim); nNow.Text = "şimdi";
+            nNow = Text(11, Dim); nNow.Text = Dil.T("şimdi");
             DockPanel.SetDock(nNow, Dock.Right);
             head.Children.Add(nNow);
             nApp = Text(11, Dim);
@@ -767,8 +767,8 @@ namespace FloatingDock
 
         void ShowBattery(int pct, bool charging, double seconds)
         {
-            batTitle.Text = charging ? "Şarj oluyor" : "Pil azaldı";
-            batPct.Text = "%" + pct;
+            batTitle.Text = charging ? Dil.T("Şarj oluyor") : Dil.T("Pil azaldı");
+            batPct.Text = Dil.Pct(pct);
             if (charging) eyes?.Cheer((int)(seconds * 1000) + 4000);
             var color = charging ? Color.FromRgb(0x5E, 0xD6, 0x8C) : pct <= 10 ? Color.FromRgb(0xFF, 0x6B, 0x6B) : Color.FromRgb(0xFF, 0xC8, 0x57);
             batFill.Background = new SolidColorBrush(color);
@@ -864,11 +864,11 @@ namespace FloatingDock
             var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 18, 0) };
             txAdd = IconButton("+1", 13, IslandTimer.AddMinute, out var addText);
             addText.FontFamily = UiFont; addText.FontWeight = FontWeights.SemiBold;
-            ((FrameworkElement)txAdd).ToolTip = "1 dakika ekle";
+            ((FrameworkElement)txAdd).ToolTip = Dil.T("1 dakika ekle");
             btns.Children.Add(txAdd);
             btns.Children.Add(IconButton("", 16, IslandTimer.TogglePause, out txPause));
             var stop = IconButton("", 15, IslandTimer.Stop, out _);
-            stop.ToolTip = "Durdur";
+            stop.ToolTip = Dil.T("Durdur");
             btns.Children.Add(stop);
             Grid.SetColumn(btns, 1); g.Children.Add(btns);
             return g;
@@ -879,8 +879,8 @@ namespace FloatingDock
             if (!IslandTimer.Active) return;
             var t = IslandFormat(IslandTimer.Value);
             tTime.Text = t; txTime.Text = t; tmTime.Text = t; TimerFace();
-            var label = IslandTimer.Label + (IslandTimer.Paused ? " · duraklatıldı" : "");
-            tLabel.Text = label; txLabel.Text = Pomodoro.On ? label + " · bugün " + Pomodoro.Today + " tur" : label;
+            var label = IslandTimer.Label + (IslandTimer.Paused ? Dil.T(" · duraklatıldı") : "");
+            tLabel.Text = label; txLabel.Text = Pomodoro.On ? Dil.F("{0} · bugün {1} tur", label, Pomodoro.Today) : label;
             txPause.Text = IslandTimer.Paused ? "" : "";
             bool cd = IslandTimer.Mode == IslandTimer.Kind.Countdown;
             txAdd.Visibility = cd ? Visibility.Visible : Visibility.Collapsed;
@@ -1072,7 +1072,7 @@ namespace FloatingDock
             {
                 bool changed = lastVol > -2 && (Math.Abs(v - lastVol) > 0.004f || m != lastMute);
                 lastVol = v; lastMute = m;
-                if (changed && !ours && !fullscreen) ShowOsd(VolumeGlyph(v, m), m ? 0 : v, m ? "Sessiz" : ((int)Math.Round(v * 100)).ToString());
+                if (changed && !ours && !fullscreen) ShowOsd(VolumeGlyph(v, m), m ? 0 : v, m ? Dil.T("Sessiz") : ((int)Math.Round(v * 100)).ToString());
             }
             if (tickNo % Perf.IslandPerSecond == 0 && !brightBusy && lastBright != -1)
             {
@@ -1336,7 +1336,7 @@ namespace FloatingDock
             nBody.Text = note.Body;
             nBody.Visibility = string.IsNullOrEmpty(note.Body) ? Visibility.Collapsed : Visibility.Visible;
             nApp.Text = NoteAppName(note);
-            nNow.Text = note.Hint != null ? note.Hint + "  \uE97A" : "şimdi";
+            nNow.Text = note.Hint != null ? note.Hint + "  \uE97A" : Dil.T("şimdi");
             nNow.FontFamily = note.Hint != null ? new FontFamily("Segoe UI Variable Text, Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets") : FontFamily;
             nNow.Foreground = note.Hint != null ? accent : Dim;
             if (note.Glyph != null)
@@ -1352,7 +1352,7 @@ namespace FloatingDock
 
         internal static string FriendlyAppId(string id)
         {
-            if (string.IsNullOrEmpty(id)) return "Bildirim";
+            if (string.IsNullOrEmpty(id)) return Dil.T("Bildirim");
             var s = id.Split('!')[0];
             var parts = s.Split('.');
             return parts[parts.Length - 1].Replace("_", " ");

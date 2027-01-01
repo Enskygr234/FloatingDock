@@ -27,20 +27,20 @@ namespace FloatingDock
 
         public static readonly (string id, string name, string desc)[] Builtin =
         {
-            ("winter-night", "Winter Night", "Koyu lacivert, ay ışığı ve karlı dağlar"),
-            ("arctic-blue", "Arctic Blue", "Buz mavisi kış manzarası ve göl"),
-            ("midnight-purple", "Midnight Purple", "Siyah ve mor tonlarda gece, kuzey ışıkları"),
-            ("cyber-winter", "Cyber Winter", "Minimal fütüristik şehir ve neon ışıklar"),
-            ("pure-minimal", "Pure Minimal", "Sade, premium koyu masaüstü"),
-            ("gol-evi", "Göl Evi", "Ay ışığında karlı dağlar ve göl kıyısında ışıklı ev"),
-            ("kod-odasi", "Kod Odası", "Neon ışıklı kodlama odası, karlı şehir manzarası"),
-            ("dag-evi", "Dağ Evi", "Dolunay, göl ve bacası tüten dağ evi"),
-            ("sakura-dali", "Sakura Dalı", "Açık gökyüzünde kiraz çiçekleri, arkası bulanık"),
-            ("bulut-denizi", "Bulut Denizi", "Bulutların üstünde gün doğumu"),
-            ("pembe-bulutlar", "Pembe Bulutlar", "Bulutların üstünde pembe akşam"),
-            ("samanyolu", "Samanyolu", "Ay ışığında bulutlar, üstünde Samanyolu"),
-            ("derin-mavi", "Derin Mavi", "Su altı: güneş huzmeleri, kum ve kayalar"),
-            ("yagmurlu-cam", "Yağmurlu Cam", "Camda yağmur damlaları, arkada şehir ışıkları"),
+            ("winter-night", "Winter Night", Dil.T("Koyu lacivert, ay ışığı ve karlı dağlar")),
+            ("arctic-blue", "Arctic Blue", Dil.T("Buz mavisi kış manzarası ve göl")),
+            ("midnight-purple", "Midnight Purple", Dil.T("Siyah ve mor tonlarda gece, kuzey ışıkları")),
+            ("cyber-winter", "Cyber Winter", Dil.T("Minimal fütüristik şehir ve neon ışıklar")),
+            ("pure-minimal", "Pure Minimal", Dil.T("Sade, premium koyu masaüstü")),
+            ("gol-evi", Dil.T("Göl Evi"), Dil.T("Ay ışığında karlı dağlar ve göl kıyısında ışıklı ev")),
+            ("kod-odasi", Dil.T("Kod Odası"), Dil.T("Neon ışıklı kodlama odası, karlı şehir manzarası")),
+            ("dag-evi", Dil.T("Dağ Evi"), Dil.T("Dolunay, göl ve bacası tüten dağ evi")),
+            ("sakura-dali", Dil.T("Sakura Dalı"), Dil.T("Açık gökyüzünde kiraz çiçekleri, arkası bulanık")),
+            ("bulut-denizi", Dil.T("Bulut Denizi"), Dil.T("Bulutların üstünde gün doğumu")),
+            ("pembe-bulutlar", Dil.T("Pembe Bulutlar"), Dil.T("Bulutların üstünde pembe akşam")),
+            ("samanyolu", Dil.T("Samanyolu"), Dil.T("Ay ışığında bulutlar, üstünde Samanyolu")),
+            ("derin-mavi", Dil.T("Derin Mavi"), Dil.T("Su altı: güneş huzmeleri, kum ve kayalar")),
+            ("yagmurlu-cam", Dil.T("Yağmurlu Cam"), Dil.T("Camda yağmur damlaları, arkada şehir ışıkları")),
         };
 
         public static bool IsCustom(string id) => id != null && id.StartsWith("custom:", StringComparison.Ordinal);
@@ -48,7 +48,7 @@ namespace FloatingDock
 
         public static string NameOf(string id)
         {
-            if (string.IsNullOrEmpty(id)) return "Windows duvar kâğıdı";
+            if (string.IsNullOrEmpty(id)) return Dil.T("Windows duvar kâğıdı");
             if (IsCustom(id)) return Path.GetFileNameWithoutExtension(id.Substring(7));
             foreach (var b in Builtin) if (b.id == id) return b.name;
             return id;
@@ -104,7 +104,7 @@ namespace FloatingDock
             public int Index;
             public int Width => Rect.right - Rect.left;
             public int Height => Rect.bottom - Rect.top;
-            public string Label => "Ekran " + (Index + 1) + " · " + Width + "×" + Height + (Rect.left == 0 && Rect.top == 0 ? " (ana ekran)" : "");
+            public string Label => Dil.F("Ekran {0} · {1}×{2}{3}", Index + 1, Width, Height, Rect.left == 0 && Rect.top == 0 ? Dil.T(" (ana ekran)") : "");
         }
 
         /// <summary>Bagli ekranlar (Windows'un duvar kagidi icin kullandigi monitor yollariyla).</summary>
@@ -167,7 +167,7 @@ namespace FloatingDock
             var s = Settings.Current;
             var mons = Monitors();
             var targets = monitorId == null ? mons : mons.Where(m => m.Id == monitorId).ToList();
-            if (targets.Count == 0) return "Ekran bulunamadı.";
+            if (targets.Count == 0) return Dil.T("Ekran bulunamadı.");
             // dosyalari hazirla (hazir tasarim: ekranin boyutunda PNG)
             var files = new Dictionary<string, string>();
             foreach (var m in targets)
@@ -177,9 +177,9 @@ namespace FloatingDock
                 else
                 {
                     try { f = await EnsureRenderedAsync(id, m.Width, m.Height); }
-                    catch (Exception ex) { Program.Log(ex); return "Duvar kâğıdı çizilemedi: " + ex.Message; }
+                    catch (Exception ex) { Program.Log(ex); return Dil.F("Duvar kâğıdı çizilemedi: {0}", ex.Message); }
                 }
-                if (!File.Exists(f)) return "Dosya bulunamadı: " + f;
+                if (!File.Exists(f)) return Dil.F("Dosya bulunamadı: {0}", f);
                 files[m.Id] = f;
             }
             BackupOnce(mons);
@@ -196,7 +196,7 @@ namespace FloatingDock
             {
                 // eski sistemler: klasik yol (tek duvar kagidi, tum ekranlar)
                 Program.Log(ex);
-                if (!ClassicSet(files.Values.First(), fit)) return "Windows duvar kâğıdını değiştirmeye izin vermedi.";
+                if (!ClassicSet(files.Values.First(), fit)) return Dil.T("Windows duvar kâğıdını değiştirmeye izin vermedi.");
             }
             foreach (var m in targets) s.WallpaperPerMonitor[m.Id ?? ""] = id;
             s.WallpaperFit = fit;

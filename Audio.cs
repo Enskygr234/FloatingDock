@@ -232,7 +232,7 @@ namespace FloatingDock
             string exe = null, name = null;
             try { exe = p.MainModule?.FileName; } catch { } // yonetici olarak calisan uygulama okunamayabilir
             try { if (exe != null) name = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).FileDescription; } catch { }
-            if (string.IsNullOrWhiteSpace(name)) name = p.ProcessName.Length > 0 ? char.ToUpper(p.ProcessName[0]) + p.ProcessName[1..] : "Uygulama";
+            if (string.IsNullOrWhiteSpace(name)) name = p.ProcessName.Length > 0 ? char.ToUpper(p.ProcessName[0]) + p.ProcessName[1..] : Dil.T("Uygulama");
             return (name.Trim(), exe);
         }
 

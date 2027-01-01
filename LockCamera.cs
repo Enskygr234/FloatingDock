@@ -44,8 +44,8 @@ namespace FloatingDock
                 foreach (var f in new DirectoryInfo(Folder).GetFiles("*.jpg").OrderByDescending(f => f.CreationTimeUtc).Skip(30)) f.Delete();
                 return (n, null);
             }
-            catch (UnauthorizedAccessException) { return (n, "Windows kameraya izin vermiyor: Ayarlar → Gizlilik → Kamera"); }
-            catch (Exception ex) { Program.Log(ex); return (n, "Kamera bulunamadı ya da başka bir uygulama kullanıyor"); }
+            catch (UnauthorizedAccessException) { return (n, Dil.T("Windows kameraya izin vermiyor: Ayarlar → Gizlilik → Kamera")); }
+            catch (Exception ex) { Program.Log(ex); return (n, Dil.T("Kamera bulunamadı ya da başka bir uygulama kullanıyor")); }
             finally { busy = false; }
         }
 

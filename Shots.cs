@@ -185,7 +185,7 @@ namespace FloatingDock
             // Microsoft.WindowsCamera_8wekyb3d8bbwe -> WindowsCamera
             var n = family.Split('_')[0]; var dot = n.LastIndexOf('.');
             n = dot >= 0 ? n[(dot + 1)..] : n;
-            return n == "WindowsCamera" ? "Kamera" : n;
+            return n == "WindowsCamera" ? Dil.T("Kamera") : n;
         }
 
         static string Exe(string path)

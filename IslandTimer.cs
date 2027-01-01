@@ -83,8 +83,8 @@ namespace FloatingDock
 
         public static string Format(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
 
-        public static string Label => Pomodoro.On ? Pomodoro.Label : Mode == Kind.Stopwatch ? "Kronometre"
-            : Total.TotalMinutes >= 1 && Total.Seconds == 0 ? (int)Total.TotalMinutes + " dk zamanlayıcı" : "Zamanlayıcı";
+        public static string Label => Pomodoro.On ? Pomodoro.Label : Mode == Kind.Stopwatch ? Dil.T("Kronometre")
+            : Total.TotalMinutes >= 1 && Total.Seconds == 0 ? Dil.F("{0} dk zamanlayıcı", (int)Total.TotalMinutes) : Dil.T("Zamanlayıcı");
     }
 
     /// <summary>Pomodoro: odak ve mola turlari. Sureyi IslandTimer sayar; dort turdan sonra uzun mola ile biter.</summary>
@@ -97,7 +97,7 @@ namespace FloatingDock
         /// <summary>Biten sayacin adi (bildirim icin; Stop'tan once alinir).</summary>
         public static string LastLabel = "";
         public static bool Quiet => On && !Resting && Settings.Current.PomoQuiet;
-        public static string Label => !Resting ? "Odak " + Round + "/" + Rounds : Round >= Rounds ? "Uzun mola" : "Mola";
+        public static string Label => !Resting ? Dil.F("Odak {0}/{1}", Round, Rounds) : Round >= Rounds ? Dil.T("Uzun mola") : Dil.T("Mola");
         static string Day => DateTime.Now.ToString("yyyy-MM-dd");
         public static int Today => Settings.Current.PomoDay == Day ? Settings.Current.PomoCount : 0;
 
@@ -116,12 +116,12 @@ namespace FloatingDock
                 s.PomoCount = Today + 1; s.PomoDay = Day; s.SaveQuiet();
                 Resting = true; bool longer = Round >= Rounds; int m = longer ? s.PomoBreak * 3 : s.PomoBreak;
                 IslandTimer.StartCountdown(Span(m));
-                return ("Eline sağlık, " + Round + ". tur bitti", (longer ? "Uzun mola: " : "Mola: ") + m + " dk. Kalk, su iç, uzağa bak");
+                return (Dil.F("Eline sağlık, {0}. tur bitti", Round), Dil.F("{0} dk. Kalk, su iç, uzağa bak", (longer ? Dil.T("Uzun mola: ") : Dil.T("Mola: ")) + m));
             }
-            if (Round >= Rounds) { Reset(); return ("Pomodoro tamam", "Dört tur bitti. Bugün toplam " + Today + " tur yaptın"); }
+            if (Round >= Rounds) { Reset(); return (Dil.T("Pomodoro tamam"), Dil.F("Dört tur bitti. Bugün toplam {0} tur yaptın", Today)); }
             Resting = false; Round++;
             IslandTimer.StartCountdown(Span(s.PomoWork));
-            return ("Mola bitti", Round + ". tur başladı: " + s.PomoWork + " dk odak");
+            return (Dil.T("Mola bitti"), Dil.F("{0}. tur başladı: {1} dk odak", Round, s.PomoWork));
         }
     }
 }

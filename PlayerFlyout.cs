@@ -34,7 +34,7 @@ namespace FloatingDock
         readonly Ellipse shuffleDot = Dot(), repeatDot = Dot();
         readonly Grid volumeRow;
         readonly TextBlock volLabel = Text("", Theme.Caption, Theme.TextSecondary), volPct = Text("", Theme.Caption, Theme.TextTertiary);
-        readonly TextBlock empty = Text("Şu an çalan bir şey yok. Spotify'da bir şarkı başlat.", Theme.Body, Theme.TextSecondary);
+        readonly TextBlock empty = Text(Dil.T("Şu an çalan bir şey yok. Spotify'da bir şarkı başlat."), Theme.Body, Theme.TextSecondary);
         readonly StackPanel body = new StackPanel();
         readonly Border openBtn;
         readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -66,7 +66,7 @@ namespace FloatingDock
             srcRow.Children.Add(eq);
             srcRow.Children.Add(source);
             head.Children.Add(srcRow);
-            openBtn = IconButton(GOpen, "Uygulamada aç", OpenSource, 30, 12);
+            openBtn = IconButton(GOpen, Dil.T("Uygulamada aç"), OpenSource, 30, 12);
             openBtn.HorizontalAlignment = HorizontalAlignment.Right;
             head.Children.Add(openBtn);
             sp.Children.Add(head);
@@ -102,14 +102,14 @@ namespace FloatingDock
             // kontroller: karistir  onceki  [oynat]  sonraki  tekrarla
             var ctl = new Grid { Margin = new Thickness(0, 8, 0, 0) };
             for (int i = 0; i < 5; i++) ctl.ColumnDefinitions.Add(new ColumnDefinition());
-            shuffleBtn = Toggleish(shuffleIcon, shuffleDot, "Karıştır", () => Hub.Media.ToggleShuffle());
-            prevBtn = IconButton(GPrev, "Önceki", () => Hub.Media.Prev(), 40, 16);
+            shuffleBtn = Toggleish(shuffleIcon, shuffleDot, Dil.T("Karıştır"), () => Hub.Media.ToggleShuffle());
+            prevBtn = IconButton(GPrev, Dil.T("Önceki"), () => Hub.Media.Prev(), 40, 16);
             playIcon.Foreground = Theme.Brush(Theme.OnAccent);
             playBtn = Clickable(new Border { Width = 52, Height = 52, Child = playIcon }, () => Hub.Media.PlayPause(), 26);
             playBtn.Background = tint;
-            playBtn.ToolTip = "Oynat / duraklat";
-            nextBtn = IconButton(GNext, "Sonraki", () => Hub.Media.Next(), 40, 16);
-            repeatBtn = Toggleish(repeatIcon, repeatDot, "Tekrarla", () => Hub.Media.CycleRepeat());
+            playBtn.ToolTip = Dil.T("Oynat / duraklat");
+            nextBtn = IconButton(GNext, Dil.T("Sonraki"), () => Hub.Media.Next(), 40, 16);
+            repeatBtn = Toggleish(repeatIcon, repeatDot, Dil.T("Tekrarla"), () => Hub.Media.CycleRepeat());
             var row = new FrameworkElement[] { shuffleBtn, prevBtn, playBtn, nextBtn, repeatBtn };
             for (int i = 0; i < row.Length; i++)
             {
@@ -126,7 +126,7 @@ namespace FloatingDock
             volumeRow.ColumnDefinitions.Add(new ColumnDefinition());
             volumeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
             var mute = Clickable(new Border { Width = 28, Height = 28, Child = volIcon }, ToggleMute, 14);
-            mute.ToolTip = "Sessize al";
+            mute.ToolTip = Dil.T("Sessize al");
             volumeRow.Children.Add(mute);
             volume = new Scrub(tint) { Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, LiveCommit = true };
             volume.Committed += v => SetVolume((float)v);
@@ -185,9 +185,9 @@ namespace FloatingDock
             body.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
             empty.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
             openBtn.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-            if (!has) { source.Text = "Şimdi çalıyor"; backdrop.Source = null; return; }
+            if (!has) { source.Text = Dil.T("Şimdi çalıyor"); backdrop.Source = null; return; }
 
-            source.Text = (m.Playing ? "Çalıyor · " : "Duraklatıldı · ") + IslandWindow.FriendlySource(m.SourceId);
+            source.Text = (m.Playing ? Dil.T("Çalıyor · ") : Dil.T("Duraklatıldı · ")) + IslandWindow.FriendlySource(m.SourceId);
             title.Text = m.Title;
             artist.Text = string.IsNullOrEmpty(m.Album) || m.Album == m.Title ? m.Artist : m.Artist + " · " + m.Album;
             artist.ToolTip = artist.Text;
@@ -242,8 +242,8 @@ namespace FloatingDock
             repeatIcon.Text = m.Repeat == 1 ? GRepeatOne : GRepeatAll;
             repeatIcon.Foreground = m.Repeat > 0 ? tint : Theme.Fg(Theme.TextSecondary);
             repeatDot.Visibility = m.Repeat > 0 ? Visibility.Visible : Visibility.Hidden;
-            shuffleBtn.ToolTip = shuf ? "Karıştır: açık" : "Karıştır";
-            repeatBtn.ToolTip = m.Repeat == 1 ? "Tekrarla: bu şarkı" : m.Repeat == 2 ? "Tekrarla: liste" : "Tekrarla";
+            shuffleBtn.ToolTip = shuf ? Dil.T("Karıştır: açık") : Dil.T("Karıştır");
+            repeatBtn.ToolTip = m.Repeat == 1 ? Dil.T("Tekrarla: bu şarkı") : m.Repeat == 2 ? Dil.T("Tekrarla: liste") : Dil.T("Tekrarla");
 
             RenderVolume();
             Tick();
@@ -271,9 +271,9 @@ namespace FloatingDock
             volLabel.Visibility = volumeRow.Visibility;
             if (v < 0) return;
             if (!volume.Dragging) volume.Value = v;
-            volPct.Text = "%" + (int)Math.Round(v * 100);
+            volPct.Text = Dil.Pct((int)Math.Round(v * 100));
             volIcon.Text = v <= 0.001f ? GMute : GVolume;
-            volLabel.Text = "Yalnızca " + IslandWindow.FriendlySource(cur.SourceId) + " sesi";
+            volLabel.Text = Dil.F("Yalnızca {0} sesi", IslandWindow.FriendlySource(cur.SourceId));
         }
 
         float lastNonZero = 0.6f;
@@ -285,7 +285,7 @@ namespace FloatingDock
             volTouched = DateTime.Now;
             if (v > 0.01f) lastNonZero = v;
             Audio.SetAppVolume(proc, v);
-            volPct.Text = "%" + (int)Math.Round(v * 100);
+            volPct.Text = Dil.Pct((int)Math.Round(v * 100));
             volIcon.Text = v <= 0.001f ? GMute : GVolume;
         }
 

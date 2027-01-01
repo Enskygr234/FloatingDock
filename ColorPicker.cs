@@ -33,7 +33,7 @@ namespace FloatingDock
             w = area.R - area.L; h = area.B - area.T;
             shot = Capture(area.L, area.T, w, h); px = new byte[w * h * 4]; shot.CopyPixels(px, w * 4, 0);
 
-            Title = "Renk seçici"; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Cursor = Cursors.Cross;
+            Title = Dil.T("Renk seçici"); WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Cursor = Cursors.Cross;
             WindowStartupLocation = WindowStartupLocation.Manual; Background = Brushes.Black; FontFamily = Theme.Ui;
             zoom = new Image { Width = 132, Height = 132, Stretch = Stretch.Fill }; RenderOptions.SetBitmapScalingMode(zoom, BitmapScalingMode.NearestNeighbor);
             swatch = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), BorderBrush = Theme.OnDark(90), BorderThickness = new Thickness(1) };

@@ -122,7 +122,7 @@ namespace FloatingDock
                         if (moved || string.IsNullOrEmpty(s.WeatherPlace))
                         {
                             s.WeatherLat = Math.Round(p.Value.lat, 3); s.WeatherLon = Math.Round(p.Value.lon, 3);
-                            s.WeatherPlace = await ReverseAsync(s.WeatherLat, s.WeatherLon) ?? "Konumum";
+                            s.WeatherPlace = await ReverseAsync(s.WeatherLat, s.WeatherLon) ?? Dil.T("Konumum");
                             SaveOnUi(s);
                         }
                     }
@@ -130,7 +130,7 @@ namespace FloatingDock
                 else if (s.WeatherLat == 0 && s.WeatherLon == 0)
                 {
                     var g = await GeocodeAsync(s.WeatherCity);
-                    if (g == null) { LastError = "Şehir bulunamadı"; Changed?.Invoke(); return false; }
+                    if (g == null) { LastError = Dil.T("Şehir bulunamadı"); Changed?.Invoke(); return false; }
                     s.WeatherLat = g.Value.lat; s.WeatherLon = g.Value.lon; s.WeatherPlace = g.Value.name;
                     SaveOnUi(s);
                 }
@@ -239,10 +239,10 @@ namespace FloatingDock
             if (RainStart(d, out int minutes, out bool snow) && minutes <= 60 && DateTime.Now >= rainAlertQuietUntil)
             {
                 rainAlertQuietUntil = DateTime.Now.AddHours(3);
-                var what = snow ? "Kar" : "Yağmur";
-                var body = minutes <= 5 ? d.Place + " · birkaç dakika içinde başlıyor"
-                                        : d.Place + " · yaklaşık " + (Math.Max(5, Math.Round(minutes / 5.0) * 5)).ToString("0", Inv) + " dk içinde başlıyor";
-                RainAlert?.Invoke(what + " yaklaşıyor", body);
+                var what = snow ? Dil.T("Kar") : Dil.T("Yağmur");
+                var body = minutes <= 5 ? Dil.F("{0} · birkaç dakika içinde başlıyor", d.Place)
+                                        : Dil.F("{0} · yaklaşık {1} dk içinde başlıyor", d.Place, (Math.Max(5, Math.Round(minutes / 5.0) * 5)).ToString("0", Inv));
+                RainAlert?.Invoke(Dil.F("{0} yaklaşıyor", what), body);
             }
         }
 
@@ -276,15 +276,15 @@ namespace FloatingDock
         public static string NowcastText(WeatherData d)
         {
             if (d == null || d.Minutely.Length == 0) return null;
-            if (RainStart(d, out int m, out bool snow)) return "≈" + m + " dk sonra " + (snow ? "kar" : "yağmur");
+            if (RainStart(d, out int m, out bool snow)) return Dil.F("≈{0} dk sonra {1}", m, snow ? "kar" : Dil.T("yağmur"));
             var now = d.Now;
             int cur = -1;
             for (int i = 0; i < d.Minutely.Length; i++) if (d.MinutelyStart.AddMinutes(15 * (i + 1)) > now) { cur = i; break; }
             bool wetNow = IsWetCode(d.Code) || (cur >= 0 && d.Minutely[cur] >= 0.2);
-            if (!wetNow) return "2 saat yağış beklenmiyor";
+            if (!wetNow) return Dil.T("2 saat yağış beklenmiyor");
             for (int i = Math.Max(cur, 0) + 1; i < d.Minutely.Length; i++)
-                if (d.Minutely[i] < 0.1) return "≈" + Math.Max(1, (int)(d.MinutelyStart.AddMinutes(15 * i) - now).TotalMinutes) + " dk sonra diniyor";
-            return "Yağış sürüyor";
+                if (d.Minutely[i] < 0.1) return Dil.F("≈{0} dk sonra diniyor", Math.Max(1, (int)(d.MinutelyStart.AddMinutes(15 * i) - now).TotalMinutes));
+            return Dil.T("Yağış sürüyor");
         }
 
         // ---------------- yerler ----------------
@@ -342,11 +342,11 @@ namespace FloatingDock
         public static async Task<string> UseAutoAsync()
         {
             var p = await LocateAsync();
-            if (p == null) return LastError ?? "Konum alınamadı";
+            if (p == null) return LastError ?? Dil.T("Konum alınamadı");
             var s = Settings.Current;
             s.WeatherAuto = true;
             s.WeatherLat = Math.Round(p.Value.lat, 3); s.WeatherLon = Math.Round(p.Value.lon, 3);
-            s.WeatherPlace = await ReverseAsync(s.WeatherLat, s.WeatherLon) ?? "Konumum";
+            s.WeatherPlace = await ReverseAsync(s.WeatherLat, s.WeatherLon) ?? Dil.T("Konumum");
             located = DateTime.Now;
             s.Save();
             Start();
@@ -362,7 +362,7 @@ namespace FloatingDock
                 var access = await Windows.Devices.Geolocation.Geolocator.RequestAccessAsync();
                 if (access != Windows.Devices.Geolocation.GeolocationAccessStatus.Allowed)
                 {
-                    LastError = "Konum izni kapalı (Ayarlar › Gizlilik › Konum)";
+                    LastError = Dil.T("Konum izni kapalı (Ayarlar › Gizlilik › Konum)");
                     return null;
                 }
                 var g = new Windows.Devices.Geolocation.Geolocator { DesiredAccuracy = Windows.Devices.Geolocation.PositionAccuracy.Default };
@@ -370,7 +370,7 @@ namespace FloatingDock
                 var c = pos.Coordinate.Point.Position;
                 return (c.Latitude, c.Longitude);
             }
-            catch (Exception ex) { LastError = "Konum alınamadı: " + ex.Message; return null; }
+            catch (Exception ex) { LastError = Dil.F("Konum alınamadı: {0}", ex.Message); return null; }
         }
 
         /// <summary>Koordinattan yer adi (ilce / sehir).</summary>
@@ -378,7 +378,7 @@ namespace FloatingDock
         {
             try
             {
-                var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat.ToString(Inv) + "&longitude=" + lon.ToString(Inv) + "&localityLanguage=tr";
+                var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat.ToString(Inv) + "&longitude=" + lon.ToString(Inv) + "&localityLanguage=" + Dil.Code;
                 using var doc = JsonDocument.Parse(await http.GetStringAsync(url));
                 var r = doc.RootElement;
                 foreach (var k in new[] { "city", "locality", "principalSubdivision" })
@@ -392,7 +392,7 @@ namespace FloatingDock
         {
             try
             {
-                var url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&format=json&name=" + Uri.EscapeDataString(city);
+                var url = "https://geocoding-api.open-meteo.com/v1/search?count=1&language=" + Dil.Code + "&format=json&name=" + Uri.EscapeDataString(city);
                 using var doc = JsonDocument.Parse(await http.GetStringAsync(url));
                 if (!doc.RootElement.TryGetProperty("results", out var res) || res.GetArrayLength() == 0) return null;
                 var r = res[0];
@@ -403,35 +403,35 @@ namespace FloatingDock
         }
 
         // ---------------- metinler ----------------
-        public static string UvText(double uv) => uv < 3 ? "Düşük" : uv < 6 ? "Orta" : uv < 8 ? "Yüksek" : uv < 11 ? "Çok yüksek" : "Aşırı";
-        public static string AqiText(int aqi) => aqi < 0 ? "" : aqi <= 20 ? "İyi" : aqi <= 40 ? "Makul" : aqi <= 60 ? "Orta" : aqi <= 80 ? "Kötü" : aqi <= 100 ? "Çok kötü" : "Son derece kötü";
+        public static string UvText(double uv) => uv < 3 ? Dil.T("Düşük") : uv < 6 ? Dil.T("Orta") : uv < 8 ? Dil.T("Yüksek") : uv < 11 ? Dil.T("Çok yüksek") : Dil.T("Aşırı");
+        public static string AqiText(int aqi) => aqi < 0 ? "" : aqi <= 20 ? Dil.T("İyi") : aqi <= 40 ? Dil.T("Makul") : aqi <= 60 ? Dil.T("Orta") : aqi <= 80 ? Dil.T("Kötü") : aqi <= 100 ? Dil.T("Çok kötü") : Dil.T("Son derece kötü");
         /// <summary>Ruzgarin geldigi yon (8 yon): K, KD, D, GD, G, GB, B, KB.</summary>
         public static string Compass(double deg) => new[] { "K", "KD", "D", "GD", "G", "GB", "B", "KB" }[(int)Math.Round((((deg % 360) + 360) % 360) / 45) % 8];
 
         // ---------------- WMO hava kodlari ----------------
         public static string Describe(int code) => code switch
         {
-            0 => "Açık",
-            1 => "Çoğunlukla açık",
-            2 => "Parçalı bulutlu",
-            3 => "Kapalı",
-            45 or 48 => "Sisli",
-            51 or 53 or 55 => "Çisenti",
-            56 or 57 => "Dondurucu çisenti",
-            61 => "Hafif yağmur",
-            63 => "Yağmurlu",
-            65 => "Şiddetli yağmur",
-            66 or 67 => "Dondurucu yağmur",
-            71 => "Hafif kar",
-            73 => "Kar yağışlı",
-            75 => "Yoğun kar",
-            77 => "Kar taneleri",
-            80 => "Hafif sağanak",
-            81 => "Sağanak",
-            82 => "Şiddetli sağanak",
-            85 or 86 => "Kar sağanağı",
-            95 => "Gök gürültülü fırtına",
-            96 or 99 => "Dolu ve fırtına",
+            0 => Dil.T("Açık", "Clear"),
+            1 => Dil.T("Çoğunlukla açık"),
+            2 => Dil.T("Parçalı bulutlu"),
+            3 => Dil.T("Kapalı", "Overcast"),
+            45 or 48 => Dil.T("Sisli"),
+            51 or 53 or 55 => Dil.T("Çisenti"),
+            56 or 57 => Dil.T("Dondurucu çisenti"),
+            61 => Dil.T("Hafif yağmur"),
+            63 => Dil.T("Yağmurlu"),
+            65 => Dil.T("Şiddetli yağmur"),
+            66 or 67 => Dil.T("Dondurucu yağmur"),
+            71 => Dil.T("Hafif kar"),
+            73 => Dil.T("Kar yağışlı"),
+            75 => Dil.T("Yoğun kar"),
+            77 => Dil.T("Kar taneleri"),
+            80 => Dil.T("Hafif sağanak"),
+            81 => Dil.T("Sağanak"),
+            82 => Dil.T("Şiddetli sağanak"),
+            85 or 86 => Dil.T("Kar sağanağı"),
+            95 => Dil.T("Gök gürültülü fırtına"),
+            96 or 99 => Dil.T("Dolu ve fırtına"),
             _ => ""
         };
 

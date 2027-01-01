@@ -49,7 +49,7 @@ namespace FloatingDock
             if (Waiting) { count?.Cancel(); return; }
             if (Busy) return; // onceki dosya kapaniyor
             GetCursorPos(out var p); var mon = MonitorFromPoint(p, 2);
-            if (Free() is long f && f < 1L << 30) { Hub.Toast("Ekran kaydı başlamadı", "Diskte 1 GB'tan az yer var", null, "\uE783"); return; }
+            if (Free() is long f && f < 1L << 30) { Hub.Toast(Dil.T("Ekran kaydı başlamadı"), Dil.T("Diskte 1 GB'tan az yer var"), null, "\uE783"); return; }
             if (!Settings.Current.RecCount) { Begin(mon); return; }
             Waiting = true; Changed?.Invoke();
             count = new CountDown(mon); count.Done += ok => { count = null; Waiting = false; if (ok) Begin(mon); else Changed?.Invoke(); }; count.Go();
@@ -61,7 +61,7 @@ namespace FloatingDock
         {
             var j = job = new Job(mon, Path.Combine(Folder, "Ekran kaydı " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4"));
             On = true; Changed?.Invoke(); HotKey(true);
-            guard = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) }; guard.Tick += (s, e) => { if (!Saving && Free() is long f && f < 300L << 20) { Hub.Capsule("Disk doldu, kayıt durdu", "\uE783", 5); Stop(); } }; guard.Start();
+            guard = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) }; guard.Tick += (s, e) => { if (!Saving && Free() is long f && f < 300L << 20) { Hub.Capsule(Dil.T("Disk doldu, kayıt durdu"), "\uE783", 5); Stop(); } }; guard.Start();
             work = Task.Run(async () =>
             {
                 Exception err = null; try { await j.Run(); } catch (Exception ex) { err = ex; Program.Log(ex); }
@@ -79,15 +79,15 @@ namespace FloatingDock
             {
                 // ekran karti kodlayicisi yanit vermedi: bir daha onu kullanma
                 bool first = !Settings.Current.RecSafe; Settings.Current.RecSafe = true; Settings.Current.SaveQuiet(); try { File.Delete(j.File); } catch { }
-                if (first && j.Early) { Hub.Capsule("Kayıt yeniden başlıyor", "\uE714", 3); GetCursorPos(out var c); Begin(MonitorFromPoint(c, 2)); return; }
-                Hub.Toast("Kayıt kaydedilemedi", first ? "Ekran kartı takıldı. Güvenli yola geçtim, tekrar dene" : "Video kodlayıcı takıldı", null, "\uE783"); return;
+                if (first && j.Early) { Hub.Capsule(Dil.T("Kayıt yeniden başlıyor"), "\uE714", 3); GetCursorPos(out var c); Begin(MonitorFromPoint(c, 2)); return; }
+                Hub.Toast(Dil.T("Kayıt kaydedilemedi"), first ? Dil.T("Ekran kartı takıldı. Güvenli yola geçtim, tekrar dene") : Dil.T("Video kodlayıcı takıldı"), null, "\uE783"); return;
             }
             if (err != null || len < 2000)
             {
                 try { File.Delete(j.File); } catch { }
-                Hub.Toast("Ekran kaydı olmadı", "Bu bilgisayarda video kodlayıcı açılamadı", null, "\uE783"); return;
+                Hub.Toast(Dil.T("Ekran kaydı olmadı"), Dil.T("Bu bilgisayarda video kodlayıcı açılamadı"), null, "\uE783"); return;
             }
-            Hub.Toast("Kayıt hazır · " + Time(j.Length), Downloads.SizeText(len) + " · Videolar › Ekran kayıtları", () => { try { Process.Start(new ProcessStartInfo(j.File) { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } }, "\uE714");
+            Hub.Toast(Dil.F("Kayıt hazır · {0}", Time(j.Length)), Dil.F("{0} · Videolar › Ekran kayıtları", Downloads.SizeText(len)), () => { try { Process.Start(new ProcessStartInfo(j.File) { UseShellExecute = true }); } catch (Exception ex) { Program.Log(ex); } }, "\uE714");
         }
 
         /// <summary>Dock kapaniyor: yarim dosya kalmasin.</summary>

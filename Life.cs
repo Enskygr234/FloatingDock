@@ -200,7 +200,7 @@ namespace FloatingDock
             return System.Text.RegularExpressions.Regex.Replace(s, @"\.[A-Za-z0-9_-]{8}(?=\.[^.]+$)", "");
         }
 
-        public static string SizeText(long b) => b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", new CultureInfo("tr-TR")) + " GB" : b >= 1 << 20 ? Math.Round(b / (double)(1 << 20)) + " MB" : Math.Max(1, b >> 10) + " KB";
+        public static string SizeText(long b) => b >= 1L << 30 ? (b / (double)(1L << 30)).ToString("0.0", Dil.Culture) + " GB" : b >= 1 << 20 ? Math.Round(b / (double)(1 << 20)) + " MB" : Math.Max(1, b >> 10) + " KB";
         [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath(ref Guid id, uint f, IntPtr token, out IntPtr path);
     }
 
@@ -215,10 +215,10 @@ namespace FloatingDock
             int now = (int)((long)GetKeyboardLayout(GetWindowThreadProcessId(h, IntPtr.Zero)) & 0xFFFF); if (now == 0) return null;
             bool changed = h == win && lang != 0 && now != lang; win = h; lang = now;
             if (!changed) return null;
-            try { var c = new CultureInfo(now); var n = new CultureInfo("tr-TR").TextInfo.ToTitleCase(Names.TryGetValue(c.TwoLetterISOLanguageName, out var x) ? x : c.NativeName); return (n, c.TwoLetterISOLanguageName.ToUpperInvariant()); }
+            try { var c = new CultureInfo(now); var n = Dil.Culture.TextInfo.ToTitleCase(Names.TryGetValue(c.TwoLetterISOLanguageName, out var x) ? x : c.NativeName); return (n, c.TwoLetterISOLanguageName.ToUpperInvariant()); }
             catch { return null; }
         }
-        static readonly Dictionary<string, string> Names = new Dictionary<string, string> { ["tr"] = "Türkçe", ["en"] = "İngilizce", ["de"] = "Almanca", ["fr"] = "Fransızca", ["ru"] = "Rusça", ["ar"] = "Arapça", ["az"] = "Azerbaycanca", ["es"] = "İspanyolca", ["ja"] = "Japonca", ["ko"] = "Korece", ["ku"] = "Kürtçe" };
+        static readonly Dictionary<string, string> Names = new Dictionary<string, string> { ["tr"] = Dil.T("Türkçe"), ["en"] = Dil.T("İngilizce"), ["de"] = Dil.T("Almanca"), ["fr"] = Dil.T("Fransızca"), ["ru"] = Dil.T("Rusça"), ["ar"] = Dil.T("Arapça"), ["az"] = Dil.T("Azerbaycanca"), ["es"] = Dil.T("İspanyolca"), ["ja"] = Dil.T("Japonca"), ["ko"] = Dil.T("Korece"), ["ku"] = Dil.T("Kürtçe") };
         [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
     }

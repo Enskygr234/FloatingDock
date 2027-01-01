@@ -54,8 +54,8 @@ namespace FloatingDock
                 var d = DateTime.Now - started;
                 int n = Math.Max(0, Hub.Unread - unreadAtStart);
                 if (d.TotalMinutes >= 5 || n > 0)
-                    Hub.Toast("Oyun bitti: " + (d.TotalHours >= 1 ? (int)d.TotalHours + " sa " : "") + d.Minutes + " dk",
-                        n > 0 ? n + " bildirim geldi, takvim panelinde" : gameName, n > 0 ? () => DockManager.Main?.BarOpen("calendar", null) : (Action)null);
+                    Hub.Toast(Dil.F("Oyun bitti: {0}{1} dk", d.TotalHours >= 1 ? Dil.F("{0} sa ", (int)d.TotalHours) : "", d.Minutes),
+                        n > 0 ? Dil.F("{0} bildirim geldi, takvim panelinde", n) : gameName, n > 0 ? () => DockManager.Main?.BarOpen("calendar", null) : (Action)null);
             }
             Changed?.Invoke();
         }
@@ -125,7 +125,7 @@ namespace FloatingDock
             public void Update()
             {
                 string Deg(double? v) => Math.Round(v.Value) + "°";
-                text.Text = "CPU " + (Sensors.CpuTemp != null ? Deg(Sensors.CpuTemp) + "  " : "") + "%" + Sensors.Cpu + (Sensors.GpuTemp != null ? "     GPU " + Deg(Sensors.GpuTemp) : "");
+                text.Text = "CPU " + (Sensors.CpuTemp != null ? Deg(Sensors.CpuTemp) + "  " : "") + Dil.Pct(Sensors.Cpu) + (Sensors.GpuTemp != null ? "     GPU " + Deg(Sensors.GpuTemp) : "");
                 text.Foreground = Sensors.CpuTemp >= Settings.Current.TopHot || Sensors.GpuTemp >= Settings.Current.TopHot ? new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x6B)) : Brushes.White;
                 if (!IsVisible) Show();
                 var sc = Screens.FromWindow(Native.GetForegroundWindow(), Screens.All());

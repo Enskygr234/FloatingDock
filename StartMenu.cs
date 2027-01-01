@@ -19,7 +19,7 @@ namespace FloatingDock
 {
     class StartApp
     {
-        public string Name = "", Id = "", Kind = "Uygulama";
+        public string Name = "", Id = "", Kind = Dil.T("Uygulama");
         public string IconPath;            // ikon icin kabuk yolu
         public Action Run;
     }
@@ -35,7 +35,7 @@ namespace FloatingDock
         const double TileSize = 100, TileRadius = 32, Cell = 140;
 
         readonly TextBox search = new TextBox();
-        readonly TextBlock placeholder = Text("Uygulama, ayar veya dosya ara", Theme.BodyLarge, Theme.TextTertiary);
+        readonly TextBlock placeholder = Text(Dil.T("Uygulama, ayar veya dosya ara"), Theme.BodyLarge, Theme.TextTertiary);
         readonly Grid middle = new Grid();
         readonly StackPanel home = new StackPanel();
         readonly UniformGrid pinGrid = new UniformGrid { Columns = 6, Width = 6 * Cell };
@@ -52,7 +52,7 @@ namespace FloatingDock
         readonly Border powerMenu;
         readonly Border allBtn;
         readonly TextBlock sectionTitle;
-        readonly TextBlock allBtnText = Text("Tüm uygulamalar", Theme.Body, Theme.TextPrimary);
+        readonly TextBlock allBtnText = Text(Dil.T("Tüm uygulamalar"), Theme.Body, Theme.TextPrimary);
         readonly TextBlock allBtnIcon = Icon("", 10, Theme.TextSecondary);
 
         // ---- v1.6: Winter Baslat (boyut, konum, ton, kenar seridi, oyunlar, kategoriler) ----
@@ -69,8 +69,8 @@ namespace FloatingDock
         readonly StackPanel gamesList = new StackPanel();
         ScrollViewer gamesView;
         readonly WrapPanel recentApps = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Left };
-        readonly TextBlock recentAppsHead = Text("Son kullanılan uygulamalar", 22, Theme.TextPrimary, Theme.Heavy);
-        readonly TextBlock recentFilesHead = Text("Önerilen dosyalar", 22, Theme.TextPrimary, Theme.Heavy);
+        readonly TextBlock recentAppsHead = Text(Dil.T("Son kullanılan uygulamalar"), 22, Theme.TextPrimary, Theme.Heavy);
+        readonly TextBlock recentFilesHead = Text(Dil.T("Önerilen dosyalar"), 22, Theme.TextPrimary, Theme.Heavy);
         readonly Border confirmBox = new Border { Visibility = Visibility.Collapsed };
         int maxPins = 18;
         /// <summary>Ana sayfanin altinda: calisma alanlari ve son dosyalar (yer varsa).</summary>
@@ -87,8 +87,8 @@ namespace FloatingDock
                 var t = Text(w.Name, Theme.Body, Theme.TextPrimary, Theme.Bold); t.Margin = new Thickness(10, 0, 0, 0); t.MaxWidth = 140; sp.Children.Add(t);
                 var k = w;
                 var b = Clickable(sp, () => { HideFlyout(); _ = Workspaces.Open(k); }, 20, Theme.SurfaceIdle);
-                b.Margin = new Thickness(5, 0, 5, 0); b.ToolTip = "Çalışma alanını aç";
-                System.Windows.Automation.AutomationProperties.SetName(b, "Çalışma alanı: " + w.Name);
+                b.Margin = new Thickness(5, 0, 5, 0); b.ToolTip = Dil.T("Çalışma alanını aç");
+                System.Windows.Automation.AutomationProperties.SetName(b, Dil.F("Çalışma alanı: {0}", w.Name));
                 areaRow.Children.Add(b);
             }
             areaRow.Visibility = areaRow.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -113,7 +113,7 @@ namespace FloatingDock
             SizeToContent = SizeToContent.Manual;
             TextElement.SetFontFamily(this, Theme.Ui);
             TextElement.SetFontWeight(this, Theme.Regular);
-            var name = Program.Demo ? "Kullanıcı" : UserName();
+            var name = Program.Demo ? Dil.T("Kullanıcı") : UserName();
             userName = name.Split(' ')[0];
 
             var root = rootGrid;
@@ -148,10 +148,10 @@ namespace FloatingDock
             search.FontSize = 18; search.FontFamily = Theme.Ui; search.FontWeight = Theme.Bold; search.Foreground = Theme.Fg(); search.CaretBrush = Theme.Brush(Theme.Accent);
             search.Background = Brushes.Transparent; search.BorderThickness = new Thickness(0); search.Padding = new Thickness(0);
             search.SelectionBrush = Theme.Brush(Accent);
-            System.Windows.Automation.AutomationProperties.SetName(search, "Uygulama, ayar ya da dosya ara");
+            System.Windows.Automation.AutomationProperties.SetName(search, Dil.T("Uygulama, ayar ya da dosya ara"));
             search.VerticalContentAlignment = VerticalAlignment.Center;
             search.TextChanged += (s, e) => OnSearch();
-            placeholder.Text = "Yazmaya başla…"; placeholder.FontSize = 18; placeholder.FontWeight = Theme.Bold;
+            placeholder.Text = Dil.T("Yazmaya başla…"); placeholder.FontSize = 18; placeholder.FontWeight = Theme.Bold;
             placeholder.IsHitTestVisible = false;
             var sg = new Grid();
             sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -219,16 +219,16 @@ namespace FloatingDock
             var av = new Grid { Width = 40, Height = 40 };
             av.Children.Add(new Border { CornerRadius = new CornerRadius(20), Background = Theme.Brush(Theme.Accent), Effect = Theme.ClayShadow(10, 3) });
             av.Children.Add(Theme.ClayLight(20));
-            av.Children.Add(new TextBlock { Text = name.Substring(0, 1).ToUpper(new System.Globalization.CultureInfo("tr-TR")), Foreground = Theme.Brush(Theme.OnAccent), FontSize = 17, FontWeight = Theme.Heavy, FontFamily = Theme.Ui, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            av.Children.Add(new TextBlock { Text = name.Substring(0, 1).ToUpper(Dil.Culture), Foreground = Theme.Brush(Theme.OnAccent), FontSize = 17, FontWeight = Theme.Heavy, FontFamily = Theme.Ui, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             var who = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 6, 18, 6) };
             who.Children.Add(av);
             var wn = Text(name, 16, Theme.TextPrimary, Theme.Bold); wn.Margin = new Thickness(10, 0, 0, 0);
             who.Children.Add(wn);
             var whoBtn = Clickable(who, () => Run(() => Shell("ms-settings:accounts")), 26, Theme.SurfaceIdle);
             whoBtn.HorizontalAlignment = HorizontalAlignment.Left;
-            whoBtn.ToolTip = "Hesap ayarları · sağ tık: oturumu kapat";
+            whoBtn.ToolTip = Dil.T("Hesap ayarları · sağ tık: oturumu kapat");
             var um = new ContextMenu();
-            var so = new MenuItem { Header = "Oturumu kapat" }; so.Click += (s, e) => Run(() => ExitWindowsEx(0, 0)); um.Items.Add(so);
+            var so = new MenuItem { Header = Dil.T("Oturumu kapat") }; so.Click += (s, e) => Run(() => ExitWindowsEx(0, 0)); um.Items.Add(so);
             whoBtn.ContextMenu = um;
             foot.Children.Add(whoBtn);
             Grid.SetColumn(dots, 1); foot.Children.Add(dots);
@@ -260,7 +260,7 @@ namespace FloatingDock
         void BuildDots()
         {
             dots.Children.Clear();
-            var names = new[] { "Sabitlenenler", "Son kullanılanlar", "Tüm uygulamalar" };
+            var names = new[] { Dil.T("Sabitlenenler"), Dil.T("Son kullanılanlar"), Dil.T("Tüm uygulamalar") };
             for (int i = 0; i < 3; i++)
             {
                 int k = i;
@@ -268,7 +268,7 @@ namespace FloatingDock
                 var d = new Border { Width = on ? 34 : 12, Height = 12, CornerRadius = new CornerRadius(6), Background = on ? Theme.Brush(Theme.Accent) : Theme.Ink(Theme.StrokeDefault) };
                 var b = Clickable(new Border { Padding = new Thickness(6, 14, 6, 14), Child = d }, () => { search.Text = ""; Page(k); }, 12);
                 b.ToolTip = names[i];
-                System.Windows.Automation.AutomationProperties.SetName(b, names[i] + (on ? ", şu an" : ""));
+                System.Windows.Automation.AutomationProperties.SetName(b, names[i] + (on ? Dil.T(", şu an") : ""));
                 dots.Children.Add(b);
             }
         }
@@ -308,7 +308,7 @@ namespace FloatingDock
                 var d = Text(nc, Theme.Body, null, Theme.Bold); d.Foreground = Theme.Brush(ink); d.MaxWidth = 170;
                 tx.Children.Add(d);
                 sp.Children.Add(tx);
-                liveRow.Children.Add(Wide(sp, f, "Hava durumu: " + w.Place + ", " + Weather.Temp(w.Temp), () => { HideFlyout(); CalendarFlyout.OpenWeather?.Invoke(); }));
+                liveRow.Children.Add(Wide(sp, f, Dil.F("Hava durumu: {0}, {1}", w.Place, Weather.Temp(w.Temp)), () => { HideFlyout(); CalendarFlyout.OpenWeather?.Invoke(); }));
             }
             var m = Hub.CurrentMedia;
             if (m != null)
@@ -328,9 +328,9 @@ namespace FloatingDock
                 Grid.SetColumn(tx, 1); g.Children.Add(tx);
                 var pi = new TextBlock { Text = m.Playing ? "" : "", FontFamily = Theme.Icons, FontSize = 16, Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x2F, 0x3A)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
                 var pb = Clickable(new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(24), Background = Brushes.White, Child = pi }, () => Hub.Media.PlayPause(), 24);
-                pb.ToolTip = "Oynat / duraklat";
+                pb.ToolTip = Dil.T("Oynat / duraklat");
                 Grid.SetColumn(pb, 2); g.Children.Add(pb);
-                liveRow.Children.Add(Wide(g, Color.FromRgb(0x33, 0x2F, 0x3A), "Şimdi çalıyor: " + m.Title, () => { HideFlyout(); Hub.OpenPlayer?.Invoke(); }));
+                liveRow.Children.Add(Wide(g, Color.FromRgb(0x33, 0x2F, 0x3A), Dil.F("Şimdi çalıyor: {0}", m.Title), () => { HideFlyout(); Hub.OpenPlayer?.Invoke(); }));
             }
             Relayout();
         }
@@ -357,13 +357,13 @@ namespace FloatingDock
 
         void UpdateHeader()
         {
-            var tr = new System.Globalization.CultureInfo("tr-TR");
+            var tr = Dil.Culture;
             var n = DateTime.Now;
-            string hi = n.Hour >= 5 && n.Hour < 12 ? "Günaydın" : n.Hour < 18 && n.Hour >= 12 ? "İyi günler" : n.Hour >= 18 && n.Hour < 22 ? "İyi akşamlar" : "İyi geceler";
+            string hi = n.Hour >= 5 && n.Hour < 12 ? Dil.T("Günaydın") : n.Hour < 18 && n.Hour >= 12 ? Dil.T("İyi günler") : n.Hour >= 18 && n.Hour < 22 ? Dil.T("İyi akşamlar") : Dil.T("İyi geceler");
             bigClock.Text = n.ToString("HH:mm", tr);
             var d = n.ToString("dddd d MMMM", tr);
             hud.Text = hi + ", " + userName + " · " + char.ToUpper(d[0], tr) + d.Substring(1);
-            status.Text = apps.Count > 0 ? apps.Count + " uygulama yüklü" : "";
+            status.Text = apps.Count > 0 ? Dil.F("{0} uygulama yüklü", apps.Count) : "";
         }
 
         // ---------------- acilis ----------------
@@ -422,14 +422,14 @@ namespace FloatingDock
                         if (string.IsNullOrWhiteSpace(n) || string.IsNullOrWhiteSpace(id)) continue;
                         if (id.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
                         var low = n.ToLowerInvariant();
-                        if (low.Contains("uninstall") || low.Contains("kaldır") || low.Contains("readme") || low.Contains("benioku")) continue;
+                        if (low.Contains("uninstall") || low.Contains(Dil.T("kaldır")) || low.Contains("readme") || low.Contains("benioku")) continue;
                         string full = "shell:AppsFolder\\" + id;
                         list.Add(new StartApp { Name = n, Id = id, IconPath = full, Run = () => Shell("explorer.exe", full) });
                     }
                 }
                 catch (Exception ex) { Program.Log(ex); }
                 tcs.TrySetResult(list.GroupBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).Select(g => g.First())
-                                     .OrderBy(a => a.Name, StringComparer.Create(new System.Globalization.CultureInfo("tr-TR"), true)).ToList());
+                                     .OrderBy(a => a.Name, StringComparer.Create(Dil.Culture, true)).ToList());
             }) { IsBackground = true };
             t.SetApartmentState(ApartmentState.STA);
             t.Start();
@@ -543,14 +543,14 @@ namespace FloatingDock
 
         internal ContextMenu ItemMenu(StartApp a)
         {
-            if (a.Kind != "Uygulama") return null;
+            if (a.Kind != Dil.T("Uygulama")) return null;
             var m = new ContextMenu();
             var pin = new MenuItem();
-            m.Opened += (s, e) => pin.Header = pins != null && pins.Contains(a.Id) ? "Başlangıçtan kaldır" : "Başlangıca sabitle";
+            m.Opened += (s, e) => pin.Header = pins != null && pins.Contains(a.Id) ? Dil.T("Başlangıçtan kaldır") : Dil.T("Başlangıca sabitle");
             pin.Click += (s, e) => TogglePin(a);
             m.Items.Add(pin);
             var st = Settings.Current;
-            var cat = new MenuItem { Header = "Kategoriye ekle" };
+            var cat = new MenuItem { Header = Dil.T("Kategoriye ekle") };
             m.Items.Add(cat);
             var game = new MenuItem();
             game.Click += (s, e) =>
@@ -564,7 +564,7 @@ namespace FloatingDock
             m.Items.Add(game);
             m.Opened += (s, e) =>
             {
-                game.Header = IsGame(a) ? "Oyunlardan çıkar" : "Oyunlara ekle";
+                game.Header = IsGame(a) ? Dil.T("Oyunlardan çıkar") : Dil.T("Oyunlara ekle");
                 cat.Items.Clear();
                 foreach (var kv in st.StartCategories.OrderBy(k => k.Key))
                 {
@@ -580,12 +580,12 @@ namespace FloatingDock
                     cat.Items.Add(it);
                 }
                 if (cat.Items.Count > 0) cat.Items.Add(new Separator());
-                var make = new MenuItem { Header = "Yeni kategori… (Kişiselleştirme Merkezi)" };
+                var make = new MenuItem { Header = Dil.T("Yeni kategori… (Kişiselleştirme Merkezi)") };
                 make.Click += (s2, e2) => { HideFlyout(); Leaving?.Invoke(); PersonalizationCenter.Open("baslat"); };
                 cat.Items.Add(make);
             };
             m.Items.Add(new Separator());
-            var un = new MenuItem { Header = "Bilgisayardan kaldır…" };
+            var un = new MenuItem { Header = Dil.T("Bilgisayardan kaldır…") };
             un.Click += (s, e) => Run(() => Shell("ms-settings:appsfeatures"));
             m.Items.Add(un);
             return m;
@@ -643,7 +643,7 @@ namespace FloatingDock
                 }
             if (st.StartRecentApps && recentApps.Children.Count == 0)
             {
-                var e0 = Text("Başlat'tan açtığın uygulamalar burada görünür.", Theme.Body, Theme.TextTertiary); e0.Margin = new Thickness(8, 0, 0, 0);
+                var e0 = Text(Dil.T("Başlat'tan açtığın uygulamalar burada görünür."), Theme.Body, Theme.TextTertiary); e0.Margin = new Thickness(8, 0, 0, 0);
                 recentApps.Children.Add(e0);
             }
             recentAppsHead.Visibility = recentApps.Visibility = st.StartRecentApps ? Visibility.Visible : Visibility.Collapsed;
@@ -653,7 +653,7 @@ namespace FloatingDock
             var items = RecentFiles(12);
             if (items.Count == 0)
             {
-                var e = Text("Henüz yeni bir dosya açılmadı.", Theme.Body, Theme.TextTertiary);
+                var e = Text(Dil.T("Henüz yeni bir dosya açılmadı."), Theme.Body, Theme.TextTertiary);
                 e.Margin = new Thickness(4, 4, 0, 0);
                 recentGrid.Children.Add(e);
                 return;
@@ -702,7 +702,7 @@ namespace FloatingDock
         {
             var dir = Path.Combine(Path.GetTempPath(), "fd-demo-recent");
             Directory.CreateDirectory(dir);
-            var names = new[] { ("Proje sunumu.pptx", 0.3), ("Bütçe 2026.xlsx", 2), ("Tatil fotoğrafı.jpg", 20), ("Ödev raporu.docx", 30), ("Notlar.txt", 50), ("Kılavuz.pdf", 80) };
+            var names = new[] { (Dil.T("Proje sunumu.pptx"), 0.3), (Dil.T("Bütçe 2026.xlsx"), 2), (Dil.T("Tatil fotoğrafı.jpg"), 20), (Dil.T("Ödev raporu.docx"), 30), ("Notlar.txt", 50), (Dil.T("Kılavuz.pdf"), 80) };
             foreach (var (n, h) in names) { var p = Path.Combine(dir, n); if (!File.Exists(p)) File.WriteAllText(p, ""); File.SetLastWriteTime(p, DateTime.Now.AddHours(-h)); }
             return dir;
         }
@@ -710,11 +710,11 @@ namespace FloatingDock
         internal static string Ago(DateTime t)
         {
             var d = DateTime.Now - t;
-            if (d.TotalMinutes < 1) return "Az önce";
-            if (d.TotalHours < 1) return (int)d.TotalMinutes + " dk önce";
-            if (d.TotalDays < 1) return (int)d.TotalHours + " saat önce";
-            if (d.TotalDays < 2) return "Dün";
-            return t.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR"));
+            if (d.TotalMinutes < 1) return Dil.T("Az önce");
+            if (d.TotalHours < 1) return Dil.F("{0} dk önce", (int)d.TotalMinutes);
+            if (d.TotalDays < 1) return Dil.F("{0} saat önce", (int)d.TotalHours);
+            if (d.TotalDays < 2) return Dil.T("Dün");
+            return t.ToString("d MMMM", Dil.Culture);
         }
 
         void ShowAll(bool on) => Page(on ? 2 : 0);
@@ -739,7 +739,7 @@ namespace FloatingDock
         void BuildAll()
         {
             allList.Children.Clear();
-            var tr = new System.Globalization.CultureInfo("tr-TR");
+            var tr = Dil.Culture;
             // kullanicinin kategorileri en ustte
             foreach (var kv in FloatingDock.Settings.Current.StartCategories.OrderBy(k => k.Key, StringComparer.Create(tr, true)))
             {
@@ -792,7 +792,7 @@ namespace FloatingDock
         /// <summary>Uygulamayi ac ve "son kullanilanlar"a yaz.</summary>
         internal void Launch(StartApp a)
         {
-            if (a.Kind == "Uygulama" && !string.IsNullOrEmpty(a.Id))
+            if (a.Kind == Dil.T("Uygulama") && !string.IsNullOrEmpty(a.Id))
             {
                 var st = FloatingDock.Settings.Current;
                 st.StartRecentList.Remove(a.Id);
@@ -819,11 +819,11 @@ namespace FloatingDock
         void BuildGames()
         {
             gamesList.Children.Clear();
-            var head = Text("Oyunlar", 22, Theme.TextPrimary, Theme.Heavy); head.Margin = new Thickness(12, 0, 0, 4);
+            var head = Text(Dil.T("Oyunlar"), 22, Theme.TextPrimary, Theme.Heavy); head.Margin = new Thickness(12, 0, 0, 4);
             gamesList.Children.Add(head);
             var games = apps.Where(IsGame).ToList();
-            var hint = Text(games.Count == 0 ? "Oyun bulunamadı. Bir uygulamaya sağ tıklayıp \u201cOyunlara ekle\u201d diyebilirsin."
-                                             : games.Count + " oyun ve başlatıcı · sağ tık: oyunlardan çıkar", Theme.Body, Theme.TextTertiary);
+            var hint = Text(games.Count == 0 ? Dil.T("Oyun bulunamadı. Bir uygulamaya sağ tıklayıp “Oyunlara ekle” diyebilirsin.")
+                                             : Dil.F("{0} oyun ve başlatıcı · sağ tık: oyunlardan çıkar", games.Count), Theme.Body, Theme.TextTertiary);
             hint.Margin = new Thickness(12, 0, 0, 10); hint.TextWrapping = TextWrapping.Wrap;
             gamesList.Children.Add(hint);
             foreach (var a in games) gamesList.Children.Add(Row(a, false));
@@ -861,29 +861,29 @@ namespace FloatingDock
             }
             void Folder(string glyph, string label, Environment.SpecialFolder f) =>
                 Item(glyph, label, () => Run(() => Shell("explorer.exe", "\"" + Environment.GetFolderPath(f) + "\"")));
-            Item("\uE80F", "Ana sayfa", () => { search.Text = ""; Page(0); }, 0);
-            Item("\uE71D", "Uygulamalar", () => { search.Text = ""; Page(2); }, 2);
-            Item("\uE7FC", "Oyunlar", () => { search.Text = ""; Page(3); }, 3);
+            Item("\uE80F", Dil.T("Ana sayfa"), () => { search.Text = ""; Page(0); }, 0);
+            Item("\uE71D", Dil.T("Uygulamalar"), () => { search.Text = ""; Page(2); }, 2);
+            Item("\uE7FC", Dil.T("Oyunlar"), () => { search.Text = ""; Page(3); }, 3);
             rail.Children.Add(new Border { Height = 1, Margin = new Thickness(12, compact ? 3 : 6, 12, compact ? 3 : 6), Background = Theme.Ink(Theme.StrokeSubtle) });
-            Folder("\uE8A5", "Belgeler", Environment.SpecialFolder.MyDocuments);
-            Folder("\uEB9F", "Resimler", Environment.SpecialFolder.MyPictures);
-            Folder("\uEC4F", "Müzik", Environment.SpecialFolder.MyMusic);
-            Folder("\uE714", "Videolar", Environment.SpecialFolder.MyVideos);
+            Folder("\uE8A5", Dil.T("Belgeler"), Environment.SpecialFolder.MyDocuments);
+            Folder("\uEB9F", Dil.T("Resimler"), Environment.SpecialFolder.MyPictures);
+            Folder("\uEC4F", Dil.T("Müzik"), Environment.SpecialFolder.MyMusic);
+            Folder("\uE714", Dil.T("Videolar"), Environment.SpecialFolder.MyVideos);
             rail.Children.Add(new Border { Height = 1, Margin = new Thickness(12, compact ? 3 : 6, 12, compact ? 3 : 6), Background = Theme.Ink(Theme.StrokeSubtle) });
-            var set = Item("\uE713", "Ayarlar", () => Run(() => Shell("ms-settings:")));
-            set.ToolTip = "Windows Ayarları · sağ tık: Winter Kişiselleştirme Merkezi";
+            var set = Item("\uE713", Dil.T("Ayarlar"), () => Run(() => Shell("ms-settings:")));
+            set.ToolTip = Dil.T("Windows Ayarları · sağ tık: Winter Kişiselleştirme Merkezi");
             var cm = new ContextMenu();
-            var wi = new MenuItem { Header = "Winter Kişiselleştirme Merkezi" }; wi.Click += (s, e) => { HideFlyout(); PersonalizationCenter.Open("baslat"); };
+            var wi = new MenuItem { Header = Dil.T("Winter Kişiselleştirme Merkezi") }; wi.Click += (s, e) => { HideFlyout(); PersonalizationCenter.Open("baslat"); };
             cm.Items.Add(wi); set.ContextMenu = cm;
             // guc dugmeleri sag altta: serit yalniz gezinme icin
-            Item("\uE770", "Denetim", () => Run(() => Shell("control.exe"))).ToolTip = "Denetim Masası";
+            Item("\uE770", Dil.T("Denetim"), () => Run(() => Shell("control.exe"))).ToolTip = Dil.T("Denetim Masası");
             railHost.Child = new ScrollViewer { Content = rail, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalAlignment = VerticalAlignment.Center };
         }
 
         static readonly (string key, string glyph, string name)[] PowerItems =
         {
-            ("lock", "\uE72E", "Kilitle"), ("sleep", "\uE708", "Uyku"), ("hibernate", "\uE823", "Hazırda beklet"),
-            ("signout", "\uF3B1", "Oturumu kapat"), ("restart", "\uE777", "Yeniden başlat"), ("shutdown", "\uE7E8", "Bilgisayarı kapat"),
+            ("lock", "\uE72E", Dil.T("Kilitle")), ("sleep", "\uE708", Dil.T("Uyku")), ("hibernate", "\uE823", Dil.T("Hazırda beklet")),
+            ("signout", "\uF3B1", Dil.T("Oturumu kapat")), ("restart", "\uE777", Dil.T("Yeniden başlat")), ("shutdown", "\uE7E8", Dil.T("Bilgisayarı kapat")),
         };
 
         static Action PowerAction(string key) => key switch
@@ -900,7 +900,7 @@ namespace FloatingDock
         {
             var st = FloatingDock.Settings.Current; var a = PowerAction(key);
             var name = PowerItems.First(p => p.key == key).name;
-            if (st.PowerConfirm && (key == "restart" || key == "shutdown" || key == "signout")) Confirm(name + "?", "Açık uygulamalardaki kaydedilmemiş işler kaybolabilir.", name, () => Run(a));
+            if (st.PowerConfirm && (key == "restart" || key == "shutdown" || key == "signout")) Confirm(name + "?", Dil.T("Açık uygulamalardaki kaydedilmemiş işler kaybolabilir."), name, () => Run(a));
             else Run(a);
         }
 
@@ -919,7 +919,7 @@ namespace FloatingDock
                 if (key == "shutdown") { b.Background = Theme.Brush(pf); b.Tag = (byte)0; ((TextBlock)((Border)b.Child).Child).Foreground = Theme.Brush(pi); }
                 powerRow.Children.Add(b);
             }
-            var pc = Round("\uE771", "Winter Kişiselleştirme Merkezi", () => { HideFlyout(); PersonalizationCenter.Open("baslat"); }, compact ? 40 : 52);
+            var pc = Round("\uE771", Dil.T("Winter Kişiselleştirme Merkezi"), () => { HideFlyout(); PersonalizationCenter.Open("baslat"); }, compact ? 40 : 52);
             powerRow.Children.Insert(0, pc);
         }
 
@@ -931,7 +931,7 @@ namespace FloatingDock
             var d = Text(text, Theme.Body, Theme.TextSecondary); d.TextWrapping = TextWrapping.Wrap; d.Margin = new Thickness(0, 8, 0, 18);
             sp.Children.Add(d);
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var no = SecondaryButton("Vazgeç", () => confirmBox.Visibility = Visibility.Collapsed);
+            var no = SecondaryButton(Dil.T("Vazgeç"), () => confirmBox.Visibility = Visibility.Collapsed);
             var go = PrimaryButton(ok, () => { confirmBox.Visibility = Visibility.Collapsed; yes(); });
             go.Margin = new Thickness(8, 0, 0, 0);
             row.Children.Add(no); row.Children.Add(go);
@@ -1055,18 +1055,18 @@ namespace FloatingDock
         // ---------------- arama ----------------
         static readonly (string name, string glyph, string uri)[] SettingsLinks =
         {
-            ("Wi-Fi ayarları", "", "ms-settings:network-wifi"), ("Bluetooth ve cihazlar", "", "ms-settings:bluetooth"),
-            ("Ekran ayarları", "", "ms-settings:display"), ("Ses ayarları", "", "ms-settings:sound"),
-            ("Windows Update", "", "ms-settings:windowsupdate"), ("Kişiselleştirme", "", "ms-settings:personalization"),
-            ("Arka plan / duvar kağıdı", "", "ms-settings:personalization-background"), ("Renkler", "", "ms-settings:colors"),
-            ("Yüklü uygulamalar", "", "ms-settings:appsfeatures"), ("Başlangıç uygulamaları", "", "ms-settings:startupapps"),
-            ("Bildirimler", "", "ms-settings:notifications"), ("Güç ve pil", "", "ms-settings:powersleep"),
-            ("Depolama", "", "ms-settings:storagesense"), ("Tarih ve saat", "", "ms-settings:dateandtime"),
-            ("Dil ve bölge", "", "ms-settings:regionlanguage"), ("Fare", "", "ms-settings:mousetouchpad"),
-            ("Klavye", "", "ms-settings:typing"), ("Yazıcılar ve tarayıcılar", "", "ms-settings:printers"),
-            ("Gizlilik ve güvenlik", "", "ms-settings:privacy"), ("Hesaplar", "", "ms-settings:accounts"),
-            ("Ağ ve internet", "", "ms-settings:network"), ("Varsayılan uygulamalar", "", "ms-settings:defaultapps"),
-            ("Görev Yöneticisi", "", "taskmgr.exe"), ("Denetim Masası", "", "control.exe"),
+            (Dil.T("Wi-Fi ayarları"), "", "ms-settings:network-wifi"), (Dil.T("Bluetooth ve cihazlar"), "", "ms-settings:bluetooth"),
+            (Dil.T("Ekran ayarları"), "", "ms-settings:display"), (Dil.T("Ses ayarları"), "", "ms-settings:sound"),
+            ("Windows Update", "", "ms-settings:windowsupdate"), (Dil.T("Kişiselleştirme"), "", "ms-settings:personalization"),
+            (Dil.T("Arka plan / duvar kağıdı"), "", "ms-settings:personalization-background"), (Dil.T("Renkler"), "", "ms-settings:colors"),
+            (Dil.T("Yüklü uygulamalar"), "", "ms-settings:appsfeatures"), (Dil.T("Başlangıç uygulamaları"), "", "ms-settings:startupapps"),
+            (Dil.T("Bildirimler"), "", "ms-settings:notifications"), (Dil.T("Güç ve pil"), "", "ms-settings:powersleep"),
+            (Dil.T("Depolama"), "", "ms-settings:storagesense"), (Dil.T("Tarih ve saat"), "", "ms-settings:dateandtime"),
+            (Dil.T("Dil ve bölge"), "", "ms-settings:regionlanguage"), (Dil.T("Fare"), "", "ms-settings:mousetouchpad"),
+            (Dil.T("Klavye"), "", "ms-settings:typing"), (Dil.T("Yazıcılar ve tarayıcılar"), "", "ms-settings:printers"),
+            (Dil.T("Gizlilik ve güvenlik"), "", "ms-settings:privacy"), (Dil.T("Hesaplar"), "", "ms-settings:accounts"),
+            (Dil.T("Ağ ve internet"), "", "ms-settings:network"), (Dil.T("Varsayılan uygulamalar"), "", "ms-settings:defaultapps"),
+            (Dil.T("Görev Yöneticisi"), "", "taskmgr.exe"), (Dil.T("Denetim Masası"), "", "control.exe"),
         };
 
         void OnSearch()
@@ -1075,7 +1075,7 @@ namespace FloatingDock
             placeholder.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (q.Length == 0) { Page(page); return; }
             BuildDots();
-            sectionTitle.Text = "Sonuçlar";
+            sectionTitle.Text = Dil.T("Sonuçlar");
             allBtn.Visibility = Visibility.Hidden;
 
             results.Children.Clear();
@@ -1098,7 +1098,7 @@ namespace FloatingDock
         /// <summary>Arama sonuclari, bolum bolum (dock'tan uzayan Baslat da bunu kullanir).</summary>
         internal List<(string title, List<StartApp> items)> Query(string q)
         {
-            var tr = new System.Globalization.CultureInfo("tr-TR");
+            var tr = Dil.Culture;
             int Score(string name)
             {
                 var n = name.ToLower(tr); var k = q.ToLower(tr);
@@ -1111,14 +1111,14 @@ namespace FloatingDock
             }
             var found = apps.Select(a => (a, s: Score(a.Name))).Where(x => x.s < 99).OrderBy(x => x.s).ThenBy(x => x.a.Name.Length).Select(x => x.a).Take(8).ToList();
             var sets = (FloatingDock.Settings.Current.SearchSettings ? SettingsLinks : Array.Empty<(string name, string glyph, string uri)>()).Select(st => (st, s: Score(st.name))).Where(x => x.s < 99).OrderBy(x => x.s).Take(4)
-                .Select(x => new StartApp { Name = x.st.name, Id = x.st.glyph, Kind = "Ayar", Run = () => Shell(x.st.uri) }).ToList();
-            var web = new StartApp { Name = $"\"{q}\" için web'de ara", Id = "", Kind = "Varsayılan tarayıcıda açılır", Run = () => Shell("https://www.google.com/search?q=" + Uri.EscapeDataString(q)) };
-            var files = new StartApp { Name = $"\"{q}\" için dosyalarda ara", Id = "", Kind = "Dosya Gezgini araması", Run = () => Shell("explorer.exe", "\"search-ms:query=" + q.Replace("\"", "") + "&crumb=location:" + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\"") };
+                .Select(x => new StartApp { Name = x.st.name, Id = x.st.glyph, Kind = Dil.T("Ayar"), Run = () => Shell(x.st.uri) }).ToList();
+            var web = new StartApp { Name = Dil.F("\"{0}\" için web'de ara", q), Id = "", Kind = Dil.T("Varsayılan tarayıcıda açılır"), Run = () => Shell("https://www.google.com/search?q=" + Uri.EscapeDataString(q)) };
+            var files = new StartApp { Name = Dil.F("\"{0}\" için dosyalarda ara", q), Id = "", Kind = Dil.T("Dosya Gezgini araması"), Run = () => Shell("explorer.exe", "\"search-ms:query=" + q.Replace("\"", "") + "&crumb=location:" + Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\"") };
 
             var other = new List<StartApp>();
             if (FloatingDock.Settings.Current.SearchFiles) other.Add(files);
             if (FloatingDock.Settings.Current.SearchWeb) other.Add(web);
-            return new List<(string, List<StartApp>)> { ("Uygulamalar", found), ("Ayarlar", sets), ("Diğer", other) }.Where(x => x.Item2.Count > 0).ToList();
+            return new List<(string, List<StartApp>)> { (Dil.T("Uygulamalar"), found), (Dil.T("Ayarlar"), sets), (Dil.T("Diğer"), other) }.Where(x => x.Item2.Count > 0).ToList();
         }
 
         // ---------------- dock'tan uzayan Baslat (DockStart) icin ----------------

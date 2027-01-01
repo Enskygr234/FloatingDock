@@ -49,7 +49,7 @@ namespace FloatingDock
                     tempAt = DateTime.UtcNow.AddMilliseconds(Perf.Saver ? 9000 : 3500); // WMI sorgusu pahali: hiz ayarindan bagimsiz seyrek
                     CpuTemp = ReadTemp(); GpuTemp = Nvidia.Temperature();
                 }
-                if (Program.Demo && CpuTemp == null) { CpuTemp = 54; Source = "Örnek değer"; }
+                if (Program.Demo && CpuTemp == null) { CpuTemp = 54; Source = Dil.T("Örnek değer"); }
                 HeavyApp.Poll(Cpu, CpuTemp >= Settings.Current.TopHot);
                 round++;
                 Changed?.Invoke();
@@ -70,7 +70,7 @@ namespace FloatingDock
             monitorNs = null;
             // anakartin isi bolgesi CPU isisi degil: yuk %60 iken 30° gibi yanlis gosterir. Yalniz kullanici isterse
             var z = Settings.Current.ApproxTemp ? FromThermalZone() : null;
-            Source = z != null ? "Windows ısı bölgesi (yaklaşık, CPU değil)" : "";
+            Source = z != null ? Dil.T("Windows ısı bölgesi (yaklaşık, CPU değil)") : "";
             return z;
         }
 

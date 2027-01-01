@@ -122,8 +122,8 @@ namespace FloatingDock
             {
                 isl.Children.Add(new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(8), Background = B(Color.FromRgb(0x1E, 0x6F, 0xD9)), Child = G("\uE8EA", 16, Colors.White) });
                 var tx = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
-                tx.Children.Add(T(s.PhoneIsland ? "Telefon Bağlantısı · Ayşe" : "Telefon bildirimleri gizli", 14, Colors.White, Theme.Heavy));
-                tx.Children.Add(T(s.PhoneIsland ? "Akşam görüşelim mi?" : "Takvim panelindeki geçmişte birikir", 13, topDim, Theme.Regular));
+                tx.Children.Add(T(s.PhoneIsland ? Dil.T("Telefon Bağlantısı · Ayşe") : Dil.T("Telefon bildirimleri gizli"), 14, Colors.White, Theme.Heavy));
+                tx.Children.Add(T(s.PhoneIsland ? Dil.T("Akşam görüşelim mi?") : Dil.T("Takvim panelindeki geçmişte birikir"), 13, topDim, Theme.Regular));
                 isl.Children.Add(tx);
             }
             else if (s.TopCapsule)
@@ -164,9 +164,9 @@ namespace FloatingDock
                 if (s.WidgetWeather)
                 {
                     var g = new StackPanel();
-                    g.Children.Add(T("İstanbul", 12, skyInk, Theme.Bold));
+                    g.Children.Add(T(Dil.T("İstanbul"), 12, skyInk, Theme.Bold));
                     g.Children.Add(T("12°", 44, skyInk, Theme.Heavy));
-                    g.Children.Add(T("Parçalı bulutlu · ↑14° ↓8°", 12.5, skyInk, Theme.Bold));
+                    g.Children.Add(T(Dil.T("Parçalı bulutlu · ↑14° ↓8°"), 12.5, skyInk, Theme.Bold));
                     stack.Children.Add(Card(g, pastels[1]));
                 }
                 if (s.WidgetMusic)
@@ -186,8 +186,8 @@ namespace FloatingDock
                 if (s.WidgetToday)
                 {
                     var g = new StackPanel();
-                    g.Children.Add(T("Bugün", 14, ink, Theme.Heavy));
-                    var b = T("Salı, 24 Kasım\n2 okunmamış bildirim", 12.5, ink2, Theme.Bold); b.Margin = new Thickness(0, 6, 0, 0); b.TextWrapping = TextWrapping.Wrap;
+                    g.Children.Add(T(Dil.T("Bugün"), 14, ink, Theme.Heavy));
+                    var b = T(Dil.T("Salı, 24 Kasım\n2 okunmamış bildirim"), 12.5, ink2, Theme.Bold); b.Margin = new Thickness(0, 6, 0, 0); b.TextWrapping = TextWrapping.Wrap;
                     g.Children.Add(b);
                     stack.Children.Add(Card(g, A(card, 250)));
                 }
@@ -226,7 +226,7 @@ namespace FloatingDock
                 Sep();
                 row.Children.Add(new Border { Width = tile * 0.74, Height = tile * 0.74, CornerRadius = new CornerRadius(7), Background = B(Color.FromRgb(0x29, 0x44, 0x5E)), Child = G("\uE8D6", 17, Color.FromRgb(0xE9, 0xA0, 0x6B)), Margin = new Thickness(6, 0, 0, 4) });
                 var tx = new StackPanel { Margin = new Thickness(11, 0, 14, 4), VerticalAlignment = VerticalAlignment.Center };
-                tx.Children.Add(T("Buzul Yolu", 15, ink, Theme.Bold)); tx.Children.Add(T("Kuzey Işığı", 13.5, ink2, Theme.Regular));
+                tx.Children.Add(T(Dil.T("Buzul Yolu"), 15, ink, Theme.Bold)); tx.Children.Add(T(Dil.T("Kuzey Işığı"), 13.5, ink2, Theme.Regular));
                 row.Children.Add(tx);
                 var pp = G("\uE769", 18, ink); pp.Margin = new Thickness(0, 0, 10, 4); row.Children.Add(pp);
             }
@@ -241,7 +241,7 @@ namespace FloatingDock
                 {
                     var tx = new StackPanel { Margin = new Thickness(10, 0, 8, 4), VerticalAlignment = VerticalAlignment.Center };
                     var t1 = T(DateTime.Now.ToString("HH:mm"), 18, ink, Theme.Bold); t1.HorizontalAlignment = HorizontalAlignment.Right;
-                    var t2 = T(DateTime.Now.ToString("d MMM ddd", new System.Globalization.CultureInfo("tr-TR")), 13.5, ink2, Theme.Regular);
+                    var t2 = T(DateTime.Now.ToString("d MMM ddd", Dil.Culture), 13.5, ink2, Theme.Regular);
                     tx.Children.Add(t1); tx.Children.Add(t2); row.Children.Add(tx);
                 }
             }
@@ -329,11 +329,11 @@ namespace FloatingDock
             if (s.StartShowClock)
             {
                 var c = T("21:47", full ? 46 : 36, ink, Theme.Heavy); c.HorizontalAlignment = HorizontalAlignment.Center; head.Children.Add(c);
-                var gr = T("İyi akşamlar · Salı 24 Kasım", 13, ink2, Theme.Bold); gr.HorizontalAlignment = HorizontalAlignment.Center; head.Children.Add(gr);
+                var gr = T(Dil.T("İyi akşamlar · Salı 24 Kasım"), 13, ink2, Theme.Bold); gr.HorizontalAlignment = HorizontalAlignment.Center; head.Children.Add(gr);
             }
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 0, 16, 0) };
             sp.Children.Add(G("", 14, accent));
-            var ph0 = T("Yazmaya başla…", 13.5, ink3, Theme.Bold); ph0.Margin = new Thickness(10, 0, 0, 0); sp.Children.Add(ph0);
+            var ph0 = T(Dil.T("Yazmaya başla…"), 13.5, ink3, Theme.Bold); ph0.Margin = new Thickness(10, 0, 0, 0); sp.Children.Add(ph0);
             head.Children.Add(new Border
             {
                 Width = Math.Min(420, pw - 120), Height = 40, CornerRadius = new CornerRadius(20), Margin = new Thickness(0, 14, 0, 0),
@@ -346,7 +346,7 @@ namespace FloatingDock
             double availH = ph - (s.StartShowClock ? (full ? 120 : 100) : 60) - 70 - (full ? 66 : 38);
             int cols = (int)Math.Clamp(Math.Floor(availW / 92), 3, 6), rows = (int)Math.Clamp(Math.Floor(availH / 96), 1, 3);
             var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = cols, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            var names = new[] { "Edge", "Gezgin", "Ayarlar", "Store", "Fotoğraf", "Spotify", "Discord", "Steam", "Code", "Not Defteri", "Terminal", "Paint", "WhatsApp", "Word", "Excel", "Chrome", "Saat", "Hesap" };
+            var names = new[] { "Edge", "Gezgin", Dil.T("Ayarlar"), "Store", Dil.T("Fotoğraf"), "Spotify", "Discord", "Steam", "Code", Dil.T("Not Defteri"), "Terminal", "Paint", "WhatsApp", "Word", "Excel", "Chrome", Dil.T("Saat"), Dil.T("Hesap") };
             var gls = new[] { "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "" };
             for (int i = 0; i < cols * rows; i++)
             {
@@ -367,7 +367,7 @@ namespace FloatingDock
             var who = new StackPanel { Orientation = Orientation.Horizontal };
             who.Children.Add(new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Background = B(accent), Child = T("K", 13, onAccent, Theme.Heavy) });
             ((TextBlock)((Border)who.Children[0]).Child).HorizontalAlignment = HorizontalAlignment.Center;
-            var un = T("Kullanıcı", 13, ink, Theme.Bold); un.Margin = new Thickness(8, 0, 0, 0); who.Children.Add(un);
+            var un = T(Dil.T("Kullanıcı"), 13, ink, Theme.Bold); un.Margin = new Thickness(8, 0, 0, 0); who.Children.Add(un);
             foot.Children.Add(who);
             var pr = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var map = new Dictionary<string, string> { ["lock"] = "", ["sleep"] = "", ["hibernate"] = "", ["signout"] = "", ["restart"] = "", ["shutdown"] = "" };

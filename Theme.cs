@@ -68,12 +68,12 @@ namespace FloatingDock
         /// </summary>
         public static readonly (string key, string name, Color light, Color dark)[] Accents =
         {
-            ("ice",    "Buz",    Color.FromRgb(0x2A, 0x6A, 0x96), Color.FromRgb(0xA9, 0xD3, 0xF2)),
+            ("ice",    Dil.T("Buz"),    Color.FromRgb(0x2A, 0x6A, 0x96), Color.FromRgb(0xA9, 0xD3, 0xF2)),
             ("teal",   "Teal",   Color.FromRgb(0x0E, 0x74, 0x90), Color.FromRgb(0x5E, 0xC8, 0xDA)),
-            ("violet", "Mor",    Color.FromRgb(0x7C, 0x3A, 0xED), Color.FromRgb(0xA7, 0x8B, 0xFA)),
-            ("coral",  "Mercan", Color.FromRgb(0xC2, 0x41, 0x0C), Color.FromRgb(0xFB, 0x92, 0x3C)),
-            ("green",  "Yeşil",  Color.FromRgb(0x04, 0x78, 0x57), Color.FromRgb(0x34, 0xD3, 0x99)),
-            ("rose",   "Gül",    Color.FromRgb(0xBE, 0x18, 0x5D), Color.FromRgb(0xF4, 0x72, 0xB6)),
+            ("violet", Dil.T("Mor"),    Color.FromRgb(0x7C, 0x3A, 0xED), Color.FromRgb(0xA7, 0x8B, 0xFA)),
+            ("coral",  Dil.T("Mercan"), Color.FromRgb(0xC2, 0x41, 0x0C), Color.FromRgb(0xFB, 0x92, 0x3C)),
+            ("green",  Dil.T("Yeşil"),  Color.FromRgb(0x04, 0x78, 0x57), Color.FromRgb(0x34, 0xD3, 0x99)),
+            ("rose",   Dil.T("Gül"),    Color.FromRgb(0xBE, 0x18, 0x5D), Color.FromRgb(0xF4, 0x72, 0xB6)),
         };
 
         /// <summary>Renk paletleri: zemin, kart, murekkep, golge, paletin kendi vurgusu ve 6 pastel kutu (dolgu, ustundeki yazi).</summary>
@@ -84,7 +84,7 @@ namespace FloatingDock
             public (Color fill, Color ink)[] Pastels;
         }
 
-        public static readonly (string key, string name)[] Palettes = { ("graphite", "Grafit"), ("mint", "Nane & deniz"), ("lavender", "Lavanta"), ("sand", "Sıcak kum"), ("blossom", "Pembe"), ("sky", "Gökyüzü"), ("meadow", "Çayır") };
+        public static readonly (string key, string name)[] Palettes = { ("graphite", Dil.T("Grafit")), ("mint", Dil.T("Nane & deniz")), ("lavender", Dil.T("Lavanta")), ("sand", Dil.T("Sıcak kum")), ("blossom", Dil.T("Pembe")), ("sky", Dil.T("Gökyüzü")), ("meadow", Dil.T("Çayır")) };
         static Color Hx(uint c) => Color.FromRgb((byte)(c >> 16), (byte)(c >> 8), (byte)c);
 
         static PaletteDef Palette(string key) => key switch

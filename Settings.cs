@@ -15,6 +15,9 @@ namespace FloatingDock
 
         /// <summary>v2.3 arayuz dili: "auto" (Windows Turkceyse Turkce, degilse Ingilizce) | "tr" | "en".</summary>
         public string Language { get; set; } = "auto";
+        /// <summary>v2.3: ilk kullanildigi gun (yyyy-MM-dd) ve Store puani soruldu mu (Rate).</summary>
+        public string FirstSeen { get; set; } = "";
+        public bool RateAsked { get; set; }
         /// <summary>Karsilama ekraninda dil degisti: yeniden baslayinca karsilama bastan gelsin.</summary>
         public bool WelcomeAgain { get; set; }
         /// <summary>"system" | "dark" | "light"</summary>

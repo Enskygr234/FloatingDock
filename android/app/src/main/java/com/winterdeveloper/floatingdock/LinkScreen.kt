@@ -233,11 +233,11 @@ fun LinkScreen() {
         } }; Spacer(Modifier.height(12.dp)) }
         if (on && info != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Stat(L.t("İşlemci", "CPU"), "%${info.cpu}", info.cpu / 100f, info.hot, Modifier.weight(1f))
-                Stat(L.t("Bellek", "Memory"), "%${info.ram}", info.ram / 100f, info.ram >= 90, Modifier.weight(1f))
+                Stat(L.t("İşlemci", "CPU"), L.pct(info.cpu), info.cpu / 100f, info.hot, Modifier.weight(1f))
+                Stat(L.t("Bellek", "Memory"), L.pct(info.ram), info.ram / 100f, info.ram >= 90, Modifier.weight(1f))
                 if (info.temp >= 0) Stat(L.t("Isı", "Temp"), "${info.temp}°", info.temp / 100f, info.hot, Modifier.weight(1f))
             }
-            if (info.heavy.isNotEmpty()) Txt(L.t("En çok yoran: ", "Busiest: ") + info.heavy + " %" + info.heavyPct, 13, p.text2, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+            if (info.heavy.isNotEmpty()) Txt(L.t("En çok yoran: ", "Busiest: ") + info.heavy + " " + L.pct(info.heavyPct), 13, p.text2, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
         }
         if (on) {
             LGroup(L.t("Müzik ve ses", "Music and volume")); MediaCard(m)
@@ -313,7 +313,7 @@ fun LinkScreen() {
                 Txt(L.t("Ses", "Volume"), 14, p.text2, modifier = Modifier.width(56.dp))
                 Slider(vol, { vol = it }, Modifier.weight(1f), onValueChangeFinished = { Link.cmd("vol", vol.toDouble()) },
                     colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.ink(0.14f)))
-                Txt(if (m.muted) L.t("Sessiz", "Muted") else "%" + (vol * 100).roundToInt(), 13, p.text2, modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).clickable { Link.cmd("mute") }.padding(vertical = 12.dp).padding(start = 8.dp))
+                Txt(if (m.muted) L.t("Sessiz", "Muted") else L.pct((vol * 100).roundToInt()), 13, p.text2, modifier = Modifier.width(56.dp).clip(RoundedCornerShape(8.dp)).clickable { Link.cmd("mute") }.padding(vertical = 12.dp).padding(start = 8.dp))
             }
         }
     } }
@@ -495,7 +495,7 @@ fun LinkScreen() {
         LCard { LAction(L.t("Panoyu gönder", "Send clipboard"), L.t("Telefonda kopyaladığın yazı bilgisayara geçer", "Text you copied goes to your PC")) {
             if (state != "on") toast(ctx, L.t("Bilgisayara bağlı değil", "Not connected to your computer")) else toast(ctx, if (sendClipboardOnce(act, true)) L.t("Pano gönderildi", "Clipboard sent") else L.t("Panoda yazı yok", "Clipboard is empty"))
         } }
-        transfer?.let { (name, incoming, pr) -> Spacer(Modifier.height(10.dp)); LCard { Column(Modifier.padding(16.dp)) { Txt((if (incoming) L.t("Geliyor: ", "Receiving: ") else L.t("Gönderiliyor: ", "Sending: ")) + name + "  %" + (pr * 100).toInt(), 14, p.text); Spacer(Modifier.height(9.dp)); Bar(pr, p.accent) } } }
+        transfer?.let { (name, incoming, pr) -> Spacer(Modifier.height(10.dp)); LCard { Column(Modifier.padding(16.dp)) { Txt((if (incoming) L.t("Geliyor: ", "Receiving: ") else L.t("Gönderiliyor: ", "Sending: ")) + name + "  " + L.pct((pr * 100).toInt()), 14, p.text); Spacer(Modifier.height(9.dp)); Bar(pr, p.accent) } } }
         val l = History.all(ctx)
         LGroup(L.t("Son aktarımlar", "Recent transfers"))
         LCard {

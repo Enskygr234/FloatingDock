@@ -56,6 +56,8 @@ object L {
         }
 
     fun t(tr: String, en: String) = if (this.en) en else tr
+    /** Turkcede %45, Ingilizcede 45%. */
+    fun pct(n: Any) = if (en) "$n%" else "%$n"
 
     val locale: Locale get() = if (en) Locale.US else Locale.forLanguageTag("tr-TR")
 

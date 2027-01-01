@@ -54,6 +54,8 @@ Fare ($sc.Width / 2 - 20) 24; Saniye 0.9; [W3]::Sag(); Saniye 1.5; Tara "kapsul-
 $e = Bul "Start"; $k = $e.Current.BoundingRectangle; Fare ($k.X - 6) ($k.Y + $k.Height / 2); Saniye 0.5; [W3]::Sag(); Saniye 1.5; Tara "dock-menu"; Tus 0x1B; Saniye 1
 [W]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero); Tus 0x52; [W]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero); Saniye 2; Tara "calistir"; Tus 0x1B; Saniye 1
 Sonuc "dock Ingilizce ayakta" (!$p.HasExited); Kapat
+# 4b bir haftalik kullanicidan bir kez puan isteme
+$env:FD_RATE_TEST = "1"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Saniye 13; Shot "en-puan"; Sonuc "puan hatirlatmasi" (((Adlar) -join "|") -match "How do you like Winterdeck"); Kapat; Remove-Item Env:FD_RATE_TEST; $j = Get-Content $set -Raw | ConvertFrom-Json; Sonuc "puan bir kez sorulur" ($j.RateAsked -eq $true -and $j.FirstSeen.Length -eq 10) $j.FirstSeen
 # 5 ayarda arama iki dilde
 $p = Start-Process $exe -ArgumentList "--panel", "kisisel", "60", "dock", "--demo" -PassThru; Saniye 8; $e = Bul "Search settings"; if ($e) { $e.SetFocus(); Saniye 0.5; Harfler "WALLPAPER"; Saniye 1.5; Tara "ayar-arama"; Sonuc "ayar aramasi Ingilizce" ([bool](Bul "Wallpaper")) } else { Yaz "HATA arama kutusu yok" }; Kapat
 # 6 Turkce bozulmadi mi

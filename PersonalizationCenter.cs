@@ -1077,6 +1077,7 @@ namespace FloatingDock
             {
                 Row("Winterdeck " + Updater.Short(Updater.Current), Dil.T("Microsoft Store'dan kurulu. Yeni sürümleri Store kendisi kurar"),
                     Flyout.SecondaryButton(Dil.T("Store'da güncellemelere bak"), () => WindowsStart.OpenSettings("ms-windows-store://downloadsandupdates")));
+                Row(Dil.T("Microsoft Store'da puan ver"), Dil.T("Yorumun başkalarının da bulmasını sağlar"), Flyout.SecondaryButton(Dil.T("Puan ver"), Rate.Open));
                 return;
             }
             var box = new StackPanel(); pane.Children.Add(box);

@@ -10,7 +10,7 @@
 - **Kendi teman:** renklerini, süsünü ve süzülen şeyi seç, kodunu arkadaşına gönder
 - **Yeni kapsül stilleri:** Nabız, Kutup Işığı, Yörünge ve daha fazlası
 - **Hareketli duvar kâğıtları:** kar, yaprak, yağmur, ateş böcekleri; kendi videon da olur. Pencere ekranı kaplayınca ve oyunda durur
-- **Masaüstü saati:** yedi stil; biri dağların ve çiçeklerin arkasına girer
+- **Masaüstü saati:** altı stil; biri dağların ve çiçeklerin arkasına girer
 
 ### Daha kullanışlı
 - **Başlat dock'tan uzar,** tam ekran istersen ayardan seçersin
@@ -36,7 +36,7 @@
 - **Your own theme:** pick its colors, ornament and what drifts down, then share its code with a friend
 - **New capsule styles:** Pulse, Aurora, Orbit and more
 - **Live wallpapers:** snow, petals, rain, fireflies, or your own video. They stop when a window fills the screen and in games
-- **Desktop clock:** seven styles; one goes behind the mountains and flowers
+- **Desktop clock:** six styles; one goes behind the mountains and flowers
 
 ### Handier
 - **Start grows out of the dock;** pick full screen in settings if you prefer

@@ -91,16 +91,8 @@ jobs:
           PaketAc; Start-Sleep -Seconds 12; $c1 = Cubuk; $tm = @(Get-Process FloatingDockTemizlik -ErrorAction SilentlyContinue).Count; Copy-Item "$veri\error.log" "$pwd\cikti\error.log" -ErrorAction SilentlyContinue
           Get-AppxPackage WinterDeveloper.FloatingDockDeneme | Remove-AppxPackage; Start-Sleep -Seconds 10; Shot "4-kaldirildi"
           Sonuc "acikken kaldirinca cubuk geldi" (-not $c1 -and (Cubuk)) "once=$c1 sonra=$(Cubuk) kalan=$((Docklar).Count) temizlik=$tm -> $(@(Get-Process FloatingDockTemizlik -ErrorAction SilentlyContinue).Count)"
-          # magaza resimleri: ayni surum, ornek verilerle, 1920x1080
-          $e2 = "$pwd\duzen\FloatingDock.exe"; Start-Process $e2 -ArgumentList "--wallpaper-test", "`"$pwd\cikti\w.txt`"", "apply", "winter-night" -Wait
-          foreach ($t in "System Properties", "Performance Options", "System Properties") { $d = [T]::FindWindow("#32770", $t); if ($d -ne [IntPtr]::Zero) { [void][T]::PostMessage($d, 0x10, [IntPtr]::Zero, [IntPtr]::Zero); Start-Sleep -Seconds 1 } }
-          (New-Object -ComObject Shell.Application).MinimizeAll(); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 20, 600
-          $p = Start-Process $e2 -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Shot "magaza-1-masaustu"; $dk0 = $p
-          $n = 2; foreach ($k in @(@("baslat"), @("kisisel", "ust"), @("bluetooth"), @("takvim"))) {
-            $a = @("--panel", $k[0], "9"); if ($k.Count -gt 1) { $a += $k[1] }; $a += "--demo"
-            $p = Start-Process $e2 -ArgumentList $a -PassThru; Start-Sleep -Seconds 7; Shot "magaza-$n-$($k[0])"; $n++; if (-not $p.WaitForExit(15000)) { $p.Kill() }
-          }
-          Stop-Process -Id $dk0.Id -Force
+          # magaza resimleri: ayni surum, ornek verilerle, 1920x1080, iki dilde
+          ./tools/magaza_resim.ps1 "duzen\FloatingDock.exe"
           Yaz "bitti"
 
       - name: Windows Uygulama Sertifika denetimi

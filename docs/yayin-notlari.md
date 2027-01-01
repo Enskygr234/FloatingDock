@@ -9,8 +9,7 @@
 - **Dock temaları:** Sakura, Bulut, Şeker, Çilek, Papatya, Yıldızlı Gece, Okyanus, Sonbahar. Dock, kapsül, Başlat ve paneller birlikte giyinir
 - **Kendi teman:** renklerini, süsünü ve süzülen şeyi seç, kodunu arkadaşına gönder
 - **Yeni kapsül stilleri:** Nabız, Kutup Işığı, Yörünge ve daha fazlası
-- **Hareketli duvar kâğıtları:** kar, yaprak, yağmur, ateş böcekleri; kendi videon da olur. Pencere ekranı kaplayınca ve oyunda durur
-- **Masaüstü saati:** altı stil; biri dağların ve çiçeklerin arkasına girer
+- **Hareketli duvar kâğıtları:** kar, yaprak, yağmur, ateş böcekleri. Pencere ekranı kaplayınca ve oyunda durur
 
 ### Daha kullanışlı
 - **Başlat dock'tan uzar,** tam ekran istersen ayardan seçersin
@@ -35,8 +34,7 @@
 - **Dock themes:** Sakura, Cloud, Candy, Strawberry, Daisy, Starry Night, Ocean, Autumn. The dock, capsule, Start and panels dress together
 - **Your own theme:** pick its colors, ornament and what drifts down, then share its code with a friend
 - **New capsule styles:** Pulse, Aurora, Orbit and more
-- **Live wallpapers:** snow, petals, rain, fireflies, or your own video. They stop when a window fills the screen and in games
-- **Desktop clock:** six styles; one goes behind the mountains and flowers
+- **Live wallpapers:** snow, petals, rain, fireflies. They stop when a window fills the screen and in games
 
 ### Handier
 - **Start grows out of the dock;** pick full screen in settings if you prefer

@@ -29,7 +29,7 @@ namespace FloatingDock
             (Dil.T("Karlı Dağ Evi"), "dag-evi", "kar"), (Dil.T("Sakura Dalı"), "sakura-dali", "sakura"), (Dil.T("Samanyolu"), "samanyolu", "yildiz"), (Dil.T("Bulut Denizi"), "bulut-denizi", "bulut"),
             (Dil.T("Derin Mavi"), "derin-mavi", "baloncuk"), (Dil.T("Yağmurlu Cam"), "yagmurlu-cam", "yagmur"), (Dil.T("Ateş Böcekleri"), "gol-evi", "ates"), (Dil.T("Pembe Bulutlar"), "pembe-bulutlar", "bulut"),
         };
-        public static string Now => Settings.Current.LiveWall == "video" ? (File.Exists(Settings.Current.LiveVideo ?? "") ? "video" : "") : Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
+        public static string Now => Settings.Current.LiveWall == "video" ? (Extras.On && File.Exists(Settings.Current.LiveVideo ?? "") ? "video" : "") : Effects.Any(e => e.key == Settings.Current.LiveWall) ? Settings.Current.LiveWall : "";
         public static string VideoFilter => Dil.T("Videolar|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|Tüm dosyalar|*.*");
         /// <summary>Acilamayan video (bicimi desteklenmiyor): ayar sayfasi soyler.</summary>
         public static volatile string BadVideo = "";

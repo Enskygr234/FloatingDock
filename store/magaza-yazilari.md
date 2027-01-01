@@ -86,7 +86,6 @@ CAPSULE
 THEMES AND WALLPAPERS
 • Ready-made themes, or make your own and share it with a code
 • Live wallpapers that stop by themselves in games
-• Desktop clock that hides behind the mountains
 
 A TINY FACE
 • Walks on the dock, runs from your mouse, dances to music
@@ -106,7 +105,7 @@ Settings, wallpapers and colors are in one window with a live preview. The inter
 - Floating dock and Start menu
 - Live info capsule
 - Themes you can make and share
-- Live wallpapers and desktop clocks
+- Live wallpapers
 - Android phone link
 - Wi-Fi and Bluetooth panel
 - Security lock with a PIN

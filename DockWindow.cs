@@ -352,7 +352,7 @@ namespace FloatingDock
         {
             if (songHost == null) return;
             var m = Hub.CurrentMedia; (uint, uint, uint)? t = null;
-            if (Settings.Current.DockSong && m is { Playing: true } && m.Art != null)
+            if (Extras.On && Settings.Current.DockSong && m is { Playing: true } && m.Art != null)
             {
                 if (m.Art != songArt) { songArt = m.Art; songColor = IslandWindow.Decode(m.Art, 24) is { } img ? Theme.DominantOf(img) ?? Colors.Gray : Colors.Gray; }
                 t = DockLook.SongTones(songColor, Theme.Dark);

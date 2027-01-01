@@ -15,6 +15,7 @@
   </Dependencies>
   <Resources>
     <Resource Language="tr-TR" />
+    <Resource Language="en-US" />
   </Resources>
   <Applications>
     <Application Id="App" Executable="FloatingDock.exe" EntryPoint="Windows.FullTrustApplication">

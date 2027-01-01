@@ -267,7 +267,7 @@ namespace FloatingDock
                 foreach (var w in words) { if (!all.Contains(w)) return 0; n += t.StartsWith(w) ? 4 : t.Contains(" " + w) ? 3 : t.Contains(w) ? 2 : 1; }
                 return n;
             }
-            var hits = SettingsIndex.Items.Concat(Categories.Select(c => (page: c.key, title: c.name, desc: c.desc))).Select((i, n) => (i, n, s: Score(i))).Where(x => x.s > 0)
+            var hits = SettingsIndex.Items.Where(x => !Extras.Hides(x.page, x.title)).Concat(Categories.Select(c => (page: c.key, title: c.name, desc: c.desc))).Select((i, n) => (i, n, s: Score(i))).Where(x => x.s > 0)
                 .OrderByDescending(x => x.s).ThenBy(x => x.n).Select(x => (x.i.page, title: Dil.T(x.i.title), desc: Dil.T(x.i.desc))).Take(14).ToList();
             var list = new StackPanel();
             foreach (var h in hits)
@@ -486,7 +486,7 @@ namespace FloatingDock
                 Flyout.SecondaryButton(Dil.T("Keskin"), () => Style("medium", 4, 100, "none", 0))));
             Group(Dil.T("Dock temaları"), Dil.T("Renk, süs ve arada bir süzülen yapraklar. Tasarruf ayarında hareket etmez"));
             pane.Children.Add(DockLooks());
-            Row(Dil.T("Müziğe uyan dock"), Dil.T("Çalan şarkının kapak rengi dock'a ve panellere yayılır. Müzik durunca teman geri gelir"), Tog(Dil.T("Müziğe uyan dock"), S.DockSong, v => S.DockSong = v));
+            if (Extras.On) Row(Dil.T("Müziğe uyan dock"), Dil.T("Çalan şarkının kapak rengi dock'a ve panellere yayılır. Müzik durunca teman geri gelir"), Tog(Dil.T("Müziğe uyan dock"), S.DockSong, v => S.DockSong = v));
             Row(Dil.T("Performans"), Dil.T("Zayıf bilgisayarda Tasarruf'u seç"), PerfSeg());
             Group(Dil.T("Görünüm"));
             Row(Dil.T("Boyut"), null, Seg(new[] { Dil.T("Küçük"), Dil.T("Orta"), Dil.T("Büyük") }, new[] { "small", "medium", "large" }, S.DockSize, v => S.DockSize = v));
@@ -1548,6 +1548,7 @@ namespace FloatingDock
             Group(Dil.T("Hareketli duvar kâğıtları"), Dil.T("Tıkla, masaüstün canlansın. Pencere ekranı kaplayınca, oyunda ve kilit ekranında kendiliğinden durur"));
             if (Perf.Saver) Note(Dil.T("Performans “Tasarruf”ta olduğu için şu an hareket etmez."));
             var wp = new WrapPanel(); string here = Wallpapers.Selected(LivePreview.PrimaryMonitor);
+            if (Extras.On)
             {
                 // kendi videosu: ilk kutu
                 bool have = System.IO.File.Exists(S.LiveVideo ?? ""), on = have && LiveWall.Now == "video"; var ic = Flyout.Icon("\uE714", 26, Theme.TextSecondary);
@@ -1908,7 +1909,7 @@ namespace FloatingDock
         void BuildWidgets()
         {
             Row(Dil.T("Masaüstü bileşenleri"), Dil.T("Kartlar masaüstünde, pencerelerin arkasında"), Tog(Dil.T("Masaüstü bileşenleri"), S.DesktopWidgets, v => S.DesktopWidgets = v));
-            Clocks();
+            if (Extras.On) Clocks();
             Group(Dil.T("Kartlar"));
             Row(Dil.T("Hava durumu"), Dil.T("Sıcaklık, durum, en yüksek / en düşük ve yağmur uyarısı"), Tog(Dil.T("Hava durumu kartı"), S.WidgetWeather, v => S.WidgetWeather = v));
             Row(Dil.T("Şimdi çalıyor"), Dil.T("Kapak, şarkı ve önceki / oynat / sonraki"), Tog(Dil.T("Şimdi çalıyor kartı"), S.WidgetMusic, v => S.WidgetMusic = v));

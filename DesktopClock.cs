@@ -30,7 +30,7 @@ namespace FloatingDock
         static readonly (string id, double x, double y)[] Depth =
             { ("dag-evi", .475, .555), ("gol-evi", .36, .54), ("samanyolu", .36, .635), ("bulut-denizi", .60, .437), ("pembe-bulutlar", .42, .462), ("sakura-dali", .47, .545) };
         public static bool HasDepth(string id) => Depth.Any(d => d.id == id);
-        public static string Now => Styles.Any(s => s.key == Settings.Current.DeskClock) ? Settings.Current.DeskClock : "";
+        public static string Now => Extras.On && Styles.Any(s => s.key == Settings.Current.DeskClock) ? Settings.Current.DeskClock : "";
         static CultureInfo Tr => Dil.Culture;
         static DesktopClock one;
 

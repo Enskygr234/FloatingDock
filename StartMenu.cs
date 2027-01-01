@@ -700,7 +700,7 @@ namespace FloatingDock
 
         static string DemoRecent()
         {
-            var dir = Path.Combine(Path.GetTempPath(), "fd-demo-recent");
+            var dir = Path.Combine(Path.GetTempPath(), "fd-demo-recent-" + Dil.Code);
             Directory.CreateDirectory(dir);
             var names = new[] { (Dil.T("Proje sunumu.pptx"), 0.3), (Dil.T("Bütçe 2026.xlsx"), 2), (Dil.T("Tatil fotoğrafı.jpg"), 20), (Dil.T("Ödev raporu.docx"), 30), (Dil.T("Notlar.txt", "Notes.txt"), 50), (Dil.T("Kılavuz.pdf"), 80) };
             foreach (var (n, h) in names) { var p = Path.Combine(dir, n); if (!File.Exists(p)) File.WriteAllText(p, ""); File.SetLastWriteTime(p, DateTime.Now.AddHours(-h)); }

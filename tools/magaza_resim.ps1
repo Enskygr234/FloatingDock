@@ -34,8 +34,9 @@ function DockAc { Fare 20 700; $script:p = Start-Process $exe -ArgumentList "--d
 Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced HideIcons 1; Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 6
 $env:FD_LANG = "tr"; $p = Start-Process $exe -ArgumentList "--demo" -PassThru; Start-Sleep -Seconds 12; Kapat
 foreach ($dil in "tr", "en") {
+  Get-ChildItem $env:TEMP -Directory -Filter "*ornek*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
   $env:FD_LANG = $dil; $bas = if ($dil -eq "tr") { "Başlat" } else { "Start" }
-  Ayar @{ DesignVersion = 2030; Theme = "dark"; DockLook = "plain"; TopStyle = "glow"; Palette = "graphite"; Accent = "auto"; IslandX = 0.5; TopClock = $true; LiveWall = "kar"; DesktopWidgets = $true; WeatherCity = $(if ($dil -eq "tr") { "Ankara" } else { "London" }) }
+  Ayar @{ DesignVersion = 2030; Theme = "dark"; DockLook = "plain"; TopStyle = "glow"; Palette = "graphite"; Accent = "auto"; IslandX = 0.5; TopClock = $true; LiveWall = "kar"; DesktopWidgets = $true; WeatherLat = $(if ($dil -eq "tr") { 39.92 } else { 51.51 }); WeatherLon = $(if ($dil -eq "tr") { 32.85 } else { -0.13 }); WeatherPlace = $(if ($dil -eq "tr") { "Ankara" } else { "London" }); WeatherCity = $(if ($dil -eq "tr") { "Ankara" } else { "London" }) }
   Duvar "dag-evi"; DockAc; Shot "$dil-1-masaustu"; [void](Bas $bas); Start-Sleep -Seconds 3; Shot "$dil-2-baslat"; Tus 0x1B; Kapat
   Ayar @{ Theme = "light"; DockLook = "sakura"; TopStyle = "sakura"; Palette = "blossom"; Accent = "rose"; LiveWall = "sakura" }
   Duvar "sakura-dali"; DockAc; foreach ($dx in 0, 6, 12) { Fare ($sc.Width / 2 + $dx) ($sc.Height - 45); Start-Sleep -Milliseconds 500 }; Shot "$dil-3-sakura"

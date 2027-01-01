@@ -102,9 +102,9 @@ namespace FloatingDock
         {
             if (Program.Demo) return new List<WifiNetwork>
             {
-                new WifiNetwork { Ssid = "Ev-Agi-5G", Signal = 100, Secured = true, Connected = true, HasProfile = true, Auth = 7 },
-                new WifiNetwork { Ssid = "Kafe_Misafir", Signal = 82, Secured = false, Auth = 1 },
-                new WifiNetwork { Ssid = "Ofis-2.4GHz", Signal = 64, Secured = true, Auth = 7 },
+                new WifiNetwork { Ssid = Dil.T("Ev-Agi-5G", "Home-5G"), Signal = 100, Secured = true, Connected = true, HasProfile = true, Auth = 7 },
+                new WifiNetwork { Ssid = Dil.T("Kafe_Misafir", "Cafe_Guest"), Signal = 82, Secured = false, Auth = 1 },
+                new WifiNetwork { Ssid = Dil.T("Ofis-2.4GHz", "Office-2.4GHz"), Signal = 64, Secured = true, Auth = 7 },
                 new WifiNetwork { Ssid = "Yazici-Direct", Signal = 41, Secured = true, Auth = 7 },
             };
             return With((h, g) =>

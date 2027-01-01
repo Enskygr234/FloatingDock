@@ -1,0 +1,43 @@
+TAMAM yanlış anahtarla bağlanan telefon reddedildi
+TAMAM eşleşme anahtarıyla bağlandı, bilgisayar: runnervm8z2it
+TAMAM bilgisayarda çalan şarkı telefona geldi: 'Buzul Yolu'
+TAMAM bilgisayardan yazılan cevap telefona gitti: "Tamam, 8'de oradayım"
+TAMAM "Telefonumu bul" telefonu çaldırdı
+TAMAM bilgisayardan susturuldu
+TAMAM telefonda kopyalanan yazı bilgisayarın panosuna geçti
+TAMAM bilgisayarda kopyalanan yazı telefona geldi
+TAMAM gizli işaretli kopya telefona gitmedi
+TAMAM sonraki normal kopya yine gidiyor
+TAMAM dosya İndirilenler\FloatingDock'a eksiksiz geldi, klasör dışına yazılamadı
+TAMAM aynı adlı iki dosya da kaldı, yarım dosya kalmadı: ['ayni (2).txt', 'ayni.txt', 'deneme.bin']
+TAMAM okunamayan dosya atlandı, sıradaki eksiksiz geldi (iptal: {'kilitli.bin'})
+TAMAM telefondan ses düzeyi değişti (-1)
+TAMAM bilgisayar yeteneklerini söyledi: ['pc', 'style', 'pomo', 'power', 'input', 'apps', 'find', 'call', 'shot']
+TAMAM bilgisayarın durumu geldi: işlemci %10, bellek 2.9/16 GB
+TAMAM stil telefondan değişti
+TAMAM stil geri alındı, bilinmeyen stil yok sayıldı
+TAMAM pomodoro telefondan başladı
+TAMAM pomodoro telefondan bitti
+TAMAM telefondan yazılan şarkı doğru adrese gitti
+TAMAM bilinmeyen yer açılmadı
+TAMAM dock'taki uygulamalar simgeleriyle geldi: ['File Explorer', 'Microsoft Edge']
+TAMAM arama gelince müzik durdu
+TAMAM görüşme bitince müzik devam etti
+TAMAM izin yokken telefon fareyi oynatamadı: (300, 300)
+TAMAM izin yokken ekran görüntüsü verilmedi
+TAMAM bilgisayarda izin verilince telefon haberdar oldu
+TAMAM telefon fareyi oynattı: (356, 334)
+TAMAM telefondan yazılan metin Not Defteri'ne geçti: 'Merhaba ğüşıö'
+TAMAM ekran görüntüsü telefona geldi: Ekran görüntüsü 2027-01-01 12.32.48.png (1024, 768)
+TAMAM 180 bin harflik Türkçe yazı telefona eksiksiz geldi: 180000
+TAMAM sığmayan yazı atlandı, bağlantı kopmadı
+TAMAM sürüklerken bağlantı yenilendi, sol tuş bırakıldı (True, False)
+TAMAM yarım kalan 9 dosya silindi (0 kaldı), yenisi geldi
+TAMAM sürüklerken bağlantı koptu, sol tuş bırakıldı
+TAMAM tekrar gönderilen eski çerçeve reddedildi, bağlantı kesildi
+TAMAM kopan bağlantı yeniden kuruldu
+TAMAM bilgisayar telefonu ağda aradı
+TAMAM ters bağlantı: bilgisayar telefona kendisi bağlandı
+TAMAM ters bağlantıda bilgi akıyor
+TAMAM dock uygulaması telefondan açıldı, listede olmayan açılmadı (0, 0, 1)
+SONUC: hepsi geçti

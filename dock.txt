@@ -1,0 +1,7 @@
+C:\Windows\explorer.exe|File Explorer|logo|
+C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe|Microsoft Edge|logo|
+shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App|WhatsApp|logo|
+shell:AppsFolder\Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI|Windows Security|logo|
+shell:AppsFolder\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel|Settings|logo|
+D:\a\_temp\Ikonsuz.exe|Ikonsuz|logo|kirmizi
+shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App|Terminal|logo|

@@ -1,0 +1,4 @@
+TEST kilitliyken cokunce kilitli acildi: TAMAM kayit=True kilitli=True
+TEST acilista baslatma yeni yeri gosteriyor: TAMAM "D:\a\FloatingDock\FloatingDock\publish\FloatingDock.exe"
+TEST dogru PIN acti, kayit silindi: TAMAM
+TEST eski oturumun kaydi kilitlemedi: TAMAM

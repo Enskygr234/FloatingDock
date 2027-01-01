@@ -1,74 +1,51 @@
-## Winterdeck 2.2.2
+## Winterdeck 2.3
 
-**FloatingDock'un yeni adı Winterdeck.** Aynı program, aynı ayarlar; dosyanın adı hâlâ `FloatingDock.exe`. Artık [Microsoft Store](https://apps.microsoft.com/detail/9PJHFNNX1BGC)'da da var: oradan kurarsan Windows uyarı vermez, güncellemeler kendiliğinden gelir.
+🇬🇧 English notes are below.
 
-### Üst kapsül artık senin
-- **Beş stil:** Klasik, Kar Cam, Halkalı, Neon Çizgi, Saat Ortada
-- Renk, boyut, köşe ve opaklık ayarı; içindekileri aç, kapat ve sırala
-- Yeni bölümler: internet hızı, telefonun pili ve kendi yazın
-- **Yeni kapsül stilleri:** Sakura (kiraz çiçekleri, süzülen yapraklar), Yıldızlı Gece (ay, parlayan yıldızlar), Yılbaşı (süs topu, yağan kar)
-- **Beş yeni stil daha:** Kuzey Işıkları, Okyanus (balık ve baloncuklar), Gün Batımı, Sonbahar (dökülen yapraklar), Terminal (akan 0 ve 1'ler). Her birinin kendi suratı var
-- **Pomodoro arkadaşı:** kapsüle sağ tıkla, başlat. Surat gözlük takıp 25 dakika seninle odaklanır, molada keyiflenir. Süreleri sen seçersin; tam boy pencerede küçülür
-- **Yoran uygulama:** bir uygulama işlemciyi uzun süre çok kullanırsa kapsül adını söyler, surat terler. Panelde en çok yoran uygulama hep yazar
-- **Gezen surat:** kapsüldeki surat dock'un üstünde yürür, oturur, müzikte zıplar. Boş masaüstüne atlayıp dolanır; fareyle yaklaşınca koşar, takla atar ya da dock'un arkasına dalıp öbür uçtan çıkar. Boş duran imleci kapıp kaçırdığı da olur, fareyi oynatınca bırakır. Tutup taşıyabilir, dürtebilirsin; gezmesini istemezsen "Otursun" de, yerinde kalsın ya da "Yukarıda kalsın" de, yalnız kapsülde dursun
-- **Havaya göre kılık:** yağmurda şemsiye, karda atkı, sıcakta güneş gözlüğü. Surata isim verebilir, doğum gününü girebilirsin: o gün parti şapkası takar, konfeti patlatır
-- **Yeni tepkiler:** internet gidince üzülür, gelince sevinir; pil azalınca uykusu gelir, şarja takınca keyiflenir
-- **Mesajın uygulaması:** WhatsApp gibi bir mesaj gelince uygulamanın simgesi, sen bakana kadar kapsülde kalır
-- **İndirme haberi:** tarayıcıdan inen dosya bitince söyler, tıklayınca klasörü açılır
-- **Renk seçici:** kapsüle sağ tıkla, ekrandaki bir renge tıkla, kodu kopyalansın
-- **Klavye dili:** TR ve EN arasında geçince görünür
-- **Ekran görüntüsü önizlemesi:** ekran görüntüsü alınca kapsülde küçük bir önizleme çıkar: kaydet, klasörde göster ya da telefona gönder
-- **Kapsüle dosya bırak:** dosyayı üst kapsülün üstüne sürükleyip bırakınca telefona gider
-- **Kamera ve mikrofon ışığı:** bir uygulama kamerayı kullanınca kapsülde yeşil, mikrofonu kullanınca turuncu nokta yanar
-- **Yılbaşı geri sayımı:** 31 Aralık'ın son saatinde kapsül sayar, son 10 saniye büyür, gece yarısı havai fişek patlar
-- **Caps Lock göstergesi:** büyük harf kilidi açılınca kapsülde görünür
-- **Stile göre surat:** surat da stili giyer: Sakura'da kızarık yanak ve çiçek, Yılbaşı'nda Noel Baba şapkası, Neon'da parlayan gözler
-- **Küçülünce surat:** bir pencere tam boy olunca kapsül minik bir surata dönüşür. Fareye bakar, müzikte keyiflenir, bildirim gelince şaşırır, ısınınca terler, gece uykusu gelir. Tıklarsan güler, çok dürtersen kızar. Dört göz stili (robot, kedi, kalp, piksel), sekiz renk
+### İngilizce geldi
+- Bütün arayüz Türkçe ve İngilizce. Windows'un diline göre açılır, **Renk ve Temalar → Dil / Language**'den değiştirirsin
 
-### Telefon uygulaması yenilendi
-- **Yeni görünüm:** ana ekranda kapsülün suratı var, bilgisayarda hangi stili seçtiysen telefon da onu giyer
-- **Fare ve klavye:** telefon dokunmatik fare, klavye ve sunum kumandası olur. Önce bilgisayarda izin verirsin
-- **Bilgisayarın ekranını çek:** klavye sekmesindeki "Ekran görüntüsü"ne bas, bilgisayarın ekranı telefonuna gelsin
-- **Bilgisayarın durumu:** işlemci, bellek, ısı ve en çok yoran uygulama telefonda görünür
-- Pomodoro'yu, kapsülün stilini, uyutmayı ve kapatmayı telefondan yönetirsin
-- **Şarkı aç:** telefona şarkının adını yaz; bilgisayarda Spotify, YouTube Music ya da YouTube'da açılsın
-- **Uygulama aç:** dock'una sabitlediğin uygulamaları telefondan aç
-- **Ana ekran widget'ı:** surat, çalan şarkı, müzik tuşları ve kilit
-- **Arama gelince** bilgisayardaki müzik durur, görüşme bitince devam eder. Telefonun pili azalınca kapsül söyler
-- Galeriden toplu fotoğraf gönderme, son aktarımların listesi, hangi uygulamaların bildiriminin gideceğini seçme
+### Yeni görünüm
+- **Dock temaları:** Sakura, Bulut, Şeker, Çilek, Papatya, Yıldızlı Gece, Okyanus, Sonbahar. Dock, kapsül, Başlat ve paneller birlikte giyinir
+- **Kendi teman:** renklerini, süsünü ve süzülen şeyi seç, kodunu arkadaşına gönder
+- **Yeni kapsül stilleri:** Nabız, Kutup Işığı, Yörünge ve daha fazlası
+- **Hareketli duvar kâğıtları:** kar, yaprak, yağmur, ateş böcekleri; kendi videon da olur. Pencere ekranı kaplayınca ve oyunda durur
+- **Masaüstü saati:** yedi stil; biri dağların ve çiçeklerin arkasına girer
 
-- **Mesaja bilgisayardan cevap:** telefona gelen WhatsApp ve SMS mesajı üst kapsülde "Cevapla" ile çıkar. Tıklayıp yazarsın, cevap telefondan gider
-- **Telefonumu bul:** telefon panelindeki düğmeye basınca telefon sessizde olsa bile en yüksek sesle çalar
-- **Sakin mod:** kapsüle sağ tıkla, tek dokunuşla küçük haberleri sustur. Mesajlar ve alarm kalır
-- **Ayarlarda ara:** aradığın ayarı yaz, tıkla, doğrudan önüne gelsin (Ctrl+F)
-- **Daha sağlam:** küçük bir hata dock'u artık kapatmaz. Dock zorla kapatılırsa Windows'un görev çubuğu geri gelir, çökerse dock kendisi yeniden açılır. Ayarların yedeği tutulur
-- **Wi-Fi:** kutucuğa yanlışlıkla basınca internet kesilmez, şifreyi göz düğmesiyle görebilirsin
-- **Eksik logolar:** WhatsApp gibi mağaza uygulamaları dock'ta kendi logosuyla görünür, her biri ayrı durur ve güncellenince sabitliği bozulmaz
-- **Bluetooth listesi:** hızlı ayarlarda Bluetooth'a basınca artık kapanmaz, cihazların açılır. Kulaklığına dokun, bağlansın; yeni cihazı da oradan eşle
-- **Ses karıştırıcı:** hızlı ayarlarda her uygulamanın sesini ayrı ayarlarsın, tek tek sessize alırsın
-
-### Daha akıcı
-- Üst kapsülün paneli küçüldü; fareyle üstünden geçerken kendiliğinden açılmıyor, biraz bekleyince açılıyor
-- Windows gerçek CPU ısısını vermiyorsa uydurma bir sayı yerine nedeni yazılıyor (LibreHardwareMonitor açıkken gerçek ısı okunur)
-- Oyunda, tam ekran videoda ve Windows kilitliyken Winterdeck işlerini seyrekleştirir ve belleği geri verir
-- Dock ikonları büyürken harcanan işlemci dörtte birin altına indi, müzik çalarken üst kapsül çok daha az yorar (sanal Windows'ta 2.1 ile ölçüldü)
-- **Performans ayarı:** Akıcı, Dengeli, Tasarruf. Winterdeck'un o an ne kadar kullandığını da gösterir
-
-### Yeni
-- **Karşılama ekranı:** ilk açılışta surat uyanır, stilini seçtirir, Windows ile açılmayı ve telefonu sorar
-- **Tek tıkla güncelleme:** yeni sürüm çıkınca üst kapsül haber verir, bir düğmeyle kurulur. Yeni sürüm açılmazsa eskisi kendiliğinden geri gelir
-- **Çalıştır (Win+R):** dock'a uyan yeni pencere. Kısayol düğmeleri, geçmiş, yönetici olarak açma; internetten kod indiren şüpheli komutlarda uyarır
-- **Hazır dock stilleri:** Sade, Cam, Renkli, Mini, Keskin
-- **Kilit arka planı:** masaüstün, hazır duvar kâğıtları ya da kendi resmin; bulanıklık ve karartma ayarı
-- **Üç yeni duvar kâğıdı:** Göl Evi, Kod Odası, Dağ Evi
-
-- Windows tuşu, bilgisayar takıldığında bile yanlış menüyü açmaz
-- Windows 10'da küçük görünen mağaza simgeleri düzeldi
-- WhatsApp mesajları telefondan artık kaçmadan gelir
+### Daha kullanışlı
+- **Başlat dock'tan uzar,** tam ekran istersen ayardan seçersin
+- **Denetim ekranı:** kapsüle tıkla; Wi-Fi, Bluetooth, ses, parlaklık ve güç orada
+- **Ekran kaydı:** bilgisayarın sesiyle birlikte, tek tıkla başlar ve durur
+- **Hızlı notlar** ve **odak modu** dock'ta
+- **Canlı takip:** süren indirme, kayıt ve sayaç kapsülün yanında küçük yuvarlak olur
 
 ## Kurulum
 **Kolay yol:** [Microsoft Store](https://apps.microsoft.com/detail/9PJHFNNX1BGC)
 
-**FloatingDock.exe** dosyasını indirip çalıştır. Eski sürüm açıksa yerine kendisi geçer, ayarların kalır. .NET kurmaya gerek yok. Windows 11 ya da Windows 10 (1809 ve üzeri).
+**Kurulumsuz:** **FloatingDock.exe** dosyasını indirip çalıştır. Ayarların kalır. Windows uyarı verirse **Ek bilgi → Yine de çalıştır**: bu dosya imzasız.
 
-Windows ilk açılışta uyarı verirse **Ek bilgi → Yine de çalıştır**: bu dosya imzasız. Uyarısız kurmak için Microsoft Store sürümünü kullan.
+<!-- en -->
+
+## Winterdeck 2.3
+
+### Now in English
+- The whole interface is in English and Turkish. It follows your Windows language; change it in **Colors and Themes → Language / Dil**
+
+### New look
+- **Dock themes:** Sakura, Cloud, Candy, Strawberry, Daisy, Starry Night, Ocean, Autumn. The dock, capsule, Start and panels dress together
+- **Your own theme:** pick its colors, ornament and what drifts down, then share its code with a friend
+- **New capsule styles:** Pulse, Aurora, Orbit and more
+- **Live wallpapers:** snow, petals, rain, fireflies, or your own video. They stop when a window fills the screen and in games
+- **Desktop clock:** seven styles; one goes behind the mountains and flowers
+
+### Handier
+- **Start grows out of the dock;** pick full screen in settings if you prefer
+- **Control screen:** click the capsule for Wi-Fi, Bluetooth, sound, brightness and power
+- **Screen recording** with computer sound, one click to start and stop
+- **Quick notes** and **focus mode** on the dock
+- **Live tracking:** downloads, recordings and timers become small circles next to the capsule
+
+## Install
+**Easy way:** [Microsoft Store](https://apps.microsoft.com/detail/9PJHFNNX1BGC)
+
+**Portable:** download and run **FloatingDock.exe**. Your settings stay. If Windows warns you, choose **More info → Run anyway**: this file isn't signed.

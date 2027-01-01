@@ -110,7 +110,7 @@ namespace FloatingDock
                     if (a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String && d.GetString().StartsWith("sha256:", StringComparison.Ordinal)) h = d.GetString()[7..].ToLowerInvariant();
                 }
                 CheckedAt = DateTime.Now;
-                Latest = Short(v); Notes = Plain(root.TryGetProperty("body", out var b) ? b.GetString() : "");
+                Latest = Short(v); Notes = Plain(Dil.Part(root.TryGetProperty("body", out var b) ? b.GetString() : ""));
                 // ayni numarali deneme surumu: yayinlanan dosya farkliysa ona gecis sunulur
                 bool newer = v > Current || (v == Current && h != null && h != await HashAsync(Exe, default).ConfigureAwait(false));
                 bool safe = u != null && h != null && h.Length == 64 && n > 0 && n < MaxSize && u.StartsWith(test != null ? "http://127.0.0.1:" : FilePrefix, StringComparison.Ordinal);

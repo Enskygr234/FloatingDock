@@ -33,6 +33,12 @@ namespace FloatingDock
         /// <summary>Ayni Turkce sozcugun Ingilizcesi yerine gore degisiyorsa (Kapat: Close / Shut down).</summary>
         public static string T(string tr, string en) => En ? en : tr;
         public static string F(string tr, params object[] v) => string.Format(Culture, T(tr), v);
+        /// <summary>Yayin notlari iki dilde, araya &lt;!-- en --&gt; konur: once Turkce, sonra Ingilizce.</summary>
+        public static string Part(string notes)
+        {
+            int i = (notes ?? "").IndexOf("<!-- en -->", StringComparison.Ordinal);
+            return i < 0 ? notes ?? "" : En ? notes.Substring(i + 11).Trim() : notes.Substring(0, i).Trim();
+        }
         /// <summary>Turkcede %45, Ingilizcede 45%.</summary>
         public static string Pct(object n) => En ? n + "%" : "%" + n;
     }
